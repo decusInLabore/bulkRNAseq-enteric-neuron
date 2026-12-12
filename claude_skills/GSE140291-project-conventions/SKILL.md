@@ -179,6 +179,13 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
   scatterplot simply plots every gene that entered the PCA as a dot - all dots, including the low-loading genes near
   the origin. No filtering, thinning, subsampling or separate treatment of the central cloud
   (`bulkRNAseq-main-analysis-report-book`, PCA chapter).
+- **Result summary deck and downloads on the bioLOGIC site (analyst instruction, 2026-12-12).** Every analysis round
+  ends with (1) a result-summary PowerPoint `presentations/GSE140291.result.summary.pptx` built with
+  `bulkRNAseq-powerpoint-presentation` from the rendered books only; (2) the deck published on the bioLOGIC project with
+  `bulkRNAseq-publish-powerpoint-presentation-on-biologic` (slide JPEGs exported as a Slurm job, Slideshow) **and a
+  download link to the .pptx in the Report section of the bioLOGIC site** (`STEP=report_presentation`); (3) the Excel
+  result table of all genes `GSE140291.result.table.xlsx` **for download in the Report section of the bioLOGIC site**
+  (`bulkRNAseq-main-build-biologic-website`, `STEP=report_result_table`), in addition to the book and the delivery folder.
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
@@ -275,6 +282,8 @@ the next project, not to this one.
       partition `ncpu`), never in the sandbox or on a NEMO login node, unless the analyst explicitly agreed.
 - [ ] Every volcano plot paired with the MA plot of the same comparison, MA shown first.
 - [ ] PCA loadings scatterplot shows all genes, central low-loading cloud included.
+- [ ] Result-summary .pptx built, published on bioLOGIC with a download link in the Report section; result Excel
+      table downloadable from the Report section of the bioLOGIC site.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
