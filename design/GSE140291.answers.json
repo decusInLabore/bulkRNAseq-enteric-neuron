@@ -201,7 +201,12 @@
     "calculate_LRT": true,
     "lab_categories_table": "sc_lab_categories",
     "biologic_website": true,
-    "viewer_short_name": "GSE140291"
+    "viewer_short_name": "GSE140291",
+    "public_access": true,
+    "users_write": [
+      "yuuki.obata@crick.ac.uk",
+      "vassilis.pachnis@crick.ac.uk"
+    ]
   },
   "delivery": {
     "outputs_folder": "/nemo/stp/babs/outputs/pachnisv/yuuki.obata/stefan.boeing/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/analysis_report"

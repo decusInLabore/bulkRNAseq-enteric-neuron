@@ -83,7 +83,8 @@ object and output locations) and the list of skill modules that govern the rest.
    categories table `sc_lab_categories` (lives in the category database `reference_categories_db_new`, not in
    `vpl_data`; read-only there), viewer short name **`GSE140291`**, placed in a **new** bioLOGIC project
    (`operational.projects` row created at the website step, name "Microbiota and AHR signalling in enteric neurons";
-   record its id here once created). Users and permissions: confirm with the analyst at the website step. DB access: the stored `BIOLOGIC_DASHBOARD`
+   record its id here once created). Access (analyst, 2026-12-12): **public access** on (data are public on GEO); named lab users
+   (Yuuki Obata, Vassilis Pachnis) additionally WRITE; read-only R account for the data-access chapter. DB access: the stored `BIOLOGIC_DASHBOARD`
    credential is rejected for the `babs` DB user (2026-12-12); the analysis jobs use the institute password file
    prescribed by the category-enrichment / website modules.
 6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
@@ -202,6 +203,10 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   download link to the .pptx in the Report section of the bioLOGIC site** (`STEP=report_presentation`); (3) the Excel
   result table of all genes `GSE140291.result.table.xlsx` **for download in the Report section of the bioLOGIC site**
   (`bulkRNAseq-main-build-biologic-website`, `STEP=report_result_table`), in addition to the book and the delivery folder.
+- **Inferred sex stays out of the report (analyst, 2026-12-12).** The four Crick_2017 isolates (replicate 4 of each Crick
+  group) are female-type by Xist / Y-gene expression although the paper states all Crick mice were male. This is
+  recorded only in the separate claims-review workbook (`workdir/claims_review/`) and raised with the lab; it is not
+  mentioned in the report, the website or the slides unless the analyst decides otherwise.
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
