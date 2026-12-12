@@ -163,6 +163,13 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
 - **Never re-derive the model from sample names.** Factors, LRT models and contrasts come from the design file.
 - **Report every contrast it was asked for**, including the ones with no significant genes; an empty result is a
   result and is reported as such, with the group sizes.
+- **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
+  here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
+  earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
+  194, 238, 292, 294, the GEO supplementary TMM tables, the published figures and source data) are **not** used as
+  input, shortcut or substitute. The only item taken from the earlier in-house design is sample metadata (LIMS ids and
+  the contrast definitions), copied unchanged to `data/metadata/prior.p254.design.file.txt`. The publication is cited for
+  context and in the closing review chapter only.
 - **Re-analysis of public data**: where a result can be compared with the publication or the original processing
   (GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree) / DESeq2 1.10.1), say what differs in the processing before comparing numbers.
 
@@ -250,6 +257,8 @@ the next project, not to this one.
 - [ ] Numbers in the text read back from the saved tables.
 - [ ] Cluster first: downloads, alignment, DE, rendering and other heavy compute ran as Slurm jobs (account `u_babs`,
       partition `ncpu`), never in the sandbox or on a NEMO login node, unless the analyst explicitly agreed.
+- [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
+      projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
 
 Nothing in `<project>/data/` is deleted or overwritten in place; new versions are written under a new name and the
