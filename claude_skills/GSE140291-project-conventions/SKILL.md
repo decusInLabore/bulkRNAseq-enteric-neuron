@@ -74,10 +74,15 @@ object and output locations) and the list of skill modules that govern the rest.
 1. Plan-first, confirm-first rule for every analysis that is more than a single look-up.
 2. The bulk RNA-seq base approach for this project: design from GEO, contrasts, DE engine, result table conventions.
 3. Fixed naming and fixed output locations for FASTQ, counts, DE tables, figures and reports.
-4. The list of skill modules to load, in run order, and their precedence.
-5. **bioLOGIC** - answered in part 2026-12-12: website and viewer **wanted**; database (`primDataDB`) `vpl_data`,
-   lab categories table `sc_lab_categories`. Still **ASK**: viewer short name, bioLOGIC project name and id
-   (`operational.projects`).
+4. ~~Significance thresholds~~ - answered 2026-12-12: **padj < 0.05 is the only threshold** - it decides the
+   highlighting in every figure and the significant-gene counts and lists. **No log2FC cut-off anywhere**: no fold-change
+   filter in tables or gene lists, no fold-change condition in colour rules, and **no |log2FC| threshold lines** on MA or
+   volcano plots (this overrides the `|log2FC| = 1` orientation lines of `general-figure-and-sample-styles-skill`;
+   subtitles read `colour: padj < 0.05`). Enrichment gene lists use padj < 0.05 split by sign of log2FC.
+5. ~~bioLOGIC~~ - answered 2026-12-12: website and viewer **wanted**; database (`primDataDB`) `vpl_data`, lab
+   categories table `sc_lab_categories`, viewer short name **`GSE140291`**, placed in a **new** bioLOGIC project
+   (`operational.projects` row created at the website step, name "Microbiota and AHR signalling in enteric neurons";
+   record its id here once created). Users and permissions: confirm with the analyst at the website step.
 6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
    `general-figure-and-sample-styles-skill`): 8 distinct hues - five Crick template `GROUP_BASE` hues plus ColorBrewer Dark2
    `#D95F02` / `#E7298A` / `#1B9E77`, because the same-hue variants of `group_palette(8)` give colliding sample

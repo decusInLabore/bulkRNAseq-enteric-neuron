@@ -28,6 +28,11 @@ data viewer can parse.
 
 > **Cluster first (GSE140291 house rule):** run this module's compute as a Slurm job on Crick NEMO (SSH `boeings@login007.nemo.thecrick.org`, key `~/.ssh/id_rsa`, account `u_babs`, partition `ncpu`; `general-hpc-connection-skill`). Runner: `scripts/run_deseq2.sh` (project copy `scripts_slurm/run_deseq2_GSE140291.sh`). The sandbox / login node only edits files, looks up metadata and submits / polls jobs.
 
+
+> **Project GSE140291 thresholds (analyst, 2026-12-12):** padj < 0.05 is the only threshold; no log2FC cut-off in
+> tables, gene lists or colour rules, and no |log2FC| lines on MA/volcano plots. See `GSE140291-project-conventions`,
+> open decision 4.
+
 ## Trigger
 
 Fire when a bulk RNA-seq project has its counts, design table, model table and analysis settings in place and
