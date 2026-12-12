@@ -175,10 +175,10 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
   volcano plot is accompanied by the MA plot of the same comparison, and the MA plot is always shown **first**
   (report chapters, drop-down tabs, slides, website figures). Both come from the `general-figure-and-sample-styles-skill`
   helpers (`plot_volcano_ma()` / `volcano_ma()`), colour from padj < 0.05 only, no |log2FC| lines.
-- **PCA loadings scatterplot shows all genes (analyst instruction, 2026-12-12).** The PC1 vs PC2 gene-loadings
-  scatterplot draws every gene that entered the PCA, including the low-loading genes near the origin - never drop,
-  thin or subsample the central cloud to highlight the extremes. Use small semi-transparent points for the bulk and
-  label the most extreme genes on top (`bulkRNAseq-main-analysis-report-book`, PCA chapter).
+- **PCA loadings scatterplot: simply plot all dots (analyst instruction, 2026-12-12).** The PC1 vs PC2 gene-loadings
+  scatterplot simply plots every gene that entered the PCA as a dot - all dots, including the low-loading genes near
+  the origin. No filtering, thinning, subsampling or separate treatment of the central cloud
+  (`bulkRNAseq-main-analysis-report-book`, PCA chapter).
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
