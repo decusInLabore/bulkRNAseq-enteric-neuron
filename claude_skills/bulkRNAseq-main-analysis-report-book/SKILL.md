@@ -121,7 +121,8 @@ the default, quoting the reason recorded in the answers file.
 Figures follow `general-figure-and-sample-styles-skill` without exception: source the project
 `figure_style.R` in `_common.R` and use `theme_crick()`, the palette constants and the helpers. A chapter
 that writes `theme_minimal()`, an inline hex colour, or its own volcano/MA/heatmap code is wrong even if
-it renders. Differential expression is shown as **MA plot first, volcano second**. A repeated figure type
+it renders. Differential expression is shown as **MA plot first, volcano second**. Every volcano plot is accompanied by the MA plot of the same comparison - never a volcano
+without its MA - and the MA plot comes directly before it (same order in drop-down tabs, slides and the website). A repeated figure type
 goes into a drop-down with **one tab per figure, each with its own number, legend and download link** -
 never one legend for several figures, never a composite image standing in for a series.
 
