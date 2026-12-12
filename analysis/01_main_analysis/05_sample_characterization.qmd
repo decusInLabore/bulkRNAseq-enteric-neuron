@@ -1,0 +1,70 @@
+---
+title: "Sample characterisation"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-char, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "05_sample_characterization.qmd", html_out = HTML_DIR)
+```
+
+
+```{r char-read, results="hide"}
+gv  <- read_work("gene_variability.tsv")
+vst <- read_work("vst.tsv")
+dq  <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+NTOP <- dq$n_top_variable_genes
+top <- gv$gene_id[!is.na(gv$CoVarOrder) & gv$CoVarOrder <= NTOP]
+m   <- as.matrix(vst[match(top, vst$gene_id), sample_ids])
+```
+
+The unsupervised chapters (this one, [principal components](06_pca.htm) and [heatmaps](07_heatmaps.htm)) use the
+variance-stabilised expression (DESeq2 `vst`, blind to the design) of the **`r NTOP` genes with the highest variance**
+across all `r length(sample_ids)` libraries.
+
+## Gene variability
+
+```{r fig-cv, results="asis"}
+cv <- gv[is.finite(gv$CoVar), ]
+cv <- cv[order(-cv$CoVar), ]; cv$rank <- seq_len(nrow(cv))
+sel_rank <- range(cv$rank[cv$gene_id %in% top])
+p <- ggplot(cv, aes(rank, CoVar)) + geom_line(colour = CRICK[["blue"]]) +
+  geom_vline(xintercept = NTOP, colour = DE_UP, linetype = "dashed") +
+  scale_y_log10() + labs(x = "genes ranked by coefficient of variation", y = "coefficient of variation (log scale)",
+                         title = "Coefficient of variation of every expressed gene") + theme_crick()
+rn_save_plot(p, "char_cv_curve", 7, 5)
+cat(rn_figure("char_cv_curve", sprintf("Coefficient of variation (standard deviation / mean of the normalised counts) of the %s genes that passed the count filter, ranked from the highest; red dashed line at rank %d, the size of the gene selection. The %d genes carried forward are selected on the variance of the variance-stabilised expression, not on this coefficient: on this curve they span ranks %s to %s.",
+  fmt_n(nrow(cv)), NTOP, NTOP, fmt_n(sel_rank[1]), fmt_n(sel_rank[2]))))
+```
+
+## Sample clustering
+
+```{r fig-dendro, results="asis"}
+hc <- hclust(dist(t(m)), method = "ward.D2")
+dd <- as.dendrogram(hc)
+colour_leaf <- function(n) { if (is.leaf(n)) { a <- attributes(n); attr(n, "nodePar") <- list(pch = NA, lab.col = sample_cols[[a$label]], lab.cex = 0.8) }; n }
+dd <- dendrapply(dd, colour_leaf)
+rn_save_plot(function() { par(mar = c(4, 1, 2, 9)); plot(dd, horiz = TRUE, xlab = "Euclidean distance (Ward.D2)", main = "Sample clustering") }, "char_dendrogram", 7, 8)
+cat(rn_figure("char_dendrogram", sprintf("Hierarchical clustering of the %d libraries on the variance-stabilised expression of the %d most variable genes (Euclidean distance, Ward linkage), rotated; sample names coloured by group. %s",
+  ncol(m), NTOP, COLOUR_NOTE)))
+```
+
+## Sample distances
+
+```{r fig-dist, results="asis"}
+dm <- as.matrix(dist(t(m)))
+cs <- dfColors[match(colnames(dm), dfColors$sampleName), ]
+ha <- ComplexHeatmap::HeatmapAnnotation(group = cs$sample_group, col = list(group = group_cols[unique(cs$sample_group)]),
+                                        annotation_name_side = "left")
+h <- ComplexHeatmap::Heatmap(dm, name = "distance", top_annotation = ha,
+       col = circlize::colorRamp2(c(0, max(dm)), c(CRICK[["blue"]], CRICK[["white"]])),
+       clustering_method_rows = "ward.D2", clustering_method_columns = "ward.D2",
+       row_names_gp = grid::gpar(fontsize = 8, col = sample_cols[rownames(dm)]), column_names_gp = grid::gpar(fontsize = 8),
+       border = TRUE, heatmap_legend_param = list(direction = "horizontal"))
+rn_save_plot(function() ComplexHeatmap::draw(h, heatmap_legend_side = "bottom", annotation_legend_side = "bottom"), "char_sample_distances", 9, 9)
+cat(rn_figure("char_sample_distances", sprintf("Euclidean distances between the %d libraries on the variance-stabilised expression of the %d most variable genes (dark = similar), rows and columns clustered (Ward linkage). Top bar: sample group. %s",
+  ncol(m), NTOP, COLOUR_NOTE)))
+```

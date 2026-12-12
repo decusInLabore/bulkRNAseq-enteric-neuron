@@ -1,0 +1,70 @@
+---
+title: "Design and model"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-design, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "03_design_and_model.qmd", html_out = HTML_DIR)
+```
+
+
+## Samples and groups
+
+The design table is the single source of the model: factors (`f_`), the membership of every sample in every
+comparison (`comp_`, `1_` = numerator, `2_` = reference) and in every likelihood-ratio test (`LRT_`). Sample names are
+the GEO sample titles; `sampleID` is the SRA run accession.
+
+```{r design-table}
+show <- dfDesign[, c("sample.id", "sampleID", "GSM", "sample.group", grep("^f_", names(dfDesign), value = TRUE),
+                     grep("^comp_", names(dfDesign), value = TRUE))]
+rn_table(show, "design_table", sprintf("Design table of the %d libraries: GEO sample title (sample.id), SRA run, GEO sample, group, the four recorded factors and the membership in the eleven comparisons (1_ = numerator, 2_ = reference, empty = not in the comparison).", nrow(show)))
+```
+
+```{r group-sizes}
+gs <- as.data.frame(table(Facility = dfDesign$f_Facility, Tissue = dfDesign$f_Tissue, Fraction = dfDesign$f_Fraction,
+                          SeqRun = dfDesign$f_SeqRun))
+gs <- gs[gs$Freq > 0, ]; names(gs)[names(gs) == "Freq"] <- "n"
+rn_table(gs, "group_sizes", "Group sizes: the three modelled factors are fully crossed with n = 4 libraries per combination. The sequencing run (SeqRun) is nested in Facility: every Bern library comes from one run, the Crick libraries from two runs.")
+```
+
+## Comparisons
+
+```{r comparisons}
+cmp <- do.call(rbind, lapply(dge_rows$comparisonID, function(id) {
+  k <- comparison_n(id)
+  data.frame(comparisonID = id, comparison = dge_rows$comparison[dge_rows$comparisonID == id],
+             numerator = k$numerator, n_numerator = k$n_num, reference = k$reference, n_reference = k$n_ref,
+             samples = paste(comparison_samples(id), collapse = ", "))
+}))
+rn_table(cmp, "comparisons", "The eleven pairwise comparisons: numerator and reference group with their sizes and the libraries entering each fit. comp_1 to comp_3 pool both facilities; comp_4 to comp_7 compare the facilities within one tissue and fraction; comp_8 to comp_11 compare the fractions within one facility and tissue.")
+```
+
+## The formula table
+
+Every comparison is fitted on its own samples with the model `~ condition` (condition = numerator or reference
+group), the DESeq2 prior on the fold changes (`betaPrior = TRUE`) and size factors estimated within the comparison
+(`normalizeAllSamplesTogether = FALSE`). The likelihood-ratio tests compare `~ condition` (condition = the level of
+the factor) with the intercept-only model `~1` on all 32 libraries. The table is printed exactly as the analysis
+read it (`design/model.table.txt`).
+
+```{r formula-table}
+rn_table(dfModel, "formula_table", "Formula table of the analysis (design/model.table.txt), verbatim: comparison, test, type, full model, reduced model (LRT), normalisation flag and DESeq2 betaPrior flag of every comparison and likelihood-ratio test.")
+```
+
+```{r model-notes, results="asis"}
+dev <- dfModel[dfModel$type == "DGE" & (dfModel$model != "~ condition" | !isTRUE(all(as.logical(dfModel$betaPrior[dfModel$type == "DGE"])))), ]
+cat(if (nrow(dev)) sprintf("Comparisons departing from the default model: %s.\n", paste(dev$comparisonID, collapse = ", ")) else
+  "No comparison departs from the default model (`~ condition`, betaPrior = TRUE, per-comparison normalisation).\n")
+```
+
+## Why this model
+
+The three biological factors are crossed and balanced, so each question is asked by a direct two-group comparison of
+the samples that answer it, and each fit is independent of samples outside it. The sequencing run (`f_SeqRun`) is
+recorded but **not modelled**: it is nested in Facility (`r paste(sprintf("%s: %s", names(table(dfDesign$f_SeqRun)), table(dfDesign$f_SeqRun)), collapse = "; ")` libraries),
+so a run term and a facility term cannot both be estimated. Its effect is shown in the
+[PCA variance attribution](06_pca.htm) instead. `r settings$analysis_scope$covariates_note`

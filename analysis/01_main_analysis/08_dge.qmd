@@ -1,0 +1,134 @@
+---
+title: "Pairwise comparisons"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-dge, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "08_dge.qmd", html_out = HTML_DIR)
+```
+
+
+```{r dge-read, results="hide"}
+dsum <- dsum_wald()
+rt   <- rn_result_table()
+dge  <- setNames(lapply(dge_rows$comparisonID, function(id) read_work(sprintf("dge/%s.%s.dge.tsv", PROJECT_ID, id))), dge_rows$comparisonID)
+srow <- function(id) dsum[dsum$comparisonID == id, ]
+```
+
+Each of the eleven comparisons was fitted by DESeq2 on its own libraries with the model `~ condition` (Wald test,
+DESeq2 prior on the fold changes, size factors within the comparison; [Design and model](03_design_and_model.htm)).
+A gene is called differentially expressed at **padj < `r PADJ`** (Benjamini-Hochberg); no fold-change threshold is
+applied. Positive log2 fold changes are higher in the numerator (first-named) group.
+
+## Overview
+
+```{r tab-summary}
+show <- dsum[dsum$test == "Wald", c("comparisonID", "comparison", "numerator", "n_numerator", "reference", "n_reference",
+                                     "genes_in_fit", "genes_tested", "significant", "up", "down", "shrinkage_route")]
+rn_table(show, "dge_summary", sprintf("Differential expression summary of the eleven Wald comparisons (workdir/01_main_analysis/dge_summary.tsv): group sizes, genes in the fit (after the count filter), genes with an adjusted p-value (independent filtering), and genes at padj < %s in total, higher (up) and lower (down) in the numerator.", PADJ))
+```
+
+```{r fig-summary, results="asis"}
+bl <- rbind(data.frame(comparison = show$comparisonID, direction = "up", n = show$up),
+            data.frame(comparison = show$comparisonID, direction = "down", n = -show$down))
+bl$comparison <- factor(bl$comparison, levels = rev(show$comparisonID),
+                        labels = rev(sprintf("%s %s", show$comparisonID, show$comparison)))
+p <- ggplot(bl, aes(n, comparison, fill = direction)) + geom_col(width = 0.7) + geom_vline(xintercept = 0) +
+  scale_fill_manual(values = c(up = DE_UP, down = DE_DOWN), name = NULL) +
+  scale_x_continuous(labels = function(x) fmt_n(abs(x))) +
+  labs(x = sprintf("genes at padj < %s (down | up)", PADJ), y = NULL, title = "Differentially expressed genes per comparison") + theme_crick()
+rn_save_plot(p, "dge_counts", 9, 5.5)
+cat(rn_figure("dge_counts", sprintf("Number of genes at padj < %s per comparison, higher (up, red) and lower (down, blue) in the numerator; group sizes n = 8 vs 8 for comp_1 to comp_3 and n = 4 vs 4 for the others (Table above). No fold-change threshold.", PADJ)))
+```
+
+```{r make-plots, results="hide"}
+plots <- lapply(dge_rows$comparisonID, function(id) {
+  s <- srow(id); pl <- de_plots(dge[[id]], sprintf("%s: %s", id, s$comparison))
+  rn_save_plot(pl$ma, sprintf("dge_MA_%s", id), 7.5, 6)
+  rn_save_plot(pl$volcano, sprintf("dge_volcano_%s", id), 7.5, 6)
+  id
+})
+legend_core <- function(id, kind) {
+  s <- srow(id); k <- comparison_n(id); n <- contrast_index(id)
+  axes <- if (kind == "MA") "x: log10 of the mean of normalised counts + 1; y: log2 fold change" else
+    "x: log2 fold change; y: -log10 adjusted p-value"
+  paste0(sprintf("%s plot of %s %s: %s (Wald test, DESeq2 ~ condition on the %d libraries of the comparison). %s (DESeq2 prior) of %s over %s. Coloured: padj < %s, red higher in %s (%s genes), blue lower (%s genes), of %s genes with an adjusted p-value; grey: not significant. No fold-change threshold is applied. Labelled: the 15 genes per direction with the largest |log2FC| x -log10 padj.",
+                 kind, id, s$comparison, comparison_label(id), k$n_num + k$n_ref, axes, k$numerator, k$reference, PADJ, k$numerator,
+                 fmt_n(s$up), fmt_n(s$down), fmt_n(s$genes_tested)),
+         link_sentence(if (kind == "MA") view_scatter(col_bmean(n, s$comparison), col_logFC(n, s$comparison)) else
+                       view_scatter(col_logFC(n, s$comparison), col_lg10p(n, s$comparison))),
+         rn_result_table_sentence(rt, sprintf("columns *_%s", s$comparison)))
+}
+```
+
+## MA plots
+
+The MA plot shows, for every gene, the fold change against the mean expression: it shows at which expression level the
+significant genes lie and whether weakly expressed genes are called. It is shown first; the volcano plot of the same
+comparison follows in the next section.
+
+**Download:** `r sprintf('<a href="%s" target="_blank">%s</a>', rt$link, rt$file)` - the complete result table, all
+`r fmt_n(rt$genes)` genes and `r rt$columns` columns (every statistic of every comparison, the likelihood-ratio tests,
+the PCA regression, normalised counts per sample and annotation).
+
+```{r fig-ma, results="asis"}
+items <- lapply(dge_rows$comparisonID, function(id) list(label = sprintf("%s %s", id, srow(id)$comparison),
+                base = sprintf("dge_MA_%s", id), text = legend_core(id, "MA")))
+cat(rn_dropdown_figures("dge_ma", items, prompt = "Select comparison:"))
+```
+
+## Volcano plots
+
+The volcano plot of each comparison: fold change against the strength of the evidence.
+
+**Download:** `r sprintf('<a href="%s" target="_blank">%s</a>', rt$link, rt$file)` - the complete result table (all
+`r fmt_n(rt$genes)` genes, `r rt$columns` columns).
+
+```{r fig-volcano, results="asis"}
+items <- lapply(dge_rows$comparisonID, function(id) list(label = sprintf("%s %s", id, srow(id)$comparison),
+                base = sprintf("dge_volcano_%s", id), text = legend_core(id, "Volcano")))
+cat(rn_dropdown_figures("dge_volcano", items, prompt = "Select comparison:"))
+```
+
+## Result tables
+
+```{r tab-dge}
+items <- lapply(dge_rows$comparisonID, function(id) {
+  d <- dge[[id]]; d <- d[order(is.na(d$padj), d$padj), c("gene_id", "gene_name", "baseMean", "log2FC", "lfcSE", "log2FC_MLE", "stat", "pvalue", "padj")]
+  list(label = sprintf("%s %s", id, srow(id)$comparison), df = d, base = sprintf("dge_table_%s", id),
+       text = sprintf("DESeq2 result of %s, %s: all %s genes of the fit sorted by adjusted p-value (top 200 shown; the Excel file holds all). log2FC = shrunken log2 fold change (DESeq2 prior), log2FC_MLE = unshrunken estimate; padj NA = removed by independent filtering or as outlier.",
+                      id, comparison_label(id), fmt_n(nrow(d))))
+})
+rn_dropdown_tables("dge_tables", items, prompt = "Select comparison:")
+```
+
+## Positive controls
+
+```{r tab-controls}
+g <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+goi <- settings$exploratory$genes_of_interest
+fr <- dge_rows[dge_rows$comparisonID %in% c("comp_1", "comp_2", "comp_8", "comp_9", "comp_10", "comp_11"), ]
+ctl <- do.call(rbind, lapply(goi, function(gn) {
+  r <- g[g$gene_name == gn, ][1, ]
+  data.frame(gene = gn, t(unlist(lapply(seq_len(nrow(fr)), function(i) { n <- contrast_index(fr$comparisonID[i]); cm <- fr$comparison[i]
+    setNames(c(r[[col_logFC(n, cm)]], r[[col_padj(n, cm)]]), paste0(c("log2FC_", "padj_"), fr$comparisonID[i])) }))), check.names = FALSE)
+}))
+rn_table(ctl, "dge_positive_controls", "Positive controls: log2 fold change (Pos over Neg) and adjusted p-value of the genes of interest in the six neuronal-versus-non-neuronal comparisons (comp_1, comp_2 pooled; comp_8 to comp_11 per facility and tissue). Neuron markers (Elavl4, Phox2b, Ret, Snap25) are expected positive, glial (Plp1, Sox10) and leukocyte (Ptprc) markers negative.")
+```
+
+```{r fig-controls, results="asis"}
+nc <- do.call(rbind, lapply(goi, function(gn) { r <- g[g$gene_name == gn, ][1, ]
+  data.frame(gene = gn, sample = sample_ids, group = dfDesign$sample.group, value = as.numeric(r[paste0("norm_counts_", sample_ids)])) }))
+nc$gene <- factor(nc$gene, levels = goi); nc$group <- factor(nc$group, levels = sample_groups)
+p <- ggplot(nc, aes(group, value + 1, colour = group)) + geom_jitter(width = 0.15, height = 0, size = 1.5) +
+  facet_wrap(~ gene, scales = "free_y", ncol = 4) + scale_y_log10() + scale_colour_manual(values = group_cols, guide = "none") +
+  labs(x = NULL, y = "normalised counts + 1 (log scale)", title = "Genes of interest") + theme_crick() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
+rn_save_plot(p, "dge_genes_of_interest", 11, 8)
+cat(rn_figure("dge_genes_of_interest", paste0(sprintf("DESeq2-normalised counts (+1, log scale) of the %d genes of interest in the %d libraries, by group (%s). %s",
+  length(goi), length(sample_ids), GRP_TXT, COLOUR_NOTE), link_sentence(view_gene(goi[1]), sprintf("The gene view of %s and every other gene", goi[1])))))
+```

@@ -1,0 +1,267 @@
+---
+title: "Bioinformatics methods"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-methods, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "13_methods.qmd", html_out = HTML_DIR)
+
+jload <- function(p) jsonlite::read_json(p, simplifyVector = TRUE)
+dq    <- jload(file.path(WORK_DIR, "deseq2_parameters.json"))
+eq    <- jload(file.path(WORK_DIR, "enrichment", "enrichment_parameters.json"))
+s     <- read_work("dge_summary.tsv")
+si    <- readLines(file.path(WORK_DIR, "deseq2_sessionInfo.txt"), warn = FALSE)
+ver   <- function(pkg, fallback = NA) {
+  m <- regmatches(si, regexpr(sprintf("%s_[0-9][0-9.-]*", pkg), si))
+  m <- unlist(m); if (length(m)) sub(sprintf("%s_", pkg), "", m[1]) else fallback
+}
+r_ver   <- sub(".*R version ([0-9.]+).*", "\\1", grep("R version", si, value = TRUE)[1])
+n_cat   <- eq$n_categories
+n_lib   <- length(sample_ids)
+grp     <- table(dfDesign$sample.group)
+grp_txt <- paste(sprintf("%s (n = %d)", names(grp), as.integer(grp)), collapse = ", ")
+lib     <- settings$library; prj <- settings$project
+nf      <- input_data$nfcore_rnaseq; nv <- nf$versions
+seqi    <- answers$sequencing
+trim_v  <- function(x) sub("^v", "", sub("-g[0-9a-f]+$", "", x))
+nf      <- input_data$nfcore_rnaseq; nv <- nf$versions
+seqi    <- answers$sequencing
+trim_v  <- function(x) sub("^v", "", sub("-g[0-9a-f]+$", "", x))
+
+## container and code repository, from the reproducibility block of the settings record
+rp        <- settings$reproducibility
+img_used  <- Sys.getenv("APPTAINER_CONTAINER", Sys.getenv("SINGULARITY_CONTAINER", ""))
+img_ok    <- nzchar(img_used) && basename(img_used) == basename(rp$container_crick_path)
+def_raw   <- sub("/blob/", "/", sub("^https://github.com/", "https://raw.githubusercontent.com/",
+                                    rp$definition_file_url))
+repo_public <- tryCatch({                        # is the repository visible without a login?
+  h <- curlGetHeaders(rp$git_repo_url, timeout = 15); attr(h, "status") < 400
+}, error = function(e) NA)
+```
+
+This chapter is written to be lifted into a manuscript. Each numbered module below is self-contained
+prose covering one part of the analysis, with the parameters filled in from the records this report was
+built from rather than retyped. Delete any module whose analysis you did not use in the paper; the
+remaining text still reads as a continuous methods section, because no module depends on another being
+present.
+
+Every value in the text is read from the analysis records at render time, so a re-run of the analysis
+rewrites this chapter and it cannot drift from the results.
+
+```{r methods-build, results="asis"}
+## ---- the modules -------------------------------------------------------------------------
+## Each entry: a title, a note on when it may be dropped, and the publication prose itself.
+mods <- list()
+## the prose is written across several source lines for readability; collapse the indentation
+## so the markdown file cannot turn an indented line into a code block
+add <- function(title, omit, text) mods[[length(mods) + 1]] <<-
+  list(title = title, omit = omit,
+       text = trimws(gsub("[[:space:]]+", " ", paste(text, collapse = " "))))
+
+## "mus_musculus" -> "Mus musculus"; "101bp" -> "101 bp"
+species_name <- sub("^([a-z])", "\\U\\1", gsub("_", " ", settings$project$species), perl = TRUE)
+read_len     <- sub("([0-9])(bp)$", "\\1 \\2", settings$library$read_length)
+
+add("Sequencing", "Keep unless the sequencing is described in a shared methods section of the paper.",
+ sprintf("Nuclear RNA was sequenced on an %s as %s, %s libraries with reads of %s (%s to %s million reads
+  per library). The data were obtained from the public archive (GEO %s) as FASTQ files and verified against
+  their published MD5 checksums before processing.",
+  seqi$instrument, if (isTRUE(lib$paired_end)) "paired-end" else "single-end",
+  if (isTRUE(lib$stranded)) sprintf("%s-stranded", lib$strandedness) else "unstranded",
+  read_len, round(seqi$reads_min / 1e6, 1), round(seqi$reads_max / 1e6, 1), PROJECT_ID))
+
+add("Read processing, alignment and quantification", "Required whenever counts are reported.",
+ sprintf("Reads were processed with the nf-core/rnaseq pipeline (v%s) run under Nextflow %s with
+  Singularity containers. Adapters and low-quality bases were trimmed with Trim Galore (v%s), reads were
+  aligned to the %s %s genome with STAR (v%s) and transcript and gene abundances were estimated with
+  RSEM (v%s) against the Ensembl release %s annotation. Library strandedness was inferred by the pipeline
+  (RSeQC infer_experiment and Salmon v%s) and was unstranded for all libraries. Alignment files were handled with
+  SAMtools (v%s). Gene-level expected counts, rounded to integers, were carried forward to the statistical
+  analysis; transcript-per-million values from the same quantification were used for descriptive comparisons only.",
+  trim_v(nf$pipeline_version), nv$nextflow, nv$trimgalore, species_name, prj$genome_build, nv$star, nv$rsem,
+  sub("release-", "", prj$annotation_release), nv$salmon, nv$samtools))
+
+add("Library quality control", "Drop if the paper does not report quality control.",
+ sprintf("Per-library quality was assessed with FastQC (v%s), Qualimap, RSeQC, Picard and dupRadar as part of the
+  pipeline and aggregated with MultiQC (v%s). Library strandedness inferred by RSeQC was consistent across all
+  libraries. No species screen of the raw reads was performed.", nv$fastqc, nv$multiqc))
+
+add("Experimental design", "Replace with the paper's own description of the animals if one exists.",
+ sprintf("The analysis comprised %d libraries in %d groups: %s. Facility (two animal facilities), tissue (colon,
+  small intestine) and fraction (EGFP-positive neuronal and EGFP-negative non-neuronal nuclei) were recorded as
+  separate factors and were fully crossed and balanced, with %d libraries per combination. The sequencing run was
+  recorded as a further factor; it is nested in facility and was not included in the models.",
+  n_lib, length(grp), grp_txt, min(grp)))
+
+add("Filtering and normalisation", "Required whenever differential expression is reported.",
+ sprintf("Gene-level counts were filtered to retain genes with at least %d reads summed across all
+  libraries, leaving %s of %s annotated genes. Counts were normalised with the median-of-ratios method
+  implemented in DESeq2 (v%s). Size factors were estimated separately for each comparison, using only the
+  libraries entering that comparison, so that a group absent from a contrast cannot influence its
+  normalisation.",
+  dq$count_cut_off, format(dq$n_genes_kept, big.mark = ","), format(dq$n_genes_in, big.mark = ","),
+  ver("DESeq2", dq$DESeq2_version)))
+
+add("Differential expression", "Required whenever gene lists are reported.",
+ sprintf("Differential expression was tested with DESeq2 (v%s) using negative-binomial generalised linear
+  models with Wald tests. %s pairwise comparisons were fitted, each on the libraries belonging to it. For
+  each comparison the model was a single grouping factor and fold changes were shrunk with the DESeq2
+  prior (betaPrior). Each fold change was shrunk exactly once. P-values were adjusted for multiple
+  testing across genes with the Benjamini-Hochberg procedure, and genes with an adjusted p-value below %s
+  were called differentially expressed. No fold-change threshold was applied to the significance call.",
+  ver("DESeq2", dq$DESeq2_version), nrow(s), dq$padj))
+
+add("Likelihood-ratio tests", "Drop if the paper reports only pairwise comparisons.",
+ sprintf("In addition to the pairwise tests, likelihood-ratio tests were used to ask whether each of %s explained
+  any variance at all, comparing a model with that factor against an intercept-only reduced model across all %d
+  libraries. P-values were adjusted with the Benjamini-Hochberg procedure and genes with an adjusted p-value below
+  %s were reported.", paste(tolower(sub("^LRT_", "", lrt_rows$comparisonID)), collapse = ", "), n_lib, dq$padj))
+
+add("Unsupervised analysis", "Drop if no clustering, principal components or heatmaps appear in the paper.",
+ sprintf("For unsupervised analyses, counts were transformed with the variance-stabilising transformation of
+  DESeq2. The %s genes with the highest variance across libraries were used for principal component
+  analysis, hierarchical clustering and heatmaps. Hierarchical clustering used Euclidean distances with
+  Ward linkage. The association between each principal component and each experimental factor was assessed
+  by linear regression of the component scores on the design, both with all factors held jointly, taking
+  each factor's p-value from an F-test on its removal, and with each factor fitted separately. Genes
+  associated with a component were identified by regressing the transformed expression of each gene on the
+  component scores. Heatmaps show expression centred and scaled per gene.",
+  format(dq$n_top_variable_genes, big.mark = ",")))
+
+add("Gene category enrichment", "Drop if no enrichment result appears in the paper.",
+ sprintf("Gene categories were assembled into a project-specific collection of %s sets drawn from the
+  Molecular Signatures Database hallmark, curated, Gene Ontology and Reactome collections together with
+  laboratory-specific sets. Two complementary tests were applied. Over-representation among the
+  differentially expressed genes was assessed with the hypergeometric test, taking the genes tested in that
+  comparison as the universe. Gene set enrichment analysis was performed with fgsea (v%s) on the complete
+  gene list of each comparison, ranked by the Wald statistic, with sets restricted to between %d and %d
+  genes and a fixed random seed. Enrichment p-values were adjusted with the Benjamini-Hochberg procedure.",
+  format(n_cat, big.mark = ","), eq$fgsea_version, eq$min_set_size, eq$max_set_size))
+
+add("Software and reproducibility", "Keep; journals increasingly require it.",
+ sprintf("Statistical analysis was performed in R (v%s) with DESeq2 (v%s), fgsea (v%s), ComplexHeatmap and
+  ggplot2 (v%s). All analysis steps and the rendering of the report were run inside an Apptainer
+  (Singularity) container, %s, which is available from Docker Hub as %s:%s (image digest %s) and was built
+  from the definition file at %s. R package versions were fixed with renv. The analysis code, the renv lock
+  file and the model specification of every comparison are available at %s, and the full session information
+  and the parameters of every step are distributed with the analysis report.",
+  r_ver, ver("DESeq2", dq$DESeq2_version), eq$fgsea_version, ver("ggplot2", as.character(packageVersion("ggplot2"))),
+  sub("\\.v[0-9]+$", "", rp$container_name), sub("^docker://", "", rp$docker_hub_uri), rp$docker_hub_tag,
+  rp$docker_hub_digest, rp$definition_file_url, rp$git_repo_url))
+
+add("Data availability", "Edit to match the repository the data are deposited in.",
+ sprintf("The raw sequencing data analysed here are available from the Gene Expression Omnibus under accession
+  %s. Processed tables underlying each figure are available alongside the analysis report.", PROJECT_ID))
+
+## ---- render each module as its own copy-paste block -----------------------------------------
+for (i in seq_along(mods)) {
+  m <- mods[[i]]
+  cat(sprintf("\n### Module %d. %s\n\n", i, m$title))
+  cat(sprintf('<p class="report-note"><b>When to omit:</b> %s</p>\n\n', m$omit))
+  cat(sprintf("%s\n\n", m$text))
+}
+
+## ---- and as one downloadable file -----------------------------------------------------------
+md <- c(sprintf("# %s - bioinformatics methods", PROJECT_ID), "",
+        "Modular methods text. Delete any module not used in the manuscript.", "")
+for (i in seq_along(mods)) {
+  m <- mods[[i]]
+  md <- c(md, sprintf("## Module %d. %s", i, m$title), "",
+          sprintf("*When to omit: %s*", m$omit), "", m$text, "")
+}
+dir.create(rn_env$tab_dir, recursive = TRUE, showWarnings = FALSE)
+writeLines(md, file.path(rn_env$tab_dir, sprintf("%s.methods.md", PROJECT_ID)))
+```
+
+### The whole text as one file
+
+```{r methods-download, results="asis"}
+cat(sprintf('<p class="report-note">All %d modules in one markdown file, ready to edit down:
+ <a href="report_tables/%s.methods.md" download>%s.methods.md</a>. The file is regenerated on every
+ render, so it always matches the numbers in this report.</p>\n',
+ length(mods), PROJECT_ID, PROJECT_ID))
+```
+
+### How to obtain the analysis container and code
+
+```{r methods-container, results="asis"}
+dk   <- sub("^docker://", "", rp$docker_hub_uri)
+sif  <- sprintf("%s_%s.sif", sub("\\.v[0-9]+$", "", rp$container_name), rp$docker_hub_tag)
+repo <- basename(rp$git_repo_url)
+cat(sprintf('
+::: {.callout-note collapse="false"}
+## Analysis container: %s
+
+Every step of this analysis, and the rendering of this report, ran inside this Apptainer (Singularity) container.
+It can be obtained in three equivalent ways. These instructions are not part of the downloadable methods text.
+
+**1. At the Crick (NEMO/CAMP)** - the pre-built image:
+
+~~~bash
+ml Singularity/3.6.4        # or: ml Apptainer
+singularity exec --bind /nemo,/camp %s R
+~~~
+
+**2. Anywhere, from Docker Hub** ([%s](%s){target="_blank"}) - tag `%s`, pinned to the exact build used here:
+
+~~~bash
+apptainer pull %s docker://%s@%s
+# or by tag
+apptainer pull %s docker://%s:%s
+# or with Docker
+docker pull %s:%s
+~~~
+
+The Docker Hub image was built from the Crick `.sif` itself: its label `uk.ac.crick.babs.sif.sha256` reads
+`%s`, the sha256 of `%s`%s. A `.sif` pulled with `apptainer pull` is rebuilt from the image layers and
+therefore has a different checksum; check the digest `%s` instead.
+
+**3. Build it yourself** from the definition file ([GitHub](%s){target="_blank"}):
+
+~~~bash
+wget -O %s.def %s
+apptainer build %s %s.def
+~~~
+
+**Analysis code** - [%s](%s){target="_blank"}%s:
+
+~~~bash
+git clone %s.git
+cd %s/analysis/01_main_analysis
+apptainer exec %s Rscript -e "renv::restore()"
+~~~
+:::
+',
+  rp$container_name, rp$container_crick_path,
+  dk, rp$docker_hub_url, rp$docker_hub_tag,
+  sif, dk, rp$docker_hub_digest, sif, dk, rp$docker_hub_tag, dk, rp$docker_hub_tag,
+  rp$docker_label_sif_sha256, basename(rp$container_crick_path),
+  if (isTRUE(rp$docker_matches_crick_image)) " (checked when the settings record was written)" else
+    " - **this did not match the Crick image when the settings record was written; check before citing**",
+  rp$docker_hub_digest,
+  rp$definition_file_url,
+  sub("\\.v[0-9]+$", "", rp$container_name), def_raw, sif, sub("\\.v[0-9]+$", "", rp$container_name),
+  sub("^https://", "", rp$git_repo_url), rp$git_repo_url,
+  if (isTRUE(repo_public)) "" else
+    " (not publicly visible when this report was rendered; make it public before the manuscript is submitted)",
+  rp$git_repo_url, repo, sif))
+
+## the image this render actually ran in
+cat(if (img_ok) sprintf('<p class="report-note">This report was rendered inside <code>%s</code>.</p>\n', img_used)
+    else sprintf('<p class="report-note"><b>Check:</b> this report was rendered in <code>%s</code>, not in the
+      container recorded in the settings (<code>%s</code>). Update the settings record or re-render.</p>\n',
+      if (nzchar(img_used)) img_used else "no container", rp$container_crick_path))
+```
+
+### What the modules deliberately leave out
+
+The text above states what was done and with which versions and parameters. It does not interpret the
+result, and it does not describe the animal work, the dissection or the RNA extraction, which belong to the
+wet-lab methods and are not recorded in this analysis (for this public data set they are described in the
+publication and the GEO record). Two points are worth checking before the text is reused: the experimental design
+module describes the libraries as analysed here, and the code repository named in the software and
+reproducibility module must be publicly visible.

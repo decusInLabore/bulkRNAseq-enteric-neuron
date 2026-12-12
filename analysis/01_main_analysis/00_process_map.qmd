@@ -1,0 +1,54 @@
+---
+title: "Process map"
+format:
+  html:
+    output-ext: htm
+execute:
+  freeze: false
+---
+
+```{r setup-pmap, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "00_process_map.qmd", html_out = HTML_DIR)
+```
+
+<!-- Skill general-nf-metro-dokumentation-skill: listed first after the main page, rendered LAST
+     (scripts_slurm/render_book_GSE140291.sh executes this chapter again after the whole book). The spec
+     process_map/process_map_spec.py is the single source of truth; the map files go to _process_map/ (not in git). -->
+
+```{r build-process-map}
+## nf-metro 0.7.2 in the project venv (python 3.10, inside the analysis container): envs/nfmetro_venv_py310
+py  <- file.path(PROJECT, "envs", "nfmetro_venv_py310", "bin", "python")
+out <- system2(py, c("process_map/scripts/build_process_map.py", "process_map/process_map_spec.py", "_process_map", "process_map"),
+               stdout = TRUE, stderr = TRUE)
+cat(out, sep = "\n")
+stopifnot(any(grepl("^OK", out)))          # spur levels and area overlaps checked by the builder
+rn_copy_figure("_process_map/process_map", "process_map")
+```
+
+The diagram shows the analysis as a tube map, read **from top to bottom**. Each box is one stage of the analysis. The
+**solid line** is the path that was selected and carried forward. A **dotted branch** to the right marks an option that
+was considered but not used: it ends on the same level as the selected option and does not continue. The map is
+generated from one specification file and rebuilt every time the report is rendered, after all other chapters.
+
+```{r fig-process-map, results="asis"}
+cat(rn_figure("process_map", paste0("Process map of the GSE140291 main analysis, from the public FASTQ files (GEO ",
+  PROJECT_ID, ") through nf-core/rnaseq ", input_data$nfcore_rnaseq$revision, ", DESeq2 and the enrichment analyses to this ",
+  "report and the Excel result table. Solid line: selected path; dotted branches: options considered and not used.")))
+```
+
+## Decisions
+
+```{r decisions}
+dec <- read.csv("_process_map/process_map_decisions.csv", check.names = FALSE)
+rn_table(dec, "process_map_decisions", "Decisions recorded in the process-map specification: the analysis step, the option selected, the options considered and the basis of the choice.")
+```
+
+## Station labels
+
+```{r labels}
+lab <- read.csv("_process_map/process_map_labels.csv", check.names = FALSE)
+if (nrow(lab)) rn_table(lab, "process_map_labels", "Station labels shortened by the map builder (full label and label shown).") else
+  cat("No station label had to be shortened.\n")
+```

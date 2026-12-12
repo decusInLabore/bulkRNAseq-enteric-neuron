@@ -1,0 +1,88 @@
+---
+title: "Summary and downloads"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-sum, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "12_project_summary.qmd", html_out = HTML_DIR)
+```
+
+
+```{r sum-read, results="hide"}
+dsum <- read_work("dge_summary.tsv")
+esum <- read_work("enrichment/enrichment_summary.tsv")
+g    <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+dq   <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+att  <- read_work("pca_variance_attribution.tsv")
+rt   <- rn_result_table()
+w    <- dsum_wald(); l <- dsum[dsum$test == "LRT", ]
+sig  <- function(id) w$significant[w$comparisonID == id]
+```
+
+## Headline
+
+```{r headline, results="asis"}
+a1 <- att[att$mode == "dependent" & att$PC %in% c("PC1", "PC2", "PC3") & att$factor %in% c("f_Facility", "f_Tissue", "f_Fraction", "f_SeqRun"), ]
+best <- do.call(rbind, lapply(split(a1, a1$PC), function(x) x[which.max(x$r2_alone), ]))
+cat(sprintf("1. **PC1 and the neuronal-versus-non-neuronal comparisons.** PC1 (%.1f%% of the variance) follows %s (r² = %.2f alone); the pooled comparisons find %s (colon, comp_1) and %s (SI, comp_2) genes at padj < %s, and the per-facility comparisons comp_8 to comp_11 between %s and %s.\n",
+  best$percent_variance_PC[best$PC == "PC1"], sub("^f_", "", best$factor[best$PC == "PC1"]), best$r2_alone[best$PC == "PC1"],
+  fmt_n(sig("comp_1")), fmt_n(sig("comp_2")), PADJ, fmt_n(min(sapply(paste0("comp_", 8:11), sig))), fmt_n(max(sapply(paste0("comp_", 8:11), sig)))))
+cat(sprintf("2. **PC2 and the tissue comparison.** PC2 (%.1f%%) follows %s (r² = %.2f alone). Colonic and small-intestinal neurons (comp_3, n = 8 vs 8) differ in %s genes; LRT_Tissue finds %s.\n",
+  best$percent_variance_PC[best$PC == "PC2"], sub("^f_", "", best$factor[best$PC == "PC2"]), best$r2_alone[best$PC == "PC2"],
+  fmt_n(sig("comp_3")), fmt_n(as.numeric(l$significant[l$comparisonID == "LRT_Tissue"]))))
+cat(sprintf("3. **Facility (Crick vs Bern), not separable from the sequencing run.** comp_4 to comp_7 (n = 4 vs 4) find %s genes; LRT_Facility finds %s. All Bern libraries come from one sequencing run, so these differences combine the animal facility (microbiota, diet, housing) and the run.\n",
+  paste(sprintf("%s (%s)", fmt_n(sapply(paste0("comp_", 4:7), sig)), paste0("comp_", 4:7)), collapse = ", "),
+  fmt_n(as.numeric(l$significant[l$comparisonID == "LRT_Facility"]))))
+```
+
+## Positive controls
+
+```{r controls, results="asis"}
+mk <- list(neuronal = c("Elavl4", "Phox2b", "Ret", "Snap25"), glial = c("Plp1", "Sox10"), immune = "Ptprc")
+pos <- c("comp_1", "comp_2", "comp_8", "comp_9", "comp_10", "comp_11")
+chk <- do.call(rbind, lapply(names(mk), function(cl) do.call(rbind, lapply(mk[[cl]], function(gn) {
+  r <- g[g$gene_name == gn, ][1, ]
+  do.call(rbind, lapply(pos, function(id) { n <- contrast_index(id); cm <- dge_rows$comparison[dge_rows$comparisonID == id]
+    data.frame(class = cl, gene = gn, comparison = id, log2FC = r[[col_logFC(n, cm)]], padj = r[[col_padj(n, cm)]]) }))
+}))))
+chk$expected <- ifelse(chk$class == "neuronal", "up", "down")
+chk$as_expected <- !is.na(chk$padj) & chk$padj < PADJ & sign(chk$log2FC) == ifelse(chk$expected == "up", 1, -1)
+ok <- tapply(chk$as_expected, chk$class, function(x) sprintf("%d of %d", sum(x), length(x)))
+cat(sprintf("In the six neuronal-versus-non-neuronal comparisons (%s), the neuron markers are significantly higher in the Pos nuclei in %s gene-comparison pairs, the glial markers lower in %s and the leukocyte marker *Ptprc* lower in %s (padj < %s). The table holds every value.\n",
+  paste(pos, collapse = ", "), ok[["neuronal"]], ok[["glial"]], ok[["immune"]], PADJ))
+```
+
+```{r tab-controls}
+rn_table(chk, "summary_positive_controls", sprintf("Positive-control check: log2 fold change (Pos over Neg) and adjusted p-value of the neuronal, glial and leukocyte marker genes in the six fraction comparisons, the expected direction and whether it is met at padj < %s.", PADJ))
+```
+
+## Downloads
+
+```{r downloads, results="asis"}
+## documentation records copied next to the tables so the delivered folder is self-contained
+docs <- c(file.path(DESIGN_DIR, c("design.table.txt", "model.table.txt", "sample.name.and.group.colors.csv",
+                                  paste0(PROJECT_ID, ".nfcore_samplesheet.csv"), paste0(PROJECT_ID, ".nfcore_methods.md"))),
+          file.path(WORK_DIR, c("dge_summary.tsv", "deseq2_sessionInfo.txt")))
+for (f in docs) file.copy(f, file.path(rn_env$tab_dir, paste0(PROJECT_ID, ".", basename(sub(paste0("^", PROJECT_ID, "\\."), "", basename(f))))), overwrite = TRUE)
+lnk <- function(f, txt) sprintf('<a href="report_tables/%s" target="_blank">%s</a> - %s', f, f, txt)
+cat("<ul>\n")
+cat(sprintf("<li><b>Excel result table</b>: %s</li>\n", sprintf('<a href="%s" target="_blank">%s</a> - all %s genes, %d columns (sheet %s): every statistic of every comparison (lg2BaseMean, logFC, stat, padj, lg10p), the likelihood-ratio tests (contrast_L_), the per-gene PCA regression (contrast_P_), normalised counts per sample, annotation',
+                                                                rt$link, rt$file, fmt_n(rt$genes), rt$columns, rt$sheet)))
+cat(sprintf("<li>%s</li>\n", lnk(sprintf("%s.multiqc_report.html", PROJECT_ID), "MultiQC report of the nf-core/rnaseq run")))
+cat(sprintf("<li>%s</li>\n", lnk(sprintf("%s.methods.md", PROJECT_ID), "modular methods text (written by the Methods chapter)")))
+for (f in docs) cat(sprintf("<li>%s</li>\n", lnk(paste0(PROJECT_ID, ".", basename(sub(paste0("^", PROJECT_ID, "\\."), "", basename(f)))), "project record")))
+cat("<li>per-comparison DESeq2, LRT, enrichment and fGSEA tables: the Excel links in the legends of the respective chapters</li>\n</ul>\n")
+```
+
+## Documentation
+
+- Analysis code, design records and this book: [decusInLabore/bulkRNAseq-enteric-neuron](`r settings$reproducibility$git_repo_url`){target="_blank"}
+  (`analysis/01_main_analysis/`, `design/`, `scripts_slurm/`).
+- Primary data: GEO `r PROJECT_ID`; FASTQ files re-downloaded from ENA and MD5-verified; processed with
+  nf-core/rnaseq `r input_data$nfcore_rnaseq$revision` (Ensembl `r settings$project$genome_build` `r settings$project$annotation_release`).
+- Read coverage of selected genes: the [coverage book](../02_coverage_plots/Coverage_Plots.html){target="_blank"}.
+- Interactive viewer `r VIEWER_NAME`: `r if (VIEWER_LIVE) sprintf("[online](%s/%s)", VIEWER, VIEWER_NAME) else paste0('<span class="viewer-pending">', PENDING_TXT, '</span>')`.

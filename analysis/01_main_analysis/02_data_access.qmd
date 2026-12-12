@@ -1,0 +1,169 @@
+---
+title: "Getting the data into R or python"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-access, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "02_data_access.qmd", html_out = HTML_DIR)
+```
+
+
+There are two ways to work with this project's data yourself: pull it straight into an R session from the project
+database, or read the files in the project folder. The first needs no access to the project folder at all and is the
+one to use if you are not on the cluster.
+
+## Option to load the data into R
+
+The project data can be pulled straight into an R session from the bioLOGIC project database. One block holds the
+whole thing: the access variables issued for this project, the tables it holds, the few variables the code expects,
+and the calls that fetch them. Open it and paste it into an R session as it is.
+
+```{r access-block, results="asis", echo=FALSE}
+## A read-only account is issued per project and kept in the project folder (workdir/project_access/), so the same
+## credentials are handed out every time the report is rendered. The website step (bulkRNAseq-main-build-biologic-website,
+## STEP=upload) creates the database account from this file; until its change log records the grants, the block shows
+## marked placeholders instead of the credentials.
+access_dir  <- file.path(PROJECT, "workdir", "project_access")
+access_file <- file.path(access_dir, "project_access.txt")
+if (!file.exists(access_file)) {
+  pool <- c(2:9, letters, LETTERS)
+  acc <- data.frame(username = substr(paste0(PROJECT_ID, "_da"), 1, 16),
+                    pass = paste(sample(pool, 16, replace = TRUE), collapse = ""), stringsAsFactors = FALSE)
+  dir.create(access_dir, recursive = TRUE, showWarnings = FALSE)
+  write.table(acc, access_file, row.names = FALSE, sep = "\t")
+  Sys.chmod(access_file, "0600")
+}
+acc <- read.delim(access_file, stringsAsFactors = FALSE)
+pending <- sprintf("<%s>", PENDING_TXT)
+user_txt <- if (VIEWER_LIVE) acc$username[1] else pending
+pass_txt <- if (VIEWER_LIVE) acc$pass[1] else pending
+
+## The gene identifier columns the viewer tables use follow from the species.
+id_map <- list(mus_musculus = c("mgi_symbol", "ENSMUSG"), homo_sapiens = c("hgnc_symbol", "ENSG"),
+               rattus_norvegicus = c("rgd_symbol", "ENSRNOG"), danio_rerio = c("zfin_id_symbol", "ENSDARG"),
+               drosophila_melanogaster = c("flybase_gene_id", "FBgn"))
+ids <- id_map[[settings$project$species]]
+if (is.null(ids)) ids <- c("gene_name", "ENS")
+goi <- settings$exploratory$genes_of_interest[1]
+
+code <- c(
+  "## The access variables for this project. Paste them in as they are.",
+  sprintf('username <- "%s"', user_txt),
+  sprintf('pass     <- "%s"', pass_txt),
+  sprintf('host     <- "%s"', settings$biologic$db_host),
+  sprintf('db       <- "%s"', settings$biologic$primDataDB),
+  sprintf('port     <- %s',   settings$biologic$db_port),
+  "",
+  "## The tables this project holds.",
+  sprintf('designTB <- "%s_designTable"',       PROJECT_ID),
+  sprintf('mainTB   <- "%s_bulk_rna_seq_table"', PROJECT_ID),
+  sprintf('countTB  <- "%s_count_table"',       PROJECT_ID),
+  sprintf('pcaTB    <- "%s_PCA"',               PROJECT_ID),
+  "",
+  "## The few variables the code below expects.",
+  sprintf('species         <- "%s"', settings$project$species),
+  sprintf('geneIDcolumn    <- "%s"', ids[1]),
+  sprintf('alignmentGeneID <- "%s"', ids[2]),
+  "",
+  "## One-off: the package that talks to the Crick database.",
+  'devtools::install_github("decusinlabore/bioLOGIC")',
+  "library(bioLOGIC)",
+  "",
+  "## The design table: which sample belongs to which group and comparison.",
+  "dfDesign <- import.db.table.from.db(dbname = db, dbtable = designTB,",
+  "                                    host = host, user = username, password = pass, port = port)",
+  "",
+  "## The main table: one row per gene with every statistic of every comparison.",
+  "dfMainData <- import.db.table.from.db(dbname = db, dbtable = mainTB,",
+  "                                      host = host, user = username, password = pass, port = port)",
+  "",
+  "## The count table and the principal components.",
+  "dfCounts <- import.db.table.from.db(dbname = db, dbtable = countTB,",
+  "                                    host = host, user = username, password = pass, port = port)",
+  "dfPCA    <- import.db.table.from.db(dbname = db, dbtable = pcaTB,",
+  "                                    host = host, user = username, password = pass, port = port)",
+  "",
+  "## Example: the expression of one gene across the samples.",
+  sprintf('gene <- "%s"', goi),
+  'cols <- paste0("norm_counts_", dfDesign$sample_id)',
+  "setNames(as.numeric(dfMainData[dfMainData[[geneIDcolumn]] == gene, cols]), dfDesign$sample_id)")
+fence <- strrep("`", 3)
+cat(knitr::knit_child(text = c(paste0(fence, "{r access-load, eval=FALSE, echo=TRUE}"), code, fence), quiet = TRUE), sep = "\n")
+```
+
+```{r access-status, results="asis", echo=FALSE}
+cat(if (VIEWER_LIVE) '<p class="report-note">The read-only account above was created when the project was uploaded to the bioLOGIC viewer and is granted read access to the four tables named in the block.</p>\n' else
+  sprintf('<p class="report-note"><b>Not active yet:</b> the user name and password are <span class="viewer-pending">%s</span>. The read-only account and the four tables are created when the project is uploaded to the bioLOGIC viewer (short name %s); this chapter is re-rendered then and the block above will hold the credentials. Until then, use the files below, which hold exactly the same numbers.</p>\n', PENDING_TXT, VIEWER_NAME))
+```
+
+## The files in the project folder
+
+Every figure in this report is drawn from a small number of tab-separated files. They are the fastest way to check a
+gene yourself or to build a figure the report does not contain. Paths are relative to the project folder
+(`r basename(PROJECT)`).
+
+```{r access-files}
+files <- data.frame(
+  file = c("data/rsem.count.txt", "data/dfTPM.txt",
+           sprintf("workdir/01_main_analysis/%s.gene.table.tsv", PROJECT_ID),
+           sprintf("workdir/01_main_analysis/%s.result.table.xlsx", PROJECT_ID),
+           sprintf("workdir/01_main_analysis/dge/%s.comp_<n>.dge.tsv", PROJECT_ID),
+           sprintf("workdir/01_main_analysis/dge/%s.LRT_<factor>.lrt.tsv", PROJECT_ID),
+           "workdir/01_main_analysis/vst.tsv", "workdir/01_main_analysis/pca_samples.tsv",
+           "workdir/01_main_analysis/pca_loadings.tsv",
+           sprintf("workdir/01_main_analysis/categories/%s.projectGmtFile.gmt", PROJECT_ID),
+           "workdir/01_main_analysis/enrichment/fgsea_comp_<n>.tsv",
+           sprintf("scripts/%s/design/design.table.txt", REPO_NAME)),
+  holds = c("RSEM gene counts (nf-core/rnaseq), columns in design order", "TPM values, same columns",
+            "one row per gene, every statistic of every comparison (viewer column names)",
+            "the same, formatted for Excel (all genes)",
+            "one comparison, full DESeq2 output", "one likelihood-ratio test",
+            "variance-stabilised expression, the basis of PCA and heatmaps",
+            "principal component scores per sample", "gene loadings of the PCA",
+            "the gene categories used, keyed by their bioLOGIC cat_id",
+            "gene set enrichment results for one comparison",
+            "which sample belongs to which group and comparison"))
+knitr::kable(files)
+```
+
+### Reading them in R
+
+```{r access-r, eval=FALSE, echo=TRUE}
+project <- "<project folder>"
+genes   <- read.delim(file.path(project, "workdir/01_main_analysis/GSE140291.gene.table.tsv"), check.names = FALSE)
+design  <- read.delim(file.path(project, "scripts/bulkRNAseq-enteric-neuron/design/design.table.txt"))
+
+## expression of one gene across the samples, in the display order of the design table
+gene <- "Elavl4"
+cols <- paste0("norm_counts_", design$sample.id)
+setNames(as.numeric(genes[genes$gene_name == gene, cols]), design$sample.id)
+```
+
+### Reading them in python
+
+```{python access-py, eval=FALSE, echo=TRUE}
+import pandas as pd
+project = "<project folder>"
+genes  = pd.read_csv(f"{project}/workdir/01_main_analysis/GSE140291.gene.table.tsv", sep="\t")
+design = pd.read_csv(f"{project}/scripts/bulkRNAseq-enteric-neuron/design/design.table.txt", sep="\t")
+cols   = ["norm_counts_" + s for s in design["sample.id"]]
+genes.loc[genes.gene_name == "Elavl4", cols].T
+```
+
+## Column names
+
+The wide gene table uses the column names the bioLOGIC viewer expects, so the same file serves the report and the
+viewer. The pattern is `contrast_<n>_<quantity>_<comparison>`, where the quantity is one of `logFC`, `stat`, `padj`,
+`lg10p` or `lg2BaseMean`; `contrast_L_` columns hold the likelihood-ratio tests and `contrast_P_` columns the
+association of each gene with a principal component.
+
+```{r access-cols}
+knitr::kable(data.frame(
+  comparison = dge_rows$comparison,
+  logFC = col_logFC(contrast_index(dge_rows$comparisonID), dge_rows$comparison),
+  padj  = col_padj(contrast_index(dge_rows$comparisonID), dge_rows$comparison)), row.names = FALSE)
+```

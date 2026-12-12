@@ -1,0 +1,113 @@
+---
+title: "GSE140291 - Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon"
+subtitle: "Bulk (nuclear) RNA-seq re-analysis - Pachnis lab, scientist Yuuki Obata"
+date: today
+---
+
+```{r setup-main, results="hide", message=FALSE, warning=FALSE}
+#| file: _common.R
+```
+
+The house helpers of this book are shown here once (folded); every chapter loads the same files.
+
+```{r helpers-report, results="hide", message=FALSE, warning=FALSE}
+#| file: report_helpers.R
+```
+
+```{r helpers-figure-style, results="hide", message=FALSE, warning=FALSE}
+#| file: figure_style.R
+```
+
+```{r init-main, results="hide", message=FALSE, warning=FALSE}
+rn_init(chapter = "Main_Analysis.qmd", html_out = HTML_DIR)
+authors <- yaml::read_yaml("../report_authors.yml")$author
+ms      <- answers$project$manuscript
+dsum    <- read_work("dge_summary.tsv")
+dq      <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+```
+
+## Project
+
+```{r project-table, results="asis"}
+ppl <- data.frame(
+  item = c("Experiment", "Laboratory", "Scientist", "Computational Biology", "Public data", "Samples",
+           "Pipeline and reference", "Analysis date"),
+  value = c(settings$reporting$experiment_title, paste(metadata$project$labname, "lab"), metadata$project$scientist,
+            paste(sprintf("%s (%s)", vapply(authors, `[[`, "", "name"), vapply(authors, `[[`, "", "email")), collapse = ", "),
+            sprintf("GEO %s (SRA SRP229631, BioProject PRJNA589102)", PROJECT_ID),
+            sprintf("%d nuclear RNA-seq libraries: %s", nrow(dfDesign), GRP_TXT),
+            sprintf("nf-core/rnaseq %s, Ensembl %s %s", input_data$nfcore_rnaseq$revision, settings$project$genome_build,
+                    settings$project$annotation_release),
+            format(Sys.Date(), "%d %B %Y")))
+cat(knitr::kable(ppl, col.names = c("", ""), format = "pipe"), sep = "\n")
+```
+
+## The publication
+
+This data set was published as `r ms$citation` ([doi:`r ms$doi`](https://doi.org/`r ms$doi`){target="_blank"},
+PMID [`r ms$pmid`](https://pubmed.ncbi.nlm.nih.gov/`r ms$pmid`/){target="_blank"}). The abstract:
+
+```{r abstract, results="asis"}
+cat(sprintf('<blockquote class="report-note">%s</blockquote>\n', htmltools::htmlEscape(ms$abstract)))
+```
+
+The publication is cited here for context only. Every number, table and figure in this report was computed in this
+project from the public FASTQ files through its own nf-core/rnaseq run and analysis code; no result table of the
+publication or of earlier processing was used as input.
+
+## What was sequenced
+
+Myenteric plexus with the attached longitudinal muscle was peeled from the colon and the small intestine (SI) of adult
+specific-pathogen-free mice housed in two animal facilities (the Francis Crick Institute, London, and the University of
+Bern). Enteric neuron nuclei had been labelled *in vivo* with AAV9-CaMKII-EGFP-KASH; EGFP+ nuclei (**Pos**, neuronal) and
+EGFP- nuclei (**Neg**, non-neuronal) were sorted and sequenced. Three design factors, fully crossed with n = 4 per cell:
+**Facility** (Crick, Bern) x **Tissue** (Colon, SI) x **Fraction** (Neuronal, NonNeuronal). A fourth factor,
+**SeqRun**, records the sequencing run (`r paste(sort(unique(dfDesign$f_SeqRun)), collapse = ", ")`); it is nested
+in Facility and is shown, not modelled.
+
+## Analysis goals
+
+1. Characterise the nuclear transcriptome of myenteric neurons against the non-neuronal nuclei of the same tissue, in
+   colon and SI (comparisons `comp_1`, `comp_2`, and per facility `comp_8` to `comp_11`).
+2. Compare colonic with small-intestinal neurons (`comp_3`).
+3. Measure how far the animal facility (Crick vs Bern, i.e. a different microbial environment) changes each cell
+   fraction in each tissue (`comp_4` to `comp_7`) and which genes respond to Facility, Tissue or Fraction at all
+   (likelihood-ratio tests).
+
+## Headline numbers
+
+```{r headline, results="asis"}
+w <- dsum_wald()
+cat(sprintf("- %s of %s annotated genes passed the count filter (at least %d reads summed over all libraries).\n",
+            fmt_n(dq$n_genes_kept), fmt_n(dq$n_genes_in), dq$count_cut_off))
+cat(sprintf("- PC1 explains %.1f%% and PC2 %.1f%% of the variance of the %d most variable genes.\n",
+            dq$pca_percent_variance$PC1, dq$pca_percent_variance$PC2, dq$n_top_variable_genes))
+for (i in seq_len(nrow(w)))
+  cat(sprintf("- `%s` %s: %s genes at padj < %s (%s up, %s down; n = %d vs %d).\n", w$comparisonID[i], w$comparison[i],
+              fmt_n(w$significant[i]), PADJ, fmt_n(w$up[i]), fmt_n(w$down[i]), w$n_numerator[i], w$n_reference[i]))
+l <- dsum[dsum$test == "LRT", ]
+cat(sprintf("- Likelihood-ratio tests: %s.\n", paste(sprintf("%s %s genes", l$comparisonID, fmt_n(l$significant)), collapse = "; ")))
+```
+
+## How this report is organised
+
+| chapter | answers |
+|---|---|
+| [Process map](00_process_map.htm) | the analysis steps as a tube map, with the options considered and the decisions |
+| [How to read this report](01_analysis_guide.htm) | conventions and the technical checks to make before trusting a result |
+| [Getting the data](02_data_access.htm) | how to load the tables into R or python |
+| [Design and model](03_design_and_model.htm) | samples, groups, the eleven comparisons, three LRTs and the full formula table |
+| [Sequencing and alignment QC](04_alignment_qc.htm) | read numbers, alignment, strandedness, MultiQC |
+| [Sample characterisation](05_sample_characterization.htm) | gene variability, sample clustering and distances |
+| [Principal components](06_pca.htm) | what separates the samples, which factor drives each component, which genes |
+| [Heatmaps](07_heatmaps.htm) | the expression patterns behind the summaries |
+| [Pairwise comparisons](08_dge.htm) | MA and volcano plots and result tables of all eleven comparisons |
+| [Likelihood-ratio tests](09_lrt.htm) | genes responding to Facility, Tissue or Fraction |
+| [Category enrichment](10_enrichment_hypergeometric.htm) / [fGSEA](11_gsea.htm) | what the affected genes have in common |
+| [Summary and downloads](12_project_summary.htm) | headline, positive controls, the Excel result table and other downloads |
+| [Methods](13_methods.htm) | modular methods text, software and reproducibility |
+| [Result review](14_result_review.htm) | what the data support, what they do not, and what would settle it |
+
+The interactive bioLOGIC viewer of this project (short name `r VIEWER_NAME`) is
+`r if (VIEWER_LIVE) sprintf("[online](%s/%s)", VIEWER, VIEWER_NAME) else paste0('<span class="viewer-pending">', PENDING_TXT, '</span>')`;
+until then the figure legends carry a marked placeholder where an interactive link will go.

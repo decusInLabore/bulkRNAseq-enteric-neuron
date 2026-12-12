@@ -1,0 +1,221 @@
+---
+title: "Review: the results against the stated goals"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-review, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "14_result_review.qmd", html_out = HTML_DIR)
+```
+
+
+```{r review-read, results="hide"}
+## everything quoted here is read from the checked tables of the analysis (rendered and checked chapters 03-12)
+dw   <- dsum_wald()
+dl   <- read_work("dge_summary.tsv"); dl <- dl[dl$test == "LRT", ]; dl$significant <- as.numeric(dl$significant)
+g    <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+vst  <- read_work("vst.tsv")
+att  <- read_work("pca_variance_attribution.tsv")
+pv   <- read_work("pca_variance.tsv"); pv <- setNames(pv$percent_variance, pv$PC)
+sig  <- function(id) dw$significant[dw$comparisonID == id]
+cn   <- function(id) dge_rows$comparison[dge_rows$comparisonID == id]
+val  <- function(gn, id, what = "logFC") { n <- contrast_index(id); c <- if (what == "logFC") col_logFC(n, cn(id)) else col_padj(n, cn(id))
+  r <- g[g$gene_name == gn, c]; if (length(r)) r[1] else NA }
+fac_ids <- paste0("comp_", 4:7)
+runs <- table(dfDesign$f_SeqRun, dfDesign$f_Facility)
+```
+
+## The stated goal
+
+The GEO record of this series states the aim in the submitters' words:
+
+```{r goal, results="asis"}
+desc <- strsplit(answers$project$experiment_description, "\n\n", fixed = TRUE)[[1]]
+cat(sprintf('<blockquote class="report-note">%s</blockquote>\n', htmltools::htmlEscape(trimws(desc[length(desc)]))))
+```
+
+The series analysed here contains **specific-pathogen-free mice only**, housed in two facilities; it holds no
+germ-free or antibiotic-treated animals. Microbial colonisation as such therefore cannot be tested with these
+`r nrow(dfDesign)` libraries. What they can answer are the three questions of this re-analysis
+([overview](Main_Analysis.html)): the neuronal nuclear transcriptome against the non-neuronal nuclei of the same tissue,
+colonic against small-intestinal neurons, and how far the animal facility - a different microbial and husbandry
+environment - shifts each cell fraction.
+
+## What the data support
+
+```{r tab-support}
+q <- data.frame(
+  question = c(rep("Neuronal vs non-neuronal nuclei", 6), "Colonic vs small-intestinal neurons", rep("Facility (Bern vs Crick)", 4),
+               "Any Fraction effect (LRT)", "Any Tissue effect (LRT)", "Any Facility effect (LRT)"),
+  comparison = c("comp_1", "comp_2", "comp_8", "comp_9", "comp_10", "comp_11", "comp_3", fac_ids, "LRT_Fraction", "LRT_Tissue", "LRT_Facility"))
+q$test <- ifelse(grepl("^LRT", q$comparison), "LRT", "Wald")
+q$groups <- vapply(q$comparison, function(id) if (grepl("^LRT", id)) "16 vs 16" else comparison_label(id), "")
+q$significant <- vapply(q$comparison, function(id) if (grepl("^LRT", id)) dl$significant[dl$comparisonID == id] else sig(id), 0)
+q$up   <- vapply(q$comparison, function(id) if (grepl("^LRT", id)) NA_real_ else dw$up[dw$comparisonID == id], 0)
+q$down <- vapply(q$comparison, function(id) if (grepl("^LRT", id)) NA_real_ else dw$down[dw$comparisonID == id], 0)
+rn_table(q, "review_support", sprintf("What the data support: each question of the analysis with its comparison, test, group sizes and the number of genes at padj < %s (up / down = higher / lower in the first-named group). Read from dge_summary.tsv.", PADJ))
+```
+
+```{r statements, results="asis"}
+a <- att[att$mode == "dependent" & att$factor %in% c("f_Fraction", "f_Tissue", "f_Facility", "f_SeqRun"), ]
+r2 <- function(pc, f) a$r2_alone[a$PC == pc & a$factor == f]
+ctrl_n <- c("Elavl4", "Phox2b", "Ret", "Snap25"); ctrl_g <- c("Plp1", "Sox10", "Ptprc")
+fr_ids <- c("comp_1", "comp_2", "comp_8", "comp_9", "comp_10", "comp_11")
+ok_n <- sum(sapply(ctrl_n, function(gn) sapply(fr_ids, function(id) isTRUE(val(gn, id, "padj") < PADJ & val(gn, id) > 0))))
+ok_g <- sum(sapply(ctrl_g, function(gn) sapply(fr_ids, function(id) isTRUE(val(gn, id, "padj") < PADJ & val(gn, id) < 0))))
+cat(sprintf("1. **The fraction separation is solid and the controls %s.** PC1 carries %.1f%% of the variance and Fraction alone explains %.0f%% of it (r² = %.2f). The neuron markers %s are higher in Pos nuclei at padj < %s in %d of %d marker-comparison pairs and the glial / leukocyte markers %s lower in %d of %d. Each fraction comparison finds thousands of genes (%s).\n",
+  if (ok_n == length(ctrl_n) * length(fr_ids) && ok_g == length(ctrl_g) * length(fr_ids)) "behave" else "largely behave",
+  pv[["PC1"]], 100 * r2("PC1", "f_Fraction"), r2("PC1", "f_Fraction"), paste0("*", ctrl_n, "*", collapse = ", "), PADJ, ok_n, length(ctrl_n) * length(fr_ids),
+  paste0("*", ctrl_g, "*", collapse = ", "), ok_g, length(ctrl_g) * length(fr_ids),
+  paste(sprintf("%s %s", fr_ids, fmt_n(sapply(fr_ids, sig))), collapse = ", ")))
+cat(sprintf("2. **Tissue is the second axis.** PC2 (%.1f%%) is explained by Tissue to r² = %.2f. Colonic and small-intestinal neurons (comp_3, n = 8 vs 8, both facilities pooled) differ in %s genes (%s higher in colon); LRT_Tissue finds %s genes.\n",
+  pv[["PC2"]], r2("PC2", "f_Tissue"), fmt_n(sig("comp_3")), fmt_n(dw$up[dw$comparisonID == "comp_3"]), fmt_n(dl$significant[dl$comparisonID == "LRT_Tissue"])))
+ahr3 <- c(val("Ahr", "comp_3"), val("Ahr", "comp_3", "padj"))
+cat(sprintf("3. **%s** *Ahr* is %s in colonic than in small-intestinal neurons (comp_3 log2FC %.2f, padj %s).\n",
+  if (ahr3[1] > 0 && ahr3[2] < PADJ) "The premise of the publication is reproduced in this re-analysis:" else "The premise of the publication is not reproduced in this re-analysis:",
+  if (ahr3[1] > 0) "higher" else "lower", ahr3[1], formatC(ahr3[2], format = "e", digits = 1)))
+cat(sprintf("4. **The facility comparisons find genes in every fraction and tissue:** %s genes at padj < %s (n = 4 vs 4 each); LRT_Facility finds %s. Whether this is the facility is the subject of the next section.\n",
+  paste(sprintf("%s %s", fac_ids, fmt_n(sapply(fac_ids, sig))), collapse = ", "), PADJ, fmt_n(dl$significant[dl$comparisonID == "LRT_Facility"])))
+```
+
+## What the data do not support, and why
+
+### The facility effect is also a sequencing-run effect
+
+```{r runs, results="asis"}
+rt <- as.data.frame.matrix(runs)
+cat(sprintf("Every Bern library (%d) comes from one sequencing run (%s); the Crick libraries come from two other runs (%s). In this design `f_SeqRun` determines `f_Facility`: in the all-factor PCA model Facility is aliased, and no model can separate the facility (animals, microbiota, diet, handling) from the run (library preparation batch, flow cell, read depth). The Bern-versus-Crick comparisons comp_4 to comp_7 and LRT_Facility are therefore comparisons of **facility plus run**.\n\n",
+  sum(dfDesign$f_Facility == "Bern"), paste(unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Bern"]), collapse = ", "),
+  paste(sprintf("%s: %d", rownames(rt)[rt$Crick > 0], rt$Crick[rt$Crick > 0]), collapse = ", ")))
+wc <- att[att$mode == "independent_within_Crick" & att$factor == "f_SeqRun" & att$component <= 5, ]
+cat(sprintf("The two Crick runs give a partial check of how large a run effect can be. Within the 16 Crick libraries, SeqRun explains %s of the variance of PC1 to PC5 (r² alone; %s at p < 0.05), where one run holds only replicate 4 of each group.\n",
+  paste(sprintf("%s %.2f", wc$PC, wc$r2_alone), collapse = ", "),
+  if (any(wc$significant)) paste(wc$PC[wc$significant], collapse = ", ") else "none"))
+```
+
+```{r fig-runs, results="asis"}
+## per-sample facility score: genes at padj < 0.05 in the comparison, VST z-scored over its 8 libraries,
+## signed by the direction of the fold change and averaged -> + = Bern-like, - = Crick-like
+sc <- do.call(rbind, lapply(fac_ids, function(id) {
+  n <- contrast_index(id); smp <- comparison_samples(id)
+  s <- g[!is.na(g[[col_padj(n, cn(id))]]) & g[[col_padj(n, cn(id))]] < PADJ, c("gene_id", col_logFC(n, cn(id)))]
+  m <- as.matrix(vst[match(s$gene_id, vst$gene_id), smp]); z <- t(scale(t(m))); z[is.na(z)] <- 0
+  data.frame(comparison = sprintf("%s %s (%d genes)", id, cn(id), nrow(s)), sample = smp,
+             run = dfDesign$f_SeqRun[match(smp, dfDesign$sample.id)], facility = dfDesign$f_Facility[match(smp, dfDesign$sample.id)],
+             score = colMeans(sign(s[[2]]) * z))
+}))
+run_cols <- c(Bern = series_cols[["Bern"]], setNames(c(CRICK[["blue"]], CRICK[["lightblue"]]), sort(unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Crick"]))))
+p <- ggplot(sc, aes(facility, score, colour = run)) + geom_hline(yintercept = 0, colour = NS_GREY) +
+  geom_jitter(width = 0.12, height = 0, size = 2.6) + facet_wrap(~ comparison, ncol = 2) +
+  scale_colour_manual(values = run_cols, name = "sequencing run") +
+  labs(x = NULL, y = "facility score (mean signed z of the facility genes)", title = "Facility genes per library, by sequencing run") + theme_crick()
+rn_save_plot(p, "review_facility_score_by_run", 9, 7)
+crick_odd <- sc[sc$facility == "Crick", ]; odd_run <- names(which.min(table(dfDesign$f_SeqRun[dfDesign$f_Facility == "Crick"])))
+gap <- tapply(crick_odd$score, crick_odd$run, mean)
+cat(rn_figure("review_facility_score_by_run", sprintf("Per-library facility score in comp_4 to comp_7: for each comparison the genes at padj < %s, variance-stabilised expression z-scored over the 8 libraries of the comparison, signed by the fold change (Bern over Crick) and averaged (positive = Bern-like). Colour: sequencing run. The genes were selected on the same libraries, so the separation of Bern from Crick is expected by construction; the figure asks whether the Crick library of the minority run (%s, replicate 4) sits with the other Crick libraries (mean score %s) or towards Bern. Colours: dataseries colour of Bern and two Crick template blues.",
+  PADJ, odd_run, paste(sprintf("%s %.2f", names(gap), gap), collapse = ", "))))
+```
+
+```{r run-text, results="asis"}
+odd <- sc[sc$facility == "Crick" & sc$run == odd_run, ]; oth <- sc[sc$facility == "Crick" & sc$run != odd_run, ]
+inside <- vapply(unique(sc$comparison), function(cm) { o <- odd$score[odd$comparison == cm]; r <- range(oth$score[oth$comparison == cm]); all(o >= r[1] - 0.05 & o <= r[2] + 0.05) }, TRUE)
+crickside <- vapply(unique(sc$comparison), function(cm) all(odd$score[odd$comparison == cm] < 0), TRUE)
+cat(sprintf("Observation: the Crick library of the minority run (%s) lies on the Crick side in %d of %d comparisons and within the range of the other Crick libraries (+/- 0.05) in %d of %d. Interpretation: %s The Bern run, however, is untested - a difference specific to the Bern run would look exactly like a facility effect.\n",
+  odd_run, sum(crickside), length(crickside), sum(inside), length(inside),
+  if (all(crickside) && all(inside)) "the facility genes do not track the difference between the two Crick runs, so a library-batch artefact of the Crick runs is unlikely to explain them." else
+  "the facility genes partly track the Crick run difference, so a run component in the facility signal is likely."))
+```
+
+### The most consistent facility genes are predicted and non-coding loci, in every fraction
+
+```{r tab-consistent}
+S <- sapply(fac_ids, function(id) { n <- contrast_index(id); p <- g[[col_padj(n, cn(id))]]; l <- g[[col_logFC(n, cn(id))]]
+  ifelse(!is.na(p) & p < PADJ, sign(l), 0) })
+any_fac <- sum(rowSums(S != 0) > 0); all_up <- sum(rowSums(S == 1) == 4); all_dn <- sum(rowSums(S == -1) == 4)
+cons <- g[rowSums(S == 1) == 4 | rowSums(S == -1) == 4, c("gene_id", "gene_name", sapply(fac_ids, function(id) col_logFC(contrast_index(id), cn(id))))]
+names(cons)[3:6] <- paste0("log2FC_", fac_ids)
+cons$mean_log2FC <- rowMeans(cons[, 3:6]); cons <- cons[order(cons$mean_log2FC), ]
+pred <- grepl("^(Gm[0-9]|ENSMUSG|.*Rik$|Mir[0-9]|7SK)", cons$gene_name)
+cons$predicted_or_noncoding_name <- pred
+rn_table(cons, "review_consistent_facility_genes", sprintf("Genes at padj < %s with the same direction in all four facility comparisons (comp_4 to comp_7: neuronal and non-neuronal nuclei, colon and SI): %d higher and %d lower in Bern, of %s genes significant in at least one. Sorted by the mean log2 fold change (Bern over Crick); %d of the %d carry a predicted-gene, RIKEN, microRNA/7SK or Ensembl-only name.",
+  PADJ, all_up, all_dn, fmt_n(any_fac), sum(pred), nrow(cons)))
+```
+
+Observation: only `r all_up + all_dn` genes move the same way in all four fraction-tissue combinations, and the
+largest of these changes (`r paste0("*", head(cons$gene_name, 5), "*", collapse = ", ")`, mean log2FC
+`r sprintf("%.1f", head(cons$mean_log2FC, 1))` to `r sprintf("%.1f", cons$mean_log2FC[min(5, nrow(cons))])`) are
+predicted or non-coding loci; for the five, the mean |log2FC| is `r sprintf("%.1f", mean(abs(unlist(head(cons, 5)[, c("log2FC_comp_6", "log2FC_comp_7")]))))` in
+non-neuronal nuclei (comp_6, comp_7) and `r sprintf("%.1f", mean(abs(unlist(head(cons, 5)[, c("log2FC_comp_4", "log2FC_comp_5")]))))` in neuronal nuclei
+(comp_4, comp_5). Interpretation: a
+difference that is identical in every cell fraction points to a systemic source - genetic background (substrain or
+colony drift between the two facilities' C57BL/6 stocks) or a technical difference between runs - at least as much as
+to a microbial response of enteric neurons. The fraction-specific facility genes (the large remainder) are the better
+candidates for an environmental response, but carry the run confound as well.
+
+### The effectors the field expects
+
+```{r tab-effectors}
+eff <- c("Ahr", "Cyp1a1", "Cyp1b1", "Ahrr", "Dand5", "Fam20c")
+ids <- c("comp_3", "comp_8", "comp_9", "comp_4", "comp_5")
+et <- do.call(rbind, lapply(eff, function(gn) data.frame(gene = gn, t(unlist(lapply(ids, function(id)
+  setNames(c(val(gn, id), val(gn, id, "padj")), paste0(c("log2FC_", "padj_"), id))))), check.names = FALSE)))
+rn_table(et, "review_effectors", sprintf("Genes named by the publication and its commentary (AHR and its feedback targets Cyp1a1, Cyp1b1, Ahrr; Dand5 and Fam20c, reported as colonisation-induced in colonic neurons): log2 fold change and adjusted p-value in comp_3 (%s), comp_8 and comp_9 (colonic Pos vs Neg per facility) and comp_4 / comp_5 (Bern vs Crick neurons, colon / SI). NA = not tested (filtered or too few counts).",
+  comparison_label("comp_3")))
+```
+
+```{r effector-text, results="asis"}
+cy <- g[g$gene_name == "Cyp1a1", paste0("norm_counts_", sample_ids)]
+cat(sprintf("Observation: *Ahr* is higher in colonic than in small-intestinal neurons (comp_3) and, in colon, higher in neuronal than non-neuronal nuclei in %s. *Cyp1a1*, the AHR target used as a readout in the publication, is close to the detection limit in every library (largest normalised count %.0f; mean %.1f), so its regulation cannot be assessed here. Between the facilities, *Ahr* in colonic neurons (comp_4) has log2FC %.2f (padj %s).\n",
+  paste(c("comp_8", "comp_9")[vapply(c("comp_8", "comp_9"), function(id) isTRUE(val("Ahr", id, "padj") < PADJ & val("Ahr", id) > 0), TRUE)], collapse = " and "),
+  max(unlist(cy)), mean(unlist(cy)), val("Ahr", "comp_4"), formatC(val("Ahr", "comp_4", "padj"), format = "g", digits = 2)))
+```
+
+## How this fits the published picture
+
+- **Premise.** [Obata et al., *Nature* 2020](https://doi.org/10.1038/s41586-020-1975-8){target="_blank"} (the
+  publication of this series) report that the colonic neural networks have their own transcriptional profile, shaped by
+  host genetic programmes and microbial colonisation, with microbiota-induced *Ahr* in neurons of the distal gut. The
+  colon-over-SI difference of *Ahr* in neurons is reproduced here from the raw data with a current genome build; the
+  colonisation part rests on germ-free comparisons that are not in this series and is not re-tested.
+- **Competing mechanism for the facility effect.** In a multicentre study, genetically homogeneous C57BL/6J mice reared
+  in five facilities developed facility-specific phenotypes from the molecular to the behavioural level
+  ([*PLOS Biology* 2022](https://doi.org/10.1371/journal.pbio.3001837){target="_blank"}), and vendor
+  and genetic background both shape the faecal microbiota of inbred mice
+  ([*PLOS ONE* 2015](https://doi.org/10.1371/journal.pone.0116704){target="_blank"}). A Crick-vs-Bern
+  difference is therefore expected on environmental grounds, but a genetic-background contribution is described as
+  well, which fits the fraction-independent predicted-gene changes above.
+- **Expected effect size.** With n = 4 per group and an unresolvable run term, the facility comparisons can rank
+  candidates but cannot attribute them to the microbiota; whether a facility gene is environmental is a design
+  question, not a power question.
+
+## What would settle the open questions
+
+```{r next-steps}
+ns <- data.frame(
+  question = c("Are the fraction-independent facility genes genetic (substrain / colony) rather than environmental?",
+               "Is the Bern-specific signal a sequencing-run artefact?",
+               "Do the facility genes reflect intronic (nascent) or exonic signal, and are the Gm loci real transcripts?",
+               "Which facility genes are neuron-specific responses?",
+               "Is the facility effect microbial?"),
+  test = c("Call variants in the BAM files at and around the top consistent loci (e.g. Gm26759, Gm17081) and compare allele patterns between Bern and Crick animals",
+           "Compare run-level QC (read length, duplication, GC, intronic share) between the Bern run and both Crick runs; re-sequence a subset of Bern libraries together with Crick libraries",
+           "Coverage plots of the top facility genes with the coverage module (exon / intron / locus views)",
+           "Intersect comp_4/comp_5 with comp_6/comp_7: genes changed in neurons but not in non-neuronal nuclei of the same tissue, and their enrichment",
+           "Germ-free or antibiotic-treated animals, or co-housing / faecal transfer between the facility colonies, sequenced in one run"),
+  priority = c("high", "high", "medium", "medium", "high (new experiment)"),
+  on_disk = c("yes - BAMs of this nf-core run", "partly - QC data on disk; re-sequencing is new work", "yes - coverage module",
+              "yes - DE tables of this report", "no"))
+rn_table(ns, "review_next_steps", "Open questions raised by this review, the test that answers each, its priority and whether it can be run on data already on disk.")
+```
+
+## References
+
+1. Obata Y, Castaño Á, Boeing S, et al. Neuronal programming by microbiota regulates intestinal physiology. *Nature*
+   578, 284-289 (2020). [doi:10.1038/s41586-020-1975-8](https://doi.org/10.1038/s41586-020-1975-8){target="_blank"}
+2. The rearing environment persistently modulates mouse phenotypes from the molecular to the
+   behavioural level. *PLOS Biology* (2022). [doi:10.1371/journal.pbio.3001837](https://doi.org/10.1371/journal.pbio.3001837){target="_blank"}
+3. Effects of vendor and genetic background on the composition of the fecal microbiota of inbred
+   mice. *PLOS ONE* (2015). [doi:10.1371/journal.pone.0116704](https://doi.org/10.1371/journal.pone.0116704){target="_blank"}

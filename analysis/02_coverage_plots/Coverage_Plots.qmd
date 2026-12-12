@@ -102,6 +102,15 @@ if (file.exists(main_sf_file)) {
 
 The size factors range from `r sprintf("%.3f", min(sf$size_factor))` to `r sprintf("%.3f", max(sf$size_factor))`.
 
+## Main analysis
+
+This module complements the main analysis book of the project:
+[GSE140291 main analysis](../01_main_analysis/Main_Analysis.html){target="_blank"} (differential expression,
+principal components, enrichment, the Excel result table). Its first chapter, the
+[process map](../01_main_analysis/00_process_map.htm){target="_blank"}, draws every analysis step of the project as a
+tube map, from the public FASTQ files through nf-core/rnaseq to the reports; the coverage plots branch off the BAM
+files of the same nf-core run.
+
 ## Chapters
 
 - [Enteric neuron markers](01_neuronal_markers.htm): *Elavl4*, *Phox2b*, *Ret*, *Snap25*.

@@ -1,0 +1,48 @@
+---
+title: "How to read this report"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-guide, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "01_analysis_guide.qmd", html_out = HTML_DIR)
+```
+
+
+```{r guide-values, results="hide"}
+dsum <- read_work("dge_summary.tsv")
+```
+
+## Conventions
+
+- **Samples** are named `<Facility>_<Tissue><Fraction>_<replicate>`, e.g. `Bern_ColPos_1`: Facility Crick or Bern,
+  Tissue `Col` (colon) or `Si` (small intestine), Fraction `Pos` (EGFP+, neuronal nuclei) or `Neg` (EGFP-, non-neuronal
+  nuclei). The names are a convenience; groups and comparisons are taken from the design table
+  ([Design and model](03_design_and_model.htm)).
+- **Comparisons** are written `<numerator>_vs_<reference>`. A positive log2 fold change means higher in the numerator.
+  `comp_1` to `comp_3` pool both facilities (n = 8 per side); the other eight compare two groups of n = 4.
+- **Significance**: an adjusted p-value (Benjamini-Hochberg) below **`r PADJ`** is the only threshold of this report. No
+  fold-change cut-off is applied anywhere - not in tables, gene lists, colour rules or plot lines.
+- **Fold changes** are DESeq2 estimates with the DESeq2 prior (betaPrior = TRUE), which pulls noisy fold changes of
+  weakly expressed genes towards zero; they are suitable for ranking. Every MA plot is followed by the volcano plot of
+  the same comparison.
+- **Colours**: one colour per sample group, shades per sample within a group (project colour sheet). `r COLOUR_NOTE`
+- **Interactive links** into the bioLOGIC viewer are shown as "`r PENDING_TXT`" until the viewer of this project is
+  online; the report is re-rendered then.
+
+## Technical checks before trusting a result
+
+1. **Library quality** ([QC](04_alignment_qc.htm)): read numbers, unique alignment and the share of exonic and intronic
+   reads per library. This is nuclear RNA, so a high intronic share is expected.
+2. **Library type**: single-end `r settings$library$read_length` reads, **unstranded** (`r settings$library$strandedness_note`).
+   Reads from overlapping genes on opposite strands cannot be separated.
+3. **Positive controls**: neuronal markers (*Elavl4*, *Phox2b*, *Ret*, *Snap25*) must be higher in Pos than in Neg nuclei,
+   glial (*Plp1*, *Sox10*) and immune (*Ptprc*) markers lower ([Summary](12_project_summary.htm)).
+4. **What drives the variance** ([Principal components](06_pca.htm)): which factor each component follows, and
+   whether a factor can be separated from the sequencing run.
+5. **Facility versus sequencing run**: all `r sum(dfDesign$f_Facility == "Bern")` Bern libraries come from one
+   sequencing run and the Crick libraries from two others, so a Crick-vs-Bern difference cannot be separated from a
+   run (batch) difference in this design. Read `comp_4` to `comp_7` and `LRT_Facility` with this in mind.

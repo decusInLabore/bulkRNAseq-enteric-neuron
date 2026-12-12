@@ -1,0 +1,168 @@
+---
+title: "Principal components"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-pca, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "06_pca.qmd", html_out = HTML_DIR)
+```
+
+
+```{r pca-read, results="hide"}
+pcs  <- read_work("pca_samples.tsv")
+pvar <- read_work("pca_variance.tsv")
+load <- read_work("pca_loadings.tsv")
+att  <- read_work("pca_variance_attribution.tsv")
+conf <- read_work("pca_factor_confounding.tsv")
+pgr  <- read_work("pca_gene_regression.tsv")
+dq   <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+pv   <- setNames(pvar$percent_variance, pvar$PC)
+pcs$sample_group <- factor(pcs$sample_group, levels = sample_groups)
+axlab <- function(pc) sprintf("%s (%.1f%% of variance)", pc, pv[[pc]])
+```
+
+Principal component analysis (PCA) rotates the expression matrix so that the first new axis (PC1) follows the
+direction in which the samples differ most, the second (PC2) the largest remaining difference at right angles to the
+first, and so on. Each sample gets a score on every component, and samples that sit close together in a PC1/PC2 plot
+have similar expression profiles. A plain introduction to the method is
+[Lever, Krzywinski and Altman, *Nature Methods* 2017](https://www.nature.com/articles/nmeth.4346){target="_blank"}.
+
+The input is not the raw counts but the **variance-stabilised** expression (DESeq2 `vst`, blind to the design) of the
+**`r dq$n_top_variable_genes` most variable genes**: raw counts would let the few most highly expressed genes dominate
+every component, and the transformation makes a difference of one unit mean roughly the same at any expression level
+(see the [DESeq2 vignette on data transformations](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#data-transformations-and-visualization){target="_blank"}).
+The matrix was centred, not scaled (`r dq$pca`).
+
+A **loading** is the weight of one gene on one component: a gene with a large positive PC1 loading is higher in the
+samples on the positive side of PC1, one near zero does not contribute to that component. The loadings plot below
+therefore shows which genes drive each axis.
+
+## Samples on the first two components
+
+```{r fig-pca12, results="asis"}
+pca_plot <- function(x, y) ggplot(pcs, aes(.data[[x]], .data[[y]], colour = sample_group, shape = f_Facility)) +
+  geom_point(size = 3) + scale_colour_manual(values = group_cols, name = "group") +
+  scale_shape_manual(values = c(Bern = 17, Crick = 16), name = "facility") +
+  labs(x = axlab(x), y = axlab(y), title = sprintf("PCA: %s vs %s", x, y)) + theme_crick()
+rn_save_plot(pca_plot("PC1", "PC2"), "pca_PC1_PC2", 8, 6)
+cat(rn_figure("pca_PC1_PC2", paste0(sprintf("PCA of the %d libraries on the %d most variable genes (variance-stabilised): PC1 (%.1f%%) against PC2 (%.1f%%). Colour: sample group (%s); shape: facility. %s",
+  nrow(pcs), dq$n_top_variable_genes, pv[["PC1"]], pv[["PC2"]], GRP_TXT, COLOUR_NOTE),
+  link_sentence(view_pca("PC1", "PC2"), "An interactive version with further dimension pairs (PC1/PC3, PC2/PC3, PC1/PC4, PC3/PC4)"))))
+```
+
+### Further dimension pairs
+
+```{r fig-pca-pairs, results="asis"}
+pairs <- list(c("PC1", "PC3"), c("PC2", "PC3"), c("PC1", "PC4"), c("PC3", "PC4"))
+items <- lapply(pairs, function(pr) {
+  base <- sprintf("pca_%s_%s", pr[1], pr[2]); rn_save_plot(pca_plot(pr[1], pr[2]), base, 8, 6)
+  list(label = sprintf("%s vs %s", pr[1], pr[2]), base = base,
+       text = paste0(sprintf("PCA of the %d libraries: %s (%.1f%%) against %s (%.1f%%). Colour: sample group; shape: facility. %s",
+                             nrow(pcs), pr[1], pv[[pr[1]]], pr[2], pv[[pr[2]]], COLOUR_NOTE),
+                     link_sentence(view_pca(pr[1], pr[2]))))
+})
+cat(rn_dropdown_figures("pca_pairs", items))
+```
+
+## Variance per component
+
+```{r fig-scree, results="asis"}
+sv <- head(pvar, 10); sv$PC <- factor(sv$PC, levels = sv$PC)
+p <- ggplot(sv, aes(PC, percent_variance)) + geom_col(fill = CRICK[["blue"]], width = 0.7) +
+  geom_text(aes(label = sprintf("%.1f", percent_variance)), vjust = -0.3, size = 3) +
+  labs(x = NULL, y = "% of variance", title = "Variance explained per component") + theme_crick()
+rn_save_plot(p, "pca_scree", 7, 4.5)
+cat(rn_figure("pca_scree", sprintf("Scree plot: percentage of the variance of the %d most variable genes explained by each of the first ten components (PC1 %.1f%%, PC2 %.1f%%, PC3 %.1f%%; together %.1f%%).",
+  dq$n_top_variable_genes, pv[["PC1"]], pv[["PC2"]], pv[["PC3"]], sum(sv$percent_variance))))
+```
+
+## Which factor drives which component
+
+```{r fig-pc-factor, results="asis"}
+fl <- do.call(rbind, lapply(c("f_Facility", "f_Tissue", "f_Fraction", "f_SeqRun"), function(f)
+  do.call(rbind, lapply(paste0("PC", 1:4), function(pc) data.frame(factor = sub("^f_", "", f), level = pcs[[f]], PC = pc,
+                                                                  score = pcs[[pc]], group = pcs$sample_group)))))
+fl$PC <- factor(fl$PC, levels = paste0("PC", 1:4), labels = sprintf("PC%d (%.1f%%)", 1:4, pv[paste0("PC", 1:4)]))
+p <- ggplot(fl, aes(level, score, colour = group)) + geom_jitter(width = 0.15, height = 0, size = 1.6) +
+  facet_grid(PC ~ factor, scales = "free") + scale_colour_manual(values = group_cols, name = "group") +
+  labs(x = NULL, y = "component score", title = "Component scores by design factor") + theme_crick() +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+rn_save_plot(p, "pca_scores_by_factor", 10, 8)
+cat(rn_figure("pca_scores_by_factor", sprintf("Scores of the %d libraries on PC1 to PC4 by the level of each recorded factor (Facility, Tissue, Fraction, SeqRun); colour: sample group. %s", nrow(pcs), COLOUR_NOTE)))
+```
+
+The component scores were regressed on the design factors in two ways (skill *PCA variance attribution*):
+**independent** - all factors in one linear model, p-value of each factor from an F-test on its removal (what a factor
+explains that no other factor could); and **dependent** - one factor at a time (association at all, confounding
+tolerated). Because SeqRun is nested in Facility, Facility is aliased (no p-value) in the all-factor model; the
+modelled-factor model leaves SeqRun out, and a third model on the 16 Crick libraries alone asks whether the two Crick
+sequencing runs differ.
+
+```{r fig-attribution, results="asis"}
+sig_txt <- function(md) {
+  a <- att[att$mode == md & att$significant & att$component <= 10, ]
+  a <- a[order(a$component, a$p), ]
+  if (!nrow(a)) return("No factor-component pair reaches p < 0.05.")
+  paste0("Pairs with p < 0.05: ", paste(sprintf("%s-%s (p = %s)", a$PC, sub("^f_", "", a$factor), formatC(a$p, format = "e", digits = 1)), collapse = ", "), ".")
+}
+FIGW <- file.path(WORK_DIR, "figures", paste0(PROJECT_ID, ".pca_variance_attribution."))
+tabs <- list(
+  list(label = "Independent (all factors)", key = "independent", mode = "independent_all_factors",
+       what = "lm(PC ~ Facility + Tissue + Fraction + SeqRun), p from drop1 F-test; Facility is aliased (blank) because SeqRun determines it."),
+  list(label = "Independent (modelled factors)", key = "independent_modelled", mode = "independent_modelled_factors",
+       what = "lm(PC ~ Facility + Tissue + Fraction), p from drop1 F-test."),
+  list(label = "Dependent (one factor at a time)", key = "dependent", mode = "dependent",
+       what = "lm(PC ~ factor) per factor incl. the comparison and LRT membership columns, overall F-test (confounding tolerated)."),
+  list(label = "Crick libraries only", key = "within_Crick", mode = "independent_within_Crick",
+       what = "lm(PC ~ Tissue + Fraction + SeqRun) on the 16 Crick libraries (scores of the all-sample PCA), drop1 F-test."))
+items <- lapply(tabs, function(tb) {
+  base <- paste0("pca_attribution_", tb$key); rn_copy_figure(paste0(FIGW, tb$key), base)
+  list(label = tb$label, base = base, text = sprintf("PCA variance attribution, %s: -log10 p of each design factor (rows) for PC1 to PC10 (columns); dark outline p < 0.05. %s %s",
+       tolower(tb$label), tb$what, sig_txt(tb$mode)))
+})
+cat(rn_dropdown_figures("pca_attribution", items))
+```
+
+```{r tab-attribution}
+show <- att[att$component <= 5, c("mode", "PC", "factor", "p", "r2_alone", "percent_variance_PC", "aliased", "significant")]
+rn_table(show, "pca_attribution_table", "PCA variance attribution for PC1 to PC5 (workdir/01_main_analysis/pca_variance_attribution.tsv): model, component, factor, p-value, the variance of the component explained by the factor alone (r2_alone), the component's share of the total variance, aliased factors and p < 0.05.")
+```
+
+```{r tab-confounding}
+rn_table(conf, "pca_factor_confounding", "Confounding of the recorded factors (Cramer's V and cross-tabulation). Facility, Tissue and Fraction are balanced (V = 0); SeqRun is nested in Facility (the Bern facility is one sequencing run).")
+```
+
+## Genes driving the components
+
+```{r fig-loadings, results="asis"}
+## every gene that entered the PCA is drawn as a plain dot (analyst rule 2026-12-12) - no filtering, thinning,
+## subsampling or separate styling of the low-loading genes near the origin
+sd1 <- sd(load$PC1); sd2 <- sd(load$PC2)
+lab <- unique(rbind(head(load[order(load$PC1), ], 15), head(load[order(-load$PC1), ], 15),
+                    head(load[order(load$PC2), ], 15), head(load[order(-load$PC2), ], 15)))
+p <- ggplot(load, aes(PC1, PC2)) +
+  geom_hline(yintercept = 0, colour = CRICK[["black"]], linewidth = 0.3) + geom_vline(xintercept = 0, colour = CRICK[["black"]], linewidth = 0.3) +
+  geom_hline(yintercept = c(-2, 2) * sd2, linetype = "dashed", colour = NS_GREY) +
+  geom_vline(xintercept = c(-2, 2) * sd1, linetype = "dashed", colour = NS_GREY) +
+  geom_point(colour = CRICK[["blue"]], size = 1.2) +
+  ggrepel::geom_text_repel(data = lab, aes(label = gene_name), size = 2.6, max.overlaps = Inf, min.segment.length = 0, segment.size = 0.25) +
+  labs(x = sprintf("PC1 loading (%.1f%%)", pv[["PC1"]]), y = sprintf("PC2 loading (%.1f%%)", pv[["PC2"]]),
+       title = "Gene loadings on PC1 and PC2") + theme_crick()
+rn_save_plot(p, "pca_loadings_PC1_PC2", 9, 8)
+cat(rn_figure("pca_loadings_PC1_PC2", paste0(sprintf("Gene loadings on PC1 against PC2: every one of the %d genes that entered the PCA is drawn as a dot, including the low-loading genes near the origin (a gene at the origin does not contribute to either component). Dashed lines: two standard deviations of the loadings on each axis. Labelled: the 15 genes with the most extreme loading at each end of each axis (%d genes).",
+  nrow(load), nrow(lab)), link_sentence(view_scatter("contrast_P_PCA_estimatePCA1", "contrast_P_PCA_estimatePCA2"),
+  "An interactive scatterplot of the per-gene PC1 and PC2 regression estimates of all genes"))))
+```
+
+```{r tab-loadings}
+rk <- do.call(rbind, lapply(paste0("PC", 1:5), function(pc) {
+  o <- load[order(load[[pc]]), ]
+  rbind(data.frame(PC = pc, side = "negative", rank = 1:25, gene_name = head(o$gene_name, 25), gene_id = head(o$gene_id, 25), loading = head(o[[pc]], 25)),
+        data.frame(PC = pc, side = "positive", rank = 1:25, gene_name = head(rev(o$gene_name), 25), gene_id = head(rev(o$gene_id), 25), loading = head(rev(o[[pc]]), 25)))
+}))
+rn_table(rk, "pca_top_loadings", "The 25 genes with the most negative and the most positive loading on each of PC1 to PC5.")
+```

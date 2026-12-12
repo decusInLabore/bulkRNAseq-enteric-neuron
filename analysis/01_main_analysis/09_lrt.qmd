@@ -1,0 +1,62 @@
+---
+title: "Likelihood-ratio tests"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-lrt, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "09_lrt.qmd", html_out = HTML_DIR)
+```
+
+
+```{r lrt-read, results="hide"}
+dsum <- read_work("dge_summary.tsv")
+g    <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+lrt  <- setNames(lapply(lrt_rows$comparisonID, function(id) read_work(sprintf("dge/%s.%s.lrt.tsv", PROJECT_ID, id))), lrt_rows$comparisonID)
+lsum <- dsum[dsum$test == "LRT", ]
+```
+
+A likelihood-ratio test asks whether a factor explains any variance of a gene at all: the model `~ condition`
+(condition = the factor's level) is compared with the intercept-only model `~ 1` on all `r nrow(dfDesign)` libraries.
+It gives no direction; the group means below show it. Three factors were tested: Facility (Crick vs Bern), Tissue
+(colon vs SI) and Fraction (neuronal vs non-neuronal nuclei), each with 16 libraries per level and the other two
+factors ignored, so a gene that responds strongly to one factor adds unexplained variance to the tests of the others.
+LRT_Facility cannot be separated from the sequencing run (all Bern libraries come from one run).
+
+```{r tab-lrt-summary}
+rn_table(lsum[, c("comparisonID", "test", "model", "reducedModel", "numerator", "n_numerator", "genes_in_fit", "genes_tested", "significant")],
+         "lrt_summary", sprintf("Likelihood-ratio test summary: full and reduced model, factor levels and libraries per level, genes in the fit, genes with an adjusted p-value and genes at padj < %s.", PADJ))
+```
+
+```{r fig-lrt-genes, results="asis"}
+fac <- c(LRT_Facility = "f_Facility", LRT_Tissue = "f_Tissue", LRT_Fraction = "f_Fraction")
+items <- lapply(lrt_rows$comparisonID, function(id) {
+  d <- lrt[[id]]; d <- head(d[order(d$padj), ], 12)
+  nc <- do.call(rbind, lapply(seq_len(nrow(d)), function(i) { r <- g[g$gene_id == d$gene_id[i], ][1, ]
+    data.frame(gene = d$gene_name[i], sample = sample_ids, group = dfDesign$sample.group, level = dfDesign[[fac[[id]]]],
+               value = as.numeric(r[paste0("norm_counts_", sample_ids)])) }))
+  nc$gene <- factor(nc$gene, levels = unique(d$gene_name)); nc$group <- factor(nc$group, levels = sample_groups)
+  p <- ggplot(nc, aes(group, value + 1, colour = group)) + geom_jitter(width = 0.15, height = 0, size = 1.3) +
+    facet_wrap(~ gene, scales = "free_y", ncol = 4) + scale_y_log10() + scale_colour_manual(values = group_cols, guide = "none") +
+    labs(x = NULL, y = "normalised counts + 1 (log scale)", title = sprintf("%s: top 12 genes", id)) + theme_crick() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
+  base <- sprintf("lrt_top_genes_%s", id); rn_save_plot(p, base, 11, 8)
+  s <- lsum[lsum$comparisonID == id, ]
+  list(label = id, base = base, text = paste0(sprintf("The 12 genes with the smallest adjusted p-value in %s (~ condition vs ~ 1 over the levels %s, 16 libraries each; %s genes at padj < %s): DESeq2-normalised counts (+1, log scale) of all %d libraries by group. %s",
+       id, s$numerator, fmt_n(s$significant), PADJ, nrow(dfDesign), COLOUR_NOTE),
+       link_sentence(view_scatter(sprintf("contrast_L_lg2BaseMean_%s", id), sprintf("contrast_L_lg10p_%s", id)))))
+})
+cat(rn_dropdown_figures("lrt_genes", items, prompt = "Select test:"))
+```
+
+```{r tab-lrt}
+items <- lapply(lrt_rows$comparisonID, function(id) {
+  d <- lrt[[id]]; d <- d[order(is.na(d$padj), d$padj), c("gene_id", "gene_name", "baseMean", "stat", "pvalue", "padj")]
+  list(label = id, df = d, base = sprintf("lrt_table_%s", id),
+       text = sprintf("Likelihood-ratio test %s: all %s genes of the fit sorted by adjusted p-value (top 200 shown; the Excel file holds all). stat = LRT chi-square statistic.", id, fmt_n(nrow(d))))
+})
+rn_dropdown_tables("lrt_tables", items, prompt = "Select test:")
+```

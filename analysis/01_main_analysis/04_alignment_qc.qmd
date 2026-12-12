@@ -1,0 +1,134 @@
+---
+title: "Sequencing and alignment QC"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-qc, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "04_alignment_qc.qmd", html_out = HTML_DIR)
+```
+
+
+```{r qc-read, results="hide"}
+nf   <- input_data$nfcore_rnaseq
+MQC  <- file.path(NFCORE_DIR, "multiqc", "star_rsem")
+mqd  <- function(f) read.delim(file.path(MQC, "multiqc_report_data", f), stringsAsFactors = FALSE, check.names = FALSE)
+gst  <- mqd("multiqc_general_stats.txt")
+star <- mqd("multiqc_star.txt")
+qori <- mqd("qualimap_genomic_origin.txt")
+strd <- mqd("multiqc_strand_check_summary_table.txt")
+ord  <- function(d) d[match(sample_ids, d$Sample), ]
+gst <- ord(gst); star <- ord(star); qori <- ord(qori); strd <- ord(strd)
+stopifnot(!anyNA(gst$Sample), !anyNA(star$Sample))
+## copy the run MultiQC report into report_tables/ (a download, not a book page)
+mqc_copy <- sprintf("%s.multiqc_report.html", PROJECT_ID)
+file.copy(file.path(MQC, "multiqc_report.html"), file.path(rn_env$tab_dir, mqc_copy), overwrite = TRUE)
+```
+
+## Sequencing and processing facts
+
+```{r facts}
+seqi <- answers$sequencing
+facts <- data.frame(
+  item = c("Source", "Instrument", "Library layout", "Read length", "Strandedness", "Libraries",
+           "Pipeline", "Nextflow", "Aligner / quantification", "Reference", "Run time"),
+  value = c(input_data$primary_data$run_id, seqi$instrument,
+            if (isTRUE(settings$library$paired_end)) "paired-end" else "single-end",
+            sprintf("%s (%s)", settings$library$read_length, settings$library$read_length_geo_note),
+            sprintf("%s - %s", settings$library$strandedness, settings$library$strandedness_note),
+            sprintf("%d FASTQ files, %d samples", input_data$primary_data$n_fastq_files, nrow(dfDesign)),
+            sprintf("%s %s (profile %s)", nf$pipeline, nf$pipeline_version, nf$profile), nf$versions$nextflow,
+            sprintf("STAR %s + RSEM %s (aligner %s)", nf$versions$star, nf$versions$rsem, nf$aligner),
+            sprintf("Ensembl %s %s (%s)", nf$reference$genome_build, settings$project$annotation_release, basename(nf$reference$gtf)),
+            sprintf("%s to %s (%s)", nf$started_at, nf$completed_at, nf$duration)))
+rn_table(facts, "sequencing_facts", "Sequencing and processing facts, read from the input-data record and the analysis settings (design/GSE140291.input_data.yaml, design/GSE140291.analysis.settings.json).")
+```
+
+**Library type.** The `r nrow(dfDesign)` libraries are single-end and **unstranded**: in every library the strand
+check (RSeQC infer_experiment) finds reads split roughly evenly between the sense and antisense strand of the
+annotated genes (sense `r sprintf("%.1f", min(strd$rseqc_s))`% to `r sprintf("%.1f", max(strd$rseqc_s))`%; figure below).
+RSeQC's own call is "unstranded" for `r sum(strd$rseqc_inferred == "unstranded")` and "undetermined" for
+`r sum(strd$rseqc_inferred != "unstranded")` libraries, Salmon's "unstranded" for `r sum(strd$salmon_inferred == "unstranded")`
+and "undetermined" for `r sum(strd$salmon_inferred != "unstranded")`; the MultiQC strand-check table lists status
+"fail" for `r sum(strd$status == "fail")` libraries. None of the libraries shows a strand bias. Note of the settings
+record: `r settings$library$strandedness_check_note`
+
+**Facility QC of the raw data.** This is public data: the sequencing facility's own species screen (FastQ Screen) was
+not shipped with the FASTQ files and was not re-run; the species of origin is supported by the high alignment rate to
+the mouse genome below. FastQC of the raw and trimmed reads is part of the MultiQC report.
+
+## Reads and alignment per library
+
+```{r qc-table}
+qc <- data.frame(sample = gst$Sample, group = dfDesign$sample.group,
+                 raw_reads = round(gst$`fastqc_raw-total_sequences` * 1e6),
+                 trimmed_reads = round(gst$`fastqc_trimmed-total_sequences` * 1e6),
+                 uniquely_mapped_pct = star$uniquely_mapped_percent, multimapped_pct = star$multimapped_percent,
+                 rsem_alignable_pct = gst$`rsem-alignable_percent`, duplicates_pct = gst$`picard_mark_duplicates-PERCENT_DUPLICATION`,
+                 exonic_pct = 100 * qori$Exonic / rowSums(qori[, c("Exonic", "Intronic", "Intergenic")]),
+                 intronic_pct = 100 * qori$Intronic / rowSums(qori[, c("Exonic", "Intronic", "Intergenic")]),
+                 gc_pct = gst$`fastqc_raw-percent_gc`, strand_sense_pct = strd$rseqc_s, strand_antisense_pct = strd$rseqc_a,
+                 check.names = FALSE)
+rn_table(qc, "qc_per_library", sprintf("Per-library QC from the MultiQC data of the nf-core run: raw and trimmed reads, STAR unique and multi-mapping rate, RSEM alignable fraction, Picard duplicate rate, Qualimap genomic origin (exonic / intronic share of reads in genes and intergenic regions), GC content and the RSeQC strand fractions. Raw reads range from %s to %s per library.", fmt_n(min(qc$raw_reads)), fmt_n(max(qc$raw_reads))))
+```
+
+```{r fig-reads, results="asis"}
+long <- rbind(data.frame(sample = star$Sample, class = "uniquely mapped", reads = star$uniquely_mapped),
+              data.frame(sample = star$Sample, class = "multi-mapped", reads = star$multimapped + star$multimapped_toomany),
+              data.frame(sample = star$Sample, class = "unmapped", reads = star$unmapped_mismatches + star$unmapped_tooshort + star$unmapped_other))
+long$sample <- factor(long$sample, levels = rev(sample_ids))
+long$class  <- factor(long$class, levels = c("unmapped", "multi-mapped", "uniquely mapped"))
+p <- ggplot(long, aes(reads / 1e6, sample, fill = class)) + geom_col(width = 0.8) +
+  scale_fill_manual(values = c(`uniquely mapped` = CRICK[["blue"]], `multi-mapped` = CRICK[["lightblue"]], unmapped = NS_GREY), name = NULL) +
+  labs(x = "reads (millions)", y = NULL, title = "STAR alignment per library") + theme_crick() +
+  theme(axis.text.y = element_text(colour = sample_cols[levels(long$sample)], size = 8))
+rn_save_plot(p, "qc_star_alignment", 8, 7)
+cat(rn_figure("qc_star_alignment", sprintf("STAR alignment of the %d libraries (millions of reads): uniquely mapped, multi-mapped (incl. too many loci) and unmapped reads, in design-table order; sample names coloured by group. Uniquely mapped rate %.1f%% to %.1f%%.",
+  nrow(star), min(star$uniquely_mapped_percent), max(star$uniquely_mapped_percent))))
+```
+
+```{r fig-origin, results="asis"}
+ol <- rbind(data.frame(sample = qc$sample, region = "exonic", pct = qc$exonic_pct),
+            data.frame(sample = qc$sample, region = "intronic", pct = qc$intronic_pct),
+            data.frame(sample = qc$sample, region = "intergenic", pct = 100 - qc$exonic_pct - qc$intronic_pct))
+ol$sample <- factor(ol$sample, levels = rev(sample_ids)); ol$region <- factor(ol$region, levels = c("intergenic", "intronic", "exonic"))
+p <- ggplot(ol, aes(pct, sample, fill = region)) + geom_col(width = 0.8) +
+  scale_fill_manual(values = c(exonic = CRICK[["blue"]], intronic = CRICK[["purple"]], intergenic = NS_GREY), name = NULL) +
+  labs(x = "% of aligned reads (Qualimap)", y = NULL, title = "Genomic origin of the reads") + theme_crick() +
+  theme(axis.text.y = element_text(colour = sample_cols[levels(ol$sample)], size = 8))
+rn_save_plot(p, "qc_genomic_origin", 8, 7)
+cat(rn_figure("qc_genomic_origin", sprintf("Genomic origin of the aligned reads per library (Qualimap RNA-seq): exonic, intronic and intergenic share. Nuclear RNA contains unspliced pre-mRNA, so most reads are intronic (%.0f%% to %.0f%%); exonic share %.0f%% to %.0f%%.",
+  min(qc$intronic_pct), max(qc$intronic_pct), min(qc$exonic_pct), max(qc$exonic_pct))))
+```
+
+```{r fig-strand, results="asis"}
+sl <- rbind(data.frame(sample = strd$Sample, strand = "sense", pct = strd$rseqc_s),
+            data.frame(sample = strd$Sample, strand = "antisense", pct = strd$rseqc_a),
+            data.frame(sample = strd$Sample, strand = "undetermined", pct = strd$rseqc_u))
+sl$sample <- factor(sl$sample, levels = rev(sample_ids)); sl$strand <- factor(sl$strand, levels = c("undetermined", "antisense", "sense"))
+p <- ggplot(sl, aes(pct, sample, fill = strand)) + geom_col(width = 0.8) +
+  geom_vline(xintercept = 50, colour = CRICK[["black"]], linetype = "dotted") +
+  scale_fill_manual(values = c(sense = CRICK[["blue"]], antisense = CRICK[["lightblue"]], undetermined = NS_GREY), name = NULL) +
+  labs(x = "% of reads (RSeQC infer_experiment)", y = NULL, title = "Strand check") + theme_crick() +
+  theme(axis.text.y = element_text(colour = sample_cols[levels(sl$sample)], size = 8))
+rn_save_plot(p, "qc_strand_check", 8, 7)
+cat(rn_figure("qc_strand_check", sprintf("Strand check per library (RSeQC infer_experiment, single-end): share of reads on the sense and antisense strand of the annotated gene. Sense %.1f%% to %.1f%% - an even split, i.e. unstranded libraries (dotted line: 50%%).",
+  min(strd$rseqc_s), max(strd$rseqc_s))))
+```
+
+## Size factors
+
+```{r size-factors}
+sf <- read_work("size_factors.tsv")
+sf$group <- dfDesign$sample.group[match(sf$sample_id, dfDesign$sample.id)]
+rn_table(sf, "size_factors", sprintf("DESeq2 median-of-ratios size factors of the %d libraries, estimated on all samples (used for the normalised counts of the gene table and the figures; each comparison re-estimates its own). Range %.2f to %.2f.", nrow(sf), min(sf$size_factor), max(sf$size_factor)))
+```
+
+## MultiQC report
+
+The full MultiQC report of the nf-core/rnaseq run (FastQC raw and trimmed, Trim Galore, STAR, RSEM, Qualimap, RSeQC,
+Picard, dupRadar, Preseq, the strand check and the pipeline's own sample clustering) opens as a separate page:
+<a href="report_tables/`r mqc_copy`" target="_blank">`r mqc_copy`</a>.

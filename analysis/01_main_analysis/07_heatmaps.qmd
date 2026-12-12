@@ -1,0 +1,69 @@
+---
+title: "Heatmaps"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-hm, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "07_heatmaps.qmd", html_out = HTML_DIR)
+```
+
+
+```{r hm-read, results="hide"}
+gv   <- read_work("gene_variability.tsv")
+vst  <- read_work("vst.tsv")
+dsum <- read_work("dge_summary.tsv")
+dq   <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+NTOP <- dq$n_top_variable_genes
+vmat <- function(ids, samples = sample_ids) { m <- as.matrix(vst[match(ids, vst$gene_id), samples]); rownames(m) <- vst$gene_name[match(ids, vst$gene_id)]; m }
+draw_hm <- function(h) function() ComplexHeatmap::draw(h, heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+```
+
+All heatmaps show the variance-stabilised expression, centred and scaled per gene (row z-score; blue below, red above
+the gene's mean), drawn with the house heatmap helper (`heatmap_samples()`): samples in design order and split by
+group, genes clustered (Euclidean distance, Ward linkage).
+
+## Most variable genes
+
+```{r fig-hm-top, results="asis"}
+top <- gv$gene_id[!is.na(gv$CoVarOrder) & gv$CoVarOrder <= NTOP]
+h <- heatmap_samples(vmat(top), dfColors, show_row_names = FALSE, cluster_columns = FALSE, clustering_method_rows = "ward.D2")
+rn_save_plot(draw_hm(h), "hm_top_variable", 11, 9)
+cat(rn_figure("hm_top_variable", sprintf("Heatmap of the %d most variable genes (variance-stabilised expression, row z-score) across the %d libraries, split by group (%s). Gene names are not shown at this size; the genes and their order are in the Excel result table (CoVarOrder) and the loadings table of the PCA chapter. %s",
+  length(top), length(sample_ids), GRP_TXT, COLOUR_NOTE)))
+```
+
+## Genes of interest
+
+```{r fig-hm-goi, results="asis"}
+goi <- settings$exploratory$genes_of_interest
+ids <- vst$gene_id[match(goi, vst$gene_name)]; ids <- ids[!is.na(ids)]
+h <- heatmap_samples(vmat(ids), dfColors, cluster_columns = FALSE, cluster_rows = FALSE)
+rn_save_plot(draw_hm(h), "hm_genes_of_interest", 11, 4.5)
+cat(rn_figure("hm_genes_of_interest", sprintf("Heatmap of the %d genes of interest of the settings record (enteric neuron markers Elavl4, Phox2b, Ret, Snap25; AHR pathway Ahr, Cyp1a1, Cyp1b1, Ahrr; glial Plp1, Sox10; leukocyte Ptprc), variance-stabilised expression, row z-score, rows in the order of the settings record. %s",
+  length(ids), COLOUR_NOTE)))
+```
+
+## Top genes per comparison
+
+```{r fig-hm-dge, results="asis"}
+items <- lapply(seq_len(nrow(dge_rows)), function(i) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_work(sprintf("dge/%s.%s.dge.tsv", PROJECT_ID, id))
+  d <- d[!is.na(d$padj) & d$padj < PADJ, ]; d <- head(d[order(d$padj), ], 50)
+  smp <- comparison_samples(id)
+  base <- sprintf("hm_dge_%s", id)
+  if (nrow(d) >= 2) {
+    h <- heatmap_samples(vmat(d$gene_id, smp), dfColors, cluster_columns = FALSE, clustering_method_rows = "ward.D2")
+    rn_save_plot(draw_hm(h), base, 10, 9)
+  } else rn_save_plot(ggplot() + annotate("text", x = 0, y = 0, label = "fewer than two genes at padj < 0.05") + theme_void(), base, 6, 2)
+  k <- comparison_n(id)
+  list(label = sprintf("%s %s", id, cmp), base = base,
+       text = sprintf("Heatmap of the %d genes with the smallest adjusted p-value (padj < %s) in %s, %s (Wald test), across the %d libraries of the comparison; variance-stabilised expression, row z-score. The comparison has %s significant genes in total (dge_summary.tsv). %s",
+                      nrow(d), PADJ, id, comparison_label(id), length(smp), fmt_n(dsum$significant[dsum$comparisonID == id]), COLOUR_NOTE))
+})
+cat(rn_dropdown_figures("hm_dge", items, prompt = "Select comparison:"))
+```

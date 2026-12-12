@@ -1,0 +1,79 @@
+---
+title: "Category enrichment"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-hyp, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "10_enrichment_hypergeometric.qmd", html_out = HTML_DIR)
+```
+
+
+```{r hyp-read, results="hide"}
+eq   <- jsonlite::read_json(file.path(WORK_DIR, "enrichment", "enrichment_parameters.json"), simplifyVector = TRUE)
+esum <- read_work("enrichment/enrichment_summary.tsv")
+idx  <- read_work(sprintf("categories/%s.category_index.tsv", PROJECT_ID))
+hyp  <- function(id, dir) read_work(sprintf("enrichment/hypergeometric_%s_%s.tsv", id, dir))
+cat_link <- function(d) if (VIEWER_LIVE) sprintf('<a href="%s" target="_blank">%s</a>', d$category_link, d$cat_name) else d$cat_name
+```
+
+Which gene categories are over-represented among the differentially expressed genes? For every comparison the genes
+at padj < `r eq$padj` were split by the sign of the fold change (**up**, **down**; **any** = both), with no fold-change
+cut-off, and each list was tested against the `r fmt_n(eq$n_categories)` categories of the project collection
+(hypergeometric test; universe: `r eq$hypergeometric_universe`; Benjamini-Hochberg adjustment per list). The collection
+combines the MSigDB hallmark, curated (pathways, KEGG, Reactome, BioCarta), Gene Ontology and transcription-factor
+target sets with the laboratory categories of the bioLOGIC category database (`r settings$biologic$lab_categories_table`).
+Category names link into the bioLOGIC category view once the viewer is published
+(`r if (VIEWER_LIVE) "online" else paste0('<span class="viewer-pending">', PENDING_TXT, '</span>')`).
+
+```{r tab-hyp-summary}
+rn_table(esum[, c("comparisonID", "comparison", "n_up_genes", "n_down_genes", "hyper_up_sig", "hyper_down_sig", "hyper_any_sig")],
+         "enrichment_hyper_summary", sprintf("Hypergeometric enrichment summary per comparison: genes in the up and down lists (padj < %s, symbol-annotated) and categories at padj < %s for the up, down and combined lists.", eq$padj, eq$padj))
+```
+
+```{r tab-collections}
+cc <- as.data.frame(table(collection = idx$collection)); names(cc)[2] <- "categories"
+rn_table(cc, "enrichment_collections", sprintf("Category collections of the project gene-set file (%s categories in total, %s.projectGmtFile.gmt).", fmt_n(nrow(idx)), PROJECT_ID))
+```
+
+## Top categories per comparison
+
+```{r fig-hyp, results="asis"}
+items <- lapply(dge_rows$comparisonID, function(id) {
+  cmp <- dge_rows$comparison[dge_rows$comparisonID == id]
+  top10 <- function(x) head(x[order(x$padj), ], 10)
+  d <- rbind(transform(top10(hyp(id, "up")), dir = "up"), transform(top10(hyp(id, "down")), dir = "down"))
+  d <- d[!is.na(d$padj) & d$padj < eq$padj, ]
+  base <- sprintf("hyper_top_%s", id)
+  if (nrow(d)) {
+    d$lab <- substr(d$cat_name, 1, 60); d$score <- ifelse(d$dir == "up", 1, -1) * -log10(d$padj)
+    d$lab <- factor(paste0(d$lab, ifelse(duplicated(d$lab), " ", "")), levels = unique(paste0(d$lab, ifelse(duplicated(d$lab), " ", ""))[order(d$score)]))
+    p <- ggplot(d, aes(score, lab, fill = dir)) + geom_col(width = 0.7) + geom_vline(xintercept = 0) +
+      scale_fill_manual(values = c(up = DE_UP, down = DE_DOWN), name = NULL) +
+      labs(x = "-log10 padj (down negative)", y = NULL, title = sprintf("%s %s: top categories", id, cmp)) + theme_crick() +
+      theme(axis.text.y = element_text(size = 7))
+    rn_save_plot(p, base, 10, 7)
+  } else rn_save_plot(ggplot() + annotate("text", x = 0, y = 0, label = "no category at padj < 0.05") + theme_void(), base, 6, 2)
+  k <- comparison_n(id); s <- esum[esum$comparisonID == id, ]
+  list(label = sprintf("%s %s", id, cmp), base = base,
+       text = sprintf("Top categories (up to ten per direction, padj < %s) of %s, %s: hypergeometric test of the genes higher (up, red; %s genes) and lower (down, blue; %s genes) in %s at padj < %s; bar = -log10 adjusted p-value of the category, down plotted negative. %s up and %s down categories reach padj < %s in total.",
+                      eq$padj, id, comparison_label(id), fmt_n(s$n_up_genes), fmt_n(s$n_down_genes), k$numerator, PADJ,
+                      fmt_n(s$hyper_up_sig), fmt_n(s$hyper_down_sig), eq$padj))
+})
+cat(rn_dropdown_figures("hyper_top", items, prompt = "Select comparison:"))
+```
+
+```{r tab-hyp}
+items <- lapply(dge_rows$comparisonID, function(id) {
+  d <- rbind(hyp(id, "up"), hyp(id, "down")); d <- d[!is.na(d$padj) & d$padj < eq$padj, ]; d <- d[order(d$padj), ]
+  d$category <- cat_link(d)
+  d <- d[, c("category", "cat_id", "collection", "direction", "overlap", "set_size", "n_genes", "fold_enrichment", "pvalue", "padj", "genes")]
+  list(label = sprintf("%s %s", id, dge_rows$comparison[dge_rows$comparisonID == id]), df = d, base = sprintf("hyper_table_%s", id),
+       text = sprintf("Categories at padj < %s for the up and down gene lists of %s, %s, sorted by adjusted p-value (top 200 shown, all %s in the Excel file): overlap with the list, category size, list size, fold enrichment, p-value, adjusted p-value and the overlapping genes.",
+                      eq$padj, id, comparison_label(id), fmt_n(nrow(d))))
+})
+rn_dropdown_tables("hyper_tables", items, prompt = "Select comparison:", escape = FALSE)
+```

@@ -1,0 +1,69 @@
+---
+title: "Gene set enrichment (fGSEA)"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-gsea, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "11_gsea.qmd", html_out = HTML_DIR)
+```
+
+
+```{r gsea-read, results="hide"}
+eq   <- jsonlite::read_json(file.path(WORK_DIR, "enrichment", "enrichment_parameters.json"), simplifyVector = TRUE)
+esum <- read_work("enrichment/enrichment_summary.tsv")
+fg   <- function(id) read_work(sprintf("enrichment/fgsea_%s.tsv", id))
+cat_link <- function(d) if (VIEWER_LIVE) sprintf('<a href="%s" target="_blank">%s</a>', d$category_link, d$cat_name) else d$cat_name
+```
+
+Gene set enrichment analysis looks for categories whose genes are shifted together in one direction, even when few of
+them are significant on their own. For every comparison all tested genes were ranked by the **Wald statistic**
+(fgsea `r eq$fgsea_version`; sets of `r eq$min_set_size` to `r eq$max_set_size` genes; seed `r eq$seed`; eps = `r eq$eps`).
+A positive normalised enrichment score (NES) means the category is higher in the numerator group. Because thousands of
+overlapping categories are tested on large gene lists, many reach padj < `r eq$padj` in the comparisons with a strong
+signal; the strict count (`r eq$strict_breadth`) is a better guide to breadth.
+
+```{r tab-gsea-summary}
+rn_table(esum[, c("comparisonID", "comparison", "genes_ranked", "fgsea_sets_tested", "fgsea_sig", "fgsea_sig_NESpos", "fgsea_sig_NESneg", "fgsea_strict_padj0.01_absNES2", "fgsea_sig_logFC_ranking")],
+         "gsea_summary", sprintf("fGSEA summary per comparison: genes ranked, sets tested, sets at padj < %s (positive and negative NES), sets passing the strict rule (%s), and sets at padj < %s when the genes are ranked by the shrunken log2 fold change instead (robustness check).", eq$padj, eq$strict_breadth, eq$padj))
+```
+
+```{r fig-gsea-p, results="asis"}
+rn_copy_figure(file.path(WORK_DIR, "figures", paste0(PROJECT_ID, ".fgsea_pvalue_distribution")), "gsea_pvalue_distribution")
+cat(rn_figure("gsea_pvalue_distribution", "Distribution of the fGSEA p-values of every comparison (diagnostic): a uniform distribution with a peak near zero is expected when some sets are enriched; a distribution piled up near zero over most sets indicates a strong, broad shift of the ranked list."))
+```
+
+## Enrichment per comparison
+
+```{r fig-gsea, results="asis"}
+items <- lapply(dge_rows$comparisonID, function(id) {
+  d <- fg(id); d$sig <- !is.na(d$padj) & d$padj < eq$padj
+  lab <- rbind(head(d[d$sig & d$NES > 0, ][order(d$padj[d$sig & d$NES > 0]), ], 8), head(d[d$sig & d$NES < 0, ][order(d$padj[d$sig & d$NES < 0]), ], 8))
+  d <- d[order(d$sig), ]
+  p <- ggplot(d, aes(NES, -log10(pmax(padj, 1e-300)), colour = ifelse(!sig, "n.s.", ifelse(NES > 0, "NES > 0", "NES < 0")))) +
+    geom_point(size = 1) + scale_colour_manual(values = c(`n.s.` = NS_GREY, `NES > 0` = DE_UP, `NES < 0` = DE_DOWN), name = NULL) +
+    ggrepel::geom_text_repel(data = lab, aes(label = substr(cat_name, 1, 45)), colour = "black", size = 2.4, max.overlaps = Inf, min.segment.length = 0) +
+    labs(x = "normalised enrichment score (NES)", y = "-log10 padj", title = sprintf("%s %s: fGSEA", id, dge_rows$comparison[dge_rows$comparisonID == id]),
+         subtitle = sprintf("colour: padj < %s", eq$padj)) + theme_crick()
+  base <- sprintf("gsea_volcano_%s", id); rn_save_plot(p, base, 9, 7)
+  s <- esum[esum$comparisonID == id, ]
+  list(label = sprintf("%s %s", id, dge_rows$comparison[dge_rows$comparisonID == id]), base = base,
+       text = sprintf("fGSEA of %s, %s (genes ranked by the Wald statistic): NES against -log10 adjusted p-value of the %s sets tested; red: higher in %s (NES > 0), blue: lower, at padj < %s (%s and %s sets); labelled: the eight most significant sets per direction.",
+                      id, comparison_label(id), fmt_n(s$fgsea_sets_tested), comparison_n(id)$numerator, eq$padj, fmt_n(s$fgsea_sig_NESpos), fmt_n(s$fgsea_sig_NESneg)))
+})
+cat(rn_dropdown_figures("gsea_volcano", items, prompt = "Select comparison:"))
+```
+
+```{r tab-gsea}
+items <- lapply(dge_rows$comparisonID, function(id) {
+  d <- fg(id); d <- d[order(d$padj), ]; d$category <- cat_link(d)
+  d <- d[, c("category", "cat_id", "collection", "NES", "size", "pval", "padj", "NES_logFC_ranking", "padj_logFC_ranking", "leadingEdge_n", "leadingEdge")]
+  list(label = sprintf("%s %s", id, dge_rows$comparison[dge_rows$comparisonID == id]), df = d, base = sprintf("gsea_table_%s", id),
+       text = sprintf("fGSEA result of %s, %s: all %s sets tested, sorted by adjusted p-value (top 200 shown): NES, set size, p-value, adjusted p-value, the same with the log2FC ranking, and the leading-edge genes.",
+                      id, comparison_label(id), fmt_n(nrow(d))))
+})
+rn_dropdown_tables("gsea_tables", items, prompt = "Select comparison:", escape = FALSE)
+```

@@ -1,0 +1,107 @@
+# _quarto.yml - GSE140291 Main_Analysis book (skills bulkRNAseq-main-analysis-report-book, general-html-report-style,
+# general-nf-metro-dokumentation-skill). Main page .html, chapters .htm (own headers). 00_process_map is listed first
+# after the main page and rendered LAST (scripts_slurm/render_book_GSE140291.sh).
+project:
+  type: website
+  output-dir: ../../../../html_local/01_main_analysis
+  render:
+    - Main_Analysis.qmd
+    - 00_process_map.qmd
+    - 01_analysis_guide.qmd
+    - 02_data_access.qmd
+    - 03_design_and_model.qmd
+    - 04_alignment_qc.qmd
+    - 05_sample_characterization.qmd
+    - 06_pca.qmd
+    - 07_heatmaps.qmd
+    - 08_dge.qmd
+    - 09_lrt.qmd
+    - 10_enrichment_hypergeometric.qmd
+    - 11_gsea.qmd
+    - 12_project_summary.qmd
+    - 13_methods.qmd
+    - 14_result_review.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, gse140291.theme.scss]
+    css: gse140291.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "GSE140291 bulk RNA-seq - main analysis"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/bulkRNAseq-enteric-neuron](https://github.com/decusInLabore/bulkRNAseq-enteric-neuron){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project GSE140291 bulk RNA-seq · bioLOGIC"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Main_Analysis.qmd
+            text: "Analysis overview"
+          - file: 00_process_map.qmd
+            text: "Process map"
+          - file: 01_analysis_guide.qmd
+            text: "How to read this report"
+          - file: 02_data_access.qmd
+            text: "Getting the data"
+      - section: "Data and design"
+        contents:
+          - file: 03_design_and_model.qmd
+            text: "Design and model"
+          - file: 04_alignment_qc.qmd
+            text: "Sequencing and alignment QC"
+      - section: "Exploratory analysis"
+        contents:
+          - file: 05_sample_characterization.qmd
+            text: "Sample characterisation"
+          - file: 06_pca.qmd
+            text: "Principal components"
+          - file: 07_heatmaps.qmd
+            text: "Heatmaps"
+      - section: "Differential expression"
+        contents:
+          - file: 08_dge.qmd
+            text: "Pairwise comparisons"
+          - file: 09_lrt.qmd
+            text: "Likelihood-ratio tests"
+      - section: "Gene categories"
+        contents:
+          - file: 10_enrichment_hypergeometric.qmd
+            text: "Category enrichment"
+          - file: 11_gsea.qmd
+            text: "Gene set enrichment (fGSEA)"
+      - section: "Summary"
+        contents:
+          - file: 12_project_summary.qmd
+            text: "Summary and downloads"
+          - file: 13_methods.qmd
+            text: "Methods"
+          - file: 14_result_review.qmd
+            text: "Result review"

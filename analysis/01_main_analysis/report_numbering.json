@@ -1,0 +1,66 @@
+{
+  "Main_Analysis.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "00_process_map.qmd": {
+    "figures": 1,
+    "tables": 1
+  },
+  "01_analysis_guide.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "02_data_access.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "03_design_and_model.qmd": {
+    "figures": 0,
+    "tables": 4
+  },
+  "04_alignment_qc.qmd": {
+    "figures": 3,
+    "tables": 3
+  },
+  "05_sample_characterization.qmd": {
+    "figures": 3,
+    "tables": 0
+  },
+  "06_pca.qmd": {
+    "figures": 12,
+    "tables": 3
+  },
+  "07_heatmaps.qmd": {
+    "figures": 13,
+    "tables": 0
+  },
+  "08_dge.qmd": {
+    "figures": 24,
+    "tables": 13
+  },
+  "09_lrt.qmd": {
+    "figures": 3,
+    "tables": 4
+  },
+  "10_enrichment_hypergeometric.qmd": {
+    "figures": 11,
+    "tables": 13
+  },
+  "11_gsea.qmd": {
+    "figures": 12,
+    "tables": 12
+  },
+  "12_project_summary.qmd": {
+    "figures": 0,
+    "tables": 1
+  },
+  "13_methods.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "14_result_review.qmd": {
+    "figures": 1,
+    "tables": 4
+  }
+}
