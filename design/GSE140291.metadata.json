@@ -522,5 +522,8 @@
         "Bern_SiNeg_4"
       ]
     }
-  ]
+  ],
+  "delivery": {
+    "outputs_folder": "/nemo/stp/babs/outputs/pachnisv/yuuki.obata/stefan.boeing/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/analysis_report"
+  }
 }

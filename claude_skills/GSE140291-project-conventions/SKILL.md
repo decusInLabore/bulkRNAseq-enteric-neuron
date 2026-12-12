@@ -85,8 +85,10 @@ object and output locations) and the list of skill modules that govern the rest.
    Crick_ColPos `#3264B9`, Crick_ColNeg `#7DD2FF`, Crick_SiPos `#C669FF`, Crick_SiNeg `#E7298A`, Bern_ColPos `#D95F02`,
    Bern_ColNeg `#FAE618`, Bern_SiPos `#1B9E77`, Bern_SiNeg `#B9E66E`; dataseries Crick `#3264B9`, Bern `#D95F02`.
    Sample shades from `sample_colors()`. Legends of sample-coloured figures state the three added hues.
-7. **ASK - Delivery folder** under the BABS outputs root (`bulkRNAseq-finish-copy-results-to-output-folder`);
-   lab folder expected `pachnisv`, scientist `yuuki.obata` - verify before copying.
+7. ~~Delivery folder~~ - answered 2026-12-12: `/nemo/stp/babs/outputs/pachnisv/yuuki.obata/stefan.boeing/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/analysis_report`
+   (house order lab / scientist / analyst, as for the earlier projects 194, 238, 292, 294 in
+   `pachnisv/yuuki.obata/stefan.boeing/`; existing levels are not re-created and their ACLs are kept -
+   `bulkRNAseq-finish-copy-results-to-output-folder`).
 8. ~~Manuscript details~~ - answered 2026-12-12: the report front page cites Obata et al. 2020, *Nature* 578:284
    (doi:10.1038/s41586-020-1975-8, PMID 32025031) and uses its abstract (stored in `design/GSE140291.answers.json`).
    Experiment title: "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon" (no facility comparison in the title);
