@@ -101,14 +101,24 @@
     }
   },
   "input_mode": {
-    "start_from": "fastq",
-    "reason": "public data: raw reads from ENA/SRA (PRJNA589102), re-processed in this project",
-    "fastq_dir": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/by_sample",
+    "start_from": "count_matrix",
+    "reason": "public data: raw reads from ENA/SRA (PRJNA589102) re-processed in this project with nf-core/rnaseq 3.28.0 (head job 66476302, completed 2026-12-12); the analysis starts from this project's own gene-level count matrix",
+    "fastq_dir": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/by_sample",
     "quantification_level": "gene",
     "counts_out": "data/rsem.count.txt",
     "tpm_out": "data/dfTPM.txt",
-    "rename_rule": "nf-core samplesheet written in the sample.id names; count columns carry them",
-    "order_rule": "columns re-ordered into the design-table row order (= GEO sample order)"
+    "rename_rule": "nf-core samplesheet written in the sample.id names; count columns already carry them (prepare_count_matrix.py: 'already the biological sample name')",
+    "order_rule": "columns re-ordered into the design-table row order (= GEO sample order)",
+    "count_matrix_source": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv",
+    "tpm_matrix_source": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv",
+    "source_copies": [
+      "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/rsem.merged.gene_counts.tsv",
+      "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/rsem.merged.gene_tpm.tsv"
+    ],
+    "n_genes": 55414,
+    "n_samples": 32,
+    "counts_note": "RSEM expected counts (non-integer); rounded at DESeq2 import in the DGE chapter",
+    "provenance_record": "design/GSE140291.input_data.yaml"
   },
   "sequencing": {
     "source": "ENA filereport PRJNA589102",
@@ -118,7 +128,32 @@
     "mean_read_length": 76.0,
     "reads_min": 18300386,
     "reads_max": 44502481,
-    "pipeline": "nf-core/rnaseq 3.28.0 (latest release, chosen 2026-12-12), Nextflow 26.04.6, profile crick, aligner star_rsem, GRCm39 Ensembl release-105"
+    "pipeline": "nf-core/rnaseq 3.28.0 (latest release, chosen 2026-12-12), Nextflow 26.04.6, profile crick, aligner star_rsem, GRCm39 Ensembl release-105",
+    "nfcore_run": {
+      "head_job": 66476302,
+      "status": "completed successfully",
+      "duration": "1h 41m 6s",
+      "pipeline": "nf-core/rnaseq v3.28.0 (gf24c6c0)",
+      "nextflow": "26.04.6",
+      "profile": "crick",
+      "aligner": "star_rsem",
+      "reference": "Ensembl GRCm39 release-105 (Mus_musculus.GRCm39.105.gtf)",
+      "results_dir": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/",
+      "multiqc_report": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/multiqc/star_rsem/multiqc_report.html",
+      "strandedness_inferred": "unstranded (all 32 samples)",
+      "read_length_raw": "76 nt (FastQC, all 32 files)",
+      "reads_raw_min": 18295739,
+      "reads_raw_max": 44500932,
+      "star_uniquely_mapped_pct_range": [
+        82.82,
+        94.07
+      ],
+      "star_uniquely_mapped_pct_median": 91.01,
+      "star_mapped_pct_range_incl_multimappers": [
+        91.54,
+        96.46
+      ]
+    }
   },
   "design": {
     "sample_group_from": "sample.id_strip_replicate",

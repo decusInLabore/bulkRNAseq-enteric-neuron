@@ -1,0 +1,85 @@
+# GSE140291 input data record (skill bulkRNAseq-main-locate-input-data)
+# Paths confirmed by the analyst; everything else read from the folders above.
+# A value written as ASK could not be read and must be confirmed.
+
+project_id: GSE140291
+quantification_level: gene
+primary_data:
+  run_folder: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq
+  run_id: "public: GEO GSE140291 / SRA SRP229631 / BioProject PRJNA589102 (ENA download, MD5-verified; bulkRNAseq-prep-GEO-download)"
+  fastq: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/raw
+  fastq_by_sample: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/by_sample
+  fastq_manifest: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/GSE140291.fastq_manifest.tsv
+  fastq_verification: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/GSE140291.fastq_verification.tsv
+  fastqc: "not present (public data; FastQC from the project's nf-core run: workdir/nfcore_rnaseq/rnaseq-results/fastqc)"
+  fastq_screen: "not present (public data; no species screen was shipped or run)"
+  multiqc: "not present (run-level QC = workdir/nfcore_rnaseq/rnaseq-results/multiqc/star_rsem/multiqc_report.html)"
+  n_fastq_files: 32
+  note: "primary block completed by hand 2026-12-12: the capture script expects an STP run folder with a fastq/ sub-folder; the 32 single-end SRR FASTQ files are in data/fastq/raw (counted), linked by sample.id in data/fastq/by_sample"
+  original_processing: "submitters: STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree); DESeq2 1.10.1, R 3.3.2"
+nfcore_rnaseq:
+  available: true
+  results_dir: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results
+  params_file: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/pipeline_info/params_2026-12-12_17-43-09.json
+  pipeline: nf-core/rnaseq
+  pipeline_version: v3.28.0-gf24c6c0
+  metadata_sources:
+    - "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/pipeline_report_2026-12-12_17-42-21.html"
+    - "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/.nextflow.log"
+  run_name: stupefied_salas
+  command: "nextflow run nf-core/rnaseq -r 3.28.0 -profile crick -params-file /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.nfcore_params.yaml -work-dir /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/work -with-trace pipeline_trace_2026-12-12_17-42-21.txt -with-report pipeline_report_2026-12-12_17-42-21.html -with-timeline pipeline_timeline_2026-12-12_17-42-21.html -resume"
+  profile: crick
+  revision: 3.28.0
+  started_at: "12-Dec-2026 17:42:57"
+  completed_at: "12-Dec-2026 19:24:03"
+  duration: "1h 41m 6s"
+  launch_dir: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq
+  work_dir: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/work
+  container_engine: singularity
+  user: boeings
+  aligner: star_rsem
+  pseudo_aligner: none
+  save_align_intermeds: true
+  versions:
+    nextflow: 26.04.6
+    star: 2.7.11b
+    rsem: 1.3.1
+    salmon: 2.11.0
+    samtools: '1.25'
+    trimgalore: 2.3.0
+    fastqc: 0.13.0
+    multiqc: 1.35
+  reference:
+    fasta: /flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/genome/genome.fa
+    gtf: /flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/annotation/release-105/gtf/Mus_musculus.GRCm39.105.gtf
+    species: mus_musculus
+    genome_build: GRCm39
+    annotation_source: ensembl
+    annotation_release: 105
+    prebuilt_index: /flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/index/rsem_star/release-105
+  samplesheet: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.nfcore_samplesheet.csv
+  samplesheet_copy: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.nfcore_samplesheet.csv
+  samplesheet_n_samples: 32
+  samplesheet_header: sample,fastq_1,fastq_2,strandedness
+  counts_files:
+    gene: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv
+    transcript: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.transcript_counts.tsv
+  tpm_files:
+    gene: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv
+    transcript: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.transcript_tpm.tsv
+  counts_used: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv
+  tpm_used: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv
+  other_tables:
+    counts_scaled: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts_scaled.tsv
+    counts_length_scaled: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts_length_scaled.tsv
+    lengths: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_lengths.tsv
+  multiqc_report: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/multiqc/star_rsem/multiqc_report.html
+  bam_files: available
+  bam_dir: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem
+  n_bam_files: 128
+  bam_per_sample:
+    - "Aligned.out.bam"
+    - "Aligned.toTranscriptome.out.bam"
+    - "markdup.sorted.bam"
+    - "sorted.bam"
+  bam_index: "*.bai alongside the sorted BAMs"

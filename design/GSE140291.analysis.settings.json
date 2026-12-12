@@ -1,0 +1,129 @@
+{
+  "project_id": "GSE140291",
+  "record": "analysis settings (skill bulkRNAseq-main-define-analysis-settings); ASK = still to be answered",
+  "project": {
+    "species": "mus_musculus",
+    "genome_build": "GRCm39",
+    "annotation_release": "release-105",
+    "experiment_type": "bulk_rna_seq"
+  },
+  "library": {
+    "paired_end": false,
+    "strandedness": "unstranded",
+    "strandedness_note": "inferred by the pipeline's strand check, unanimous across 32 samples",
+    "stranded": false,
+    "read_length": "76bp",
+    "read_length_note": "median raw read length over 32 FastQC reports",
+    "strandedness_check_note": "nf-core strand check (samplesheet_with_bams.csv) resolved all 32 samples to 'unstranded'; the MultiQC strand-check table flags 17/32 as 'fail' only because the sense fraction (salmon 42.6-47.6 %, RSeQC 42.7-46.5 %) sits just outside the tool's unstranded band (salmon: 16 'undetermined', RSeQC: 6 'undetermined'); no sample is stranded. Consistent with the NuGEN Ovation RNA-Seq V2 + Ultralow V2 protocol (not strand-specific).",
+    "read_length_geo_note": "FastQC: all 32 raw files 76 nt; GEO extract protocol states 75 bp single-end"
+  },
+  "data": {
+    "quantification_level": "gene",
+    "counts_file": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv",
+    "tpm_file": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv"
+  },
+  "analysis_scope": {
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "de_engine": "DESeq2",
+    "model": "~ condition",
+    "covariates": [],
+    "comparisons": [
+      "comp_1",
+      "comp_2",
+      "comp_3",
+      "comp_4",
+      "comp_5",
+      "comp_6",
+      "comp_7",
+      "comp_8",
+      "comp_9",
+      "comp_10",
+      "comp_11"
+    ],
+    "lrt_models": [
+      "LRT_Facility",
+      "LRT_Tissue",
+      "LRT_Fraction"
+    ],
+    "external_dge_results": "none",
+    "external_lrt_results": "none",
+    "external_pca": "none",
+    "covariates_note": "f_SeqRun (Crick 2017 / Crick 2018 / Bern sequencing runs) is recorded in the design table but not modelled (nested in Facility); shown in QC and PCA variance attribution",
+    "test_note": "Wald test per comp_1..comp_11 (model.table.txt); LRT ~ condition vs ~1 for LRT_Facility, LRT_Tissue, LRT_Fraction"
+  },
+  "thresholds": {
+    "padj": 0.05,
+    "log2fc_for_tables": "none",
+    "log2fc_for_highlighting": "none",
+    "log2fc_lines_on_plots": false,
+    "note": "padj < 0.05 (BH) is the only threshold (analyst, 2026-12-12): no log2FC cut-off in tables, gene lists or colour rules; no |log2FC| lines on MA/volcano plots; subtitles read 'colour: padj < 0.05'; enrichment gene lists = padj < 0.05 split by sign of log2FC"
+  },
+  "exploratory": {
+    "n_top_variable_genes": 1000,
+    "genes_of_interest": [
+      "Elavl4",
+      "Phox2b",
+      "Ret",
+      "Snap25",
+      "Ahr",
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Plp1",
+      "Sox10",
+      "Ptprc"
+    ],
+    "genes_of_interest_note": "enteric neuron (Elavl4, Phox2b, Ret, Snap25), AHR pathway (Ahr, Cyp1a1, Cyp1b1, Ahrr), glia (Plp1, Sox10) and immune (Ptprc) markers; all 11 symbols match exactly one gene_name in the Ensembl release-105 counts matrix"
+  },
+  "timecourse": {
+    "design_column": "none",
+    "units": "none"
+  },
+  "display": {
+    "project_name": "GSE140291",
+    "count_table_headline": "TPM-values for all Samples",
+    "count_table_sidelabel": "TPM",
+    "heatmap_headline": "Heatmap: Row-averaged Expr"
+  },
+  "biologic": {
+    "viewer_requested": true,
+    "primDataDB": "vpl_data",
+    "lab_categories_table": "sc_lab_categories",
+    "db_user": "babs",
+    "db_host": "clvd1-db-u-p-31.thecrick.org",
+    "db_port": 6008,
+    "viewer_short_name": "GSE140291",
+    "biologic_project_name": "Microbiota and AHR signalling in enteric neurons",
+    "biologic_project_id": "TO_BE_CREATED",
+    "biologic_project_note": "new operational.projects row created at the website step (bulkRNAseq-main-build-biologic-website); users and permissions confirmed with the analyst at that step"
+  },
+  "reporting": {
+    "tissue": "Myenteric plexus with attached longitudinal muscle (LMMP) peeled from the colon and the small intestine of adult C57BL/6 SPF mice housed at two animal facilities (The Francis Crick Institute, London; University of Bern)",
+    "collection_details": "Enteric neuron nuclei were labelled in vivo with AAV9-CaMKII-EGFP-KASH (nuclear-envelope EGFP); nuclei were isolated from the LMMP tissue and sorted by FACS into EGFP+ (neuronal, 'Pos') and EGFP- (non-neuronal, 'Neg') fractions. Nuclear RNA was extracted with the PureLink RNA Micro Kit (Invitrogen); full-length double-stranded cDNA was made with the NuGEN Ovation RNA-Seq System V2, sheared to ~200 bp (Covaris E220), and 100 ng were used for library preparation with the NuGEN Ovation Ultralow System V2 (8 PCR cycles; unstranded). Libraries were sequenced single-end on an Illumina HiSeq 4000 (GEO: 75 bp; deposited reads are 76 bp). n = 4 per group, 8 groups (Facility x Tissue x Fraction), 32 libraries; GEO GSE140291 / BioProject PRJNA589102.",
+    "manuscript_title": "Neuronal programming by microbiota regulates intestinal physiology",
+    "manuscript_abstract": "Neural control of the function of visceral organs is essential for homeostasis and health. Intestinal peristalsis is critical for digestive physiology and host defence, and is often dysregulated in gastrointestinal disorders. Luminal factors, such as diet and microbiota, regulate neurogenic programs of gut motility but the underlying molecular mechanisms remain unclear. Here we show that the transcription factor aryl hydrocarbon receptor (AHR) functions as a biosensor in intestinal neural circuits, linking their functional output to the microbial environment of the gut lumen. Using nuclear RNA sequencing of mouse enteric neurons that represent distinct intestinal segments and microbiota states, we demonstrate that the intrinsic neural networks of the colon exhibit unique transcriptional profiles that are controlled by the combined effects of host genetic programs and microbial colonization. Microbiota-induced expression of AHR in neurons of the distal gastrointestinal tract enables these neurons to respond to the luminal environment and to induce expression of neuron- specific effector mechanisms. Neuron-specific deletion of Ahr, or constitutive overexpression of its negative feedback regulator CYP1A1, results in reduced peristaltic activity of the colon, similar to that observed in microbiota-depleted mice. Finally, expression of Ahr in the enteric neurons of mice treated with antibiotics partially restores intestinal motility. Together, our experiments identify AHR signalling in enteric neurons as a regulatory node that integrates the luminal environment with the physiological output of intestinal neural circuits to maintain gut homeostasis and health.",
+    "collection_details_open": "AAV9 dose, injection route/age and time to harvest, FACS gating and nuclei yield are not in the GEO record; to be taken from the paper Methods if the report needs them",
+    "manuscript_citation": "Obata Y, Casta\u00f1o \u00c1, Boeing S, et al. Neuronal programming by microbiota regulates intestinal physiology. Nature 578, 284-289 (2020)",
+    "experiment_title": "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon",
+    "manuscript_doi": "10.1038/s41586-020-1975-8",
+    "manuscript_pmid": "32025031",
+    "manuscript_source": "design/GSE140291.answers.json project.manuscript (analyst, 2026-12-12)"
+  },
+  "reproducibility": {
+    "container_engine": "apptainer/singularity",
+    "container_name": "r450.python310.ubuntu.22.04.v3",
+    "container_crick_path": "/flask/apps/containers/all-singularity-images/r450.python310.ubuntu.22.04.v3.sif",
+    "container_sif_sha256": "a1cf25cbd0069c07bd4aebce2f32d6489f2fe1e627370ef04d76a70a0e01b9b0",
+    "docker_hub_uri": "docker://boeings/r450.python310.ubuntu.22.04",
+    "docker_hub_tag": "2026.11",
+    "docker_hub_digest": "sha256:224110de13b8c71294e0c37d544dd55e982d7187ce8a953ad952a9fdb59b1b2c",
+    "docker_hub_url": "https://hub.docker.com/r/boeings/r450.python310.ubuntu.22.04",
+    "docker_label_sif_sha256": "a1cf25cbd0069c07bd4aebce2f32d6489f2fe1e627370ef04d76a70a0e01b9b0",
+    "docker_matches_crick_image": true,
+    "definition_file_url": "https://github.com/decusInLabore/singularityInstance/blob/main/definition_files/r450.python310.ubuntu.22.04.def",
+    "git_repo_url": "https://github.com/decusInLabore/bulkRNAseq-enteric-neuron"
+  },
+  "_comment": "The analyst's answers for GSE140291, input of scripts/create_analysis_settings.py (skill bulkRNAseq-main-define-analysis-settings). Written 2026-12-12 from the project conventions (decisions of 2026-12-12) and the GEO / Obata et al. 2020 methods.",
+  "_comment2": "Only the values a person decided; strandedness, read length, data files, comparisons and reproducibility are read by the script."
+}
