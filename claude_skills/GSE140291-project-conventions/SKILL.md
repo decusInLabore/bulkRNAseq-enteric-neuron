@@ -75,172 +75,9 @@ object and output locations) and the list of skill modules that govern the rest.
 2. The bulk RNA-seq base approach for this project: design from GEO, contrasts, DE engine, result table conventions.
 3. Fixed naming and fixed output locations for FASTQ, counts, DE tables, figures and reports.
 4. The list of skill modules to load, in run order, and their precedence.
-5. The list of decisions still open (`ASK`), to be confirmed with the analyst before the matching step runs.
-
-## Scope
-
-One task: set the project rules at the start of a conversation. Specific analyses, report styling, environment,
-HPC and figure styles are out of scope and handled by the sibling modules listed under
-*Integration with Bio Orchestrator*.
-
-### Project GSE140291: house rules
-
-**Cluster first (analyst instruction, 2026-12-12).** Submit all work to the Crick NEMO Slurm cluster: SSH to
-`login007.nemo.thecrick.org` as `boeings` with `~/.ssh/id_rsa`, account `u_babs`, partition `ncpu`
-(`general-hpc-connection-skill`). The sandbox is only for small edits, metadata look-ups and job submission /
-polling. No downloads, alignment, DE, rendering or other heavy compute locally (nor on the login node) without the
-analyst's explicit OK. Every compute-bearing module names its Slurm runner in a *Cluster first* line at its top.
-
-Project folder: `/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis`
-(referred to below as `<project>`).
-
-- **Rename (2026-12-12)**: the folder was renamed on 2026-12-12 from its earlier working name
-  `693_VPL_YO_RNAseq_enteric_neurons_Ahr_WT_vs_MT_reanalysis_AHR`. The *Ahr* wild-type vs mutant analysis that
-  name referred to has moved to the next project and is **out of scope** here. Every path in this repo uses the new
-  name only; a path with the old name is a defect to fix.
-- Git repo: `<project>/scripts/bulkRNAseq-enteric-neuron/` (GitHub `decusInLabore/bulkRNAseq-enteric-neuron`,
-  remote over SSH). Repo copy of this skill:
-  `<project>/scripts/bulkRNAseq-enteric-neuron/claude_skills/GSE140291-project-conventions/` (canonical; edit there,
-  commit, republish). All other skill modules live beside it in `<project>/scripts/bulkRNAseq-enteric-neuron/claude_skills/`.
-- Canonical path: `/nemo/stp/babs/working/boeings/projects` is a symlink to `/camp/stp/babs/working/boeings/Projects`;
-  the same folder is `/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis`
-  (`readlink -f`). Documents use the `projects` form; Slurm / Nextflow launch, work and cache directories must use
-  the canonical `Projects` form (see `bulkRNAseq-main-run-nf-core-rnaseq`, Gotchas).
-- Folder layout: `envs/ workdir/ html_local/ data/ scripts/` (`general-setup-folder-structure-and-project-directory`);
-  `data/metadata/` (GEO / ENA metadata, base sheet), `data/fastq/raw/` (one FASTQ per SRR run, MD5-verified),
-  `data/fastq/by_sample/` (links named by `sample.id`).
-
-**Self-contained repo.** Nothing in this repo may require a look-up in another project. The skill modules were
-ported on 2026-12-12 from an earlier BABS bulk RNA-seq project and neutralised (project name, paths, GitHub repo,
-example group names, the `gse140291.*` style files; project-only examples removed). A reference to any other
-project is a defect to fix, not a path to follow. Keep the `general-` modules as general as they can be: neutralise a
-foreign reference (placeholder, or the thing it illustrates) rather than re-pointing it at GSE140291.
-The earlier in-house analysis of the same samples (project 254A, read-only) is the source the contrast definitions
-were decoded from; its decoded content is recorded in this skill, so nothing needs to be looked up there.
-
-Two checks before every commit, run from the repo root:
-
-```bash
-grep -rniE 'rn26289|prlr|aliaga|amarsi|risha|mesentery|lactat|rn25207|amelie|snipf|gse286182|gse136831|gse128033|yunemvam|brintha|Ahr_WT_vs_MT|693_VPL' claude_skills/ design/ scripts_slurm/ analysis/
-grep -rnoE '/(nemo|camp|flask)/[A-Za-z0-9_./-]+' claude_skills/ | sort -u
-```
-
-The first must return only the lines quoting the pattern. In the second, every absolute path must be inside
-`<project>` or institute-level infrastructure (the apptainer image, the BABS reference genomes, the outputs / www
-roots, the home filesystem and generic bind roots) - never another project or another user's area.
-
-#### Project specifics (2026-12-12)
-
-- **Experiment**: GEO SuperSeries GSE140293 ("AhR signalling in enteric neurons"), SubSeries **GSE140291**;
-  BioProject PRJNA589102; SRA SRP229631. Publication: Obata et al. 2020, *Nature* 578:284,
-  doi:10.1038/s41586-020-1975-8. Lab Vassilis Pachnis (`pachnisv`), scientist Yuuki Obata, Computational Biology
-  Stefan Boeing. Project id / file prefix: **GSE140291**.
-- **Sequencing**: 32 libraries, single-end 76 bp, Illumina HiSeq 4000; one SRR run per sample
-  (`SRR10435390` .. `SRR10435421`), 18-44 M reads per run; 38.8 GB of FASTQ on ENA, MD5 checksums from ENA.
-- **Original processing (for the methods comparison only)**: STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree),
-  DESeq2 1.10.1. The re-analysis does not inherit these choices; see the open decisions.
-- **Design**: `f_Facility` (Bern / Crick) x `f_Tissue` (Colon / SI) x `f_Fraction` (Neuronal = EGFP+ sorted, `Pos`;
-  NonNeuronal = EGFP- , `Neg`); **n = 4 per group, 8 groups, balanced**:
-  `Bern_ColNeg`, `Bern_ColPos`, `Bern_SiNeg`, `Bern_SiPos`, `Crick_ColNeg`, `Crick_ColPos`, `Crick_SiNeg`,
-  `Crick_SiPos`.
-- **Sequencing run (`f_SeqRun`)**: recorded, **not modelled**. Levels: `Bern` (16 libraries, LIMS `OBA633A*`),
-  `Crick_2018` (12 libraries, Crick replicates 1-3, LIMS `OBA592A*`), `Crick_2017` (4 libraries, Crick replicate 4,
-  LIMS `OBA483A*`). Facility and run are partly confounded (`Bern` run = `Bern` facility); use `f_SeqRun` for QC
-  colouring and PCA attribution (`bulkRNAseq-main-pca-variance-attribution`) only. The model is `~ condition`.
-- **Design file (single source of truth for the model)**: the base sheet built from GEO by
-  `bulkRNAseq-prep-create-design-file-from-GEO` under `<project>/data/metadata/` (see that module for the exact
-  name), then `design/design.table.txt` + `design/model.table.txt` + `design/GSE140291.metadata.json` built by
-  `bulkRNAseq-main-create-design-file`. Columns: `sample.id`, `sampleID`, provenance columns (`GSM`, `lims.id`,
-  `original.sample.name`), `f_<factor>`, `LRT_<factor>`, `comp_<n>`. Never re-derive groups from sample names; read
-  them from the design file.
-- **Contrasts** (decoded 2026-12-12 from the `comp_1` .. `comp_11` columns of the earlier in-house design of the same
-  32 samples and checked row by row; the `1_` group is the numerator, the `2_` group the reference, so a positive
-  log2FC means higher in the `1_` group):
-
-  | column | numerator `1_` | reference `2_` | n (num / ref) | comparison name | question |
-  |---|---|---|---|---|---|
-  | `comp_1` | `1_ColPos` (Bern + Crick colon, Neuronal) | `2_ColNeg` (Bern + Crick colon, NonNeuronal) | 8 / 8 | `ColPos_vs_ColNeg` | neuronal vs non-neuronal, colon |
-  | `comp_2` | `1_SiPos` (Bern + Crick SI, Neuronal) | `2_SiNeg` (Bern + Crick SI, NonNeuronal) | 8 / 8 | `SiPos_vs_SiNeg` | neuronal vs non-neuronal, SI |
-  | `comp_3` | `1_ColPos` (Bern + Crick colon, Neuronal) | `2_SiPos` (Bern + Crick SI, Neuronal) | 8 / 8 | `ColPos_vs_SiPos` | colon vs SI neurons |
-  | `comp_4` | `1_Bern_ColPos` | `2_Crick_ColPos` | 4 / 4 | `Bern_ColPos_vs_Crick_ColPos` | facility effect, colon neurons |
-  | `comp_5` | `1_Bern_SiPos` | `2_Crick_SiPos` | 4 / 4 | `Bern_SiPos_vs_Crick_SiPos` | facility effect, SI neurons |
-  | `comp_6` | `1_Bern_ColNeg` | `2_Crick_ColNeg` | 4 / 4 | `Bern_ColNeg_vs_Crick_ColNeg` | facility effect, colon non-neuronal |
-  | `comp_7` | `1_Bern_SiNeg` | `2_Crick_SiNeg` | 4 / 4 | `Bern_SiNeg_vs_Crick_SiNeg` | facility effect, SI non-neuronal |
-  | `comp_8` | `1_Crick_ColPos` | `2_Crick_ColNeg` | 4 / 4 | `Crick_ColPos_vs_Crick_ColNeg` | neuronal vs non-neuronal, Crick colon |
-  | `comp_9` | `1_Bern_ColPos` | `2_Bern_ColNeg` | 4 / 4 | `Bern_ColPos_vs_Bern_ColNeg` | neuronal vs non-neuronal, Bern colon |
-  | `comp_10` | `1_Crick_SiPos` | `2_Crick_SiNeg` | 4 / 4 | `Crick_SiPos_vs_Crick_SiNeg` | neuronal vs non-neuronal, Crick SI |
-  | `comp_11` | `1_Bern_SiPos` | `2_Bern_SiNeg` | 4 / 4 | `Bern_SiPos_vs_Bern_SiNeg` | neuronal vs non-neuronal, Bern SI |
-
-  Three LRT models are declared (analyst decision 2026-12-12): `LRT_Facility`, `LRT_Tissue`, `LRT_Fraction`
-  (likelihood-ratio test over the respective factor, `~ condition` vs `~ 1` on the factor grouping).
-  `comp_1` .. `comp_3` pool the two facilities; the facility contrasts `comp_4` .. `comp_7` are the primary
-  Crick-vs-Bern question. The `question` wording is provisional until the scientist confirms it.
-- **Naming**: `sample.id` = the GEO sample title (e.g. `Bern_ColNeg_1`), identical to the sample names of the earlier
-  in-house design; it is what appears in every figure, table and report and names the FASTQ links in
-  `data/fastq/by_sample/`. `sampleID` = the SRR run accession (e.g. `SRR10435390`), the key that joins to the raw
-  FASTQ. `GSM` (e.g. `GSM4158965`), `lims.id` (the in-house LIMS id, e.g. `OBA633A101`) and `original.sample.name`
-  (e.g. `SPF colon negative 1`) are kept for provenance only. Groups are written as in the design
-  (`Bern_ColPos`, ...); factor levels as `Bern` / `Crick`, `Colon` / `SI`, `Neuronal` / `NonNeuronal`.
-- **Colours**: one colour sheet per project, `<project>/scripts/bulkRNAseq-enteric-neuron/design/sample.name.and.group.colors.csv`
-  (`sample_group, sampleName, groupColor, sampleColor`), as required by `general-figure-and-sample-styles-skill`.
-  Every figure takes its colours from that sheet; no ad-hoc palettes. Palette fixed 2026-12-12 (open decision 6).
-- **Objects and outputs** (created as the analysis proceeds, always the latest state under a fixed name):
-
-  | content | path |
-  |---|---|
-  | raw FASTQ (one per SRR run) + MD5 manifest | `data/fastq/raw/`, links `data/fastq/by_sample/<sample.id>.fastq.gz` (built by `bulkRNAseq-prep-GEO-download`) |
-  | GEO / ENA metadata, base sheet | `data/metadata/` (built by `bulkRNAseq-prep-create-design-file-from-GEO`) |
-  | design table + model table + metadata + answers | `scripts/bulkRNAseq-enteric-neuron/design/design.table.txt`, `model.table.txt`, `GSE140291.metadata.json`, `GSE140291.answers.json` (built by `bulkRNAseq-main-create-design-file`) |
-  | colour sheet | `scripts/bulkRNAseq-enteric-neuron/design/sample.name.and.group.colors.csv` |
-  | analysis settings | `scripts/bulkRNAseq-enteric-neuron/design/GSE140291.analysis.settings.json` (+ `GSE140291.settings.answers.json`) |
-  | raw counts / TPM (columns in design-table order) | `data/rsem.count.txt`, `data/dfTPM.txt` |
-  | unmodified copies of the source matrices | `data/rsem.merged.gene_counts.tsv`, `data/rsem.merged.gene_tpm.tsv` |
-  | per-contrast DE tables | `workdir/<book>/dge/GSE140291.<comp_n>.dge.tsv` |
-  | combined wide gene table | `workdir/<book>/GSE140291.gene.table.tsv` |
-  | Excel result table (all genes, house layout) | `workdir/<book>/GSE140291.result.table.xlsx` (+ `.txt`, `.json`), built by `bulkRNAseq-main-build-biologic-website`; copied to `html_local/<book>/report_tables/` |
-  | report books | `scripts/bulkRNAseq-enteric-neuron/analysis/<nn>_<book>/` (sources), rendered to `html_local/` |
-  | Slurm job scripts | `scripts/bulkRNAseq-enteric-neuron/scripts_slurm/` (`*_GSE140291.sh`) |
-
-- **HPC**: Slurm on NEMO through `general-hpc-connection-skill`; account and partition as configured there. Anything
-  that runs a tool over data (downloads of 38.8 GB included) goes to a compute node, never to a login node.
-- **Figures**: never styled by hand. The book sources `figure_style.R` and uses `theme_crick()`, the palette
-  constants and the helpers of `general-figure-and-sample-styles-skill`. Differential expression is shown as
-  **MA plot first, volcano second**; a repeated figure type goes into a drop-down with one tab, one figure
-  number and one legend per figure.
-- **The formula table is the contract for the statistics.** `design/model.table.txt` sets the model, the
-  reduced model, `normalizeAllSamplesTogether` and `betaPrior` of every comparison, and the analysis reads all
-  four. It is printed in full in the report. Per-comparison models are set through `model_overrides` in the
-  answers file, never by editing the table by hand.
-- **Git: notebooks only through nbstripout; code and small records only.** Every `*.ipynb` is committed without
-  outputs (`.gitattributes` holds `*.ipynb filter=nbstripout`; each clone installs the filter once with
-  `general-reproducible-analysis-environment/scripts/setup_nbstripout.sh <repo>`). No FASTQ, BAM or count matrices
-  in the repo. The repository must hold everything the methods chapter says is on GitHub (book sources,
-  `renv.lock`, `design/` incl. `model.table.txt`).
-- **Every report names its container and code** (`bulkRNAseq-main-methods-summary`): Apptainer image, Docker Hub
-  tag + digest, definition file and the GitHub repository.
-- **A helper change needs the chapters re-executed.** `freeze: auto` keeps frozen chapters; re-render the affected
-  chapters after editing `report_helpers.R` / `_common.R`, and run `check_report.py`.
-- **Every report carries the data-access chapter** and the sequencing QC (FastQC / MultiQC of the re-run); for a
-  GEO re-analysis it also cites the GEO / SRA accessions and the original publication.
-
-#### Open decisions - confirm with the analyst before the matching step runs
-
-These are deliberately not guessed. Ask, then record the answer here and in the design yaml (the template marks each
-of them `ASK`).
-
-1. ~~Primary data~~ - answered 2026-12-12: FASTQ from ENA (GEO GSE140291 / SRA SRP229631), MD5-verified, into
-   `data/fastq/raw/` with sample-named links in `data/fastq/by_sample/` (`bulkRNAseq-prep-GEO-download`).
-2. ~~Contrasts~~ - answered 2026-12-12: `comp_1` .. `comp_11` as decoded above plus `LRT_Facility`, `LRT_Tissue`,
-   `LRT_Fraction`; `f_SeqRun` recorded but not in the model; model `~ condition`.
-3. ~~Genome and annotation release~~ - answered 2026-12-12: use a modern reference, Ensembl *Mus musculus*
-   **GRCm39, annotation release-105** (`Mus_musculus.GRCm39.105.gtf`), the newest release in the BABS nf-core
-   reference tree (`/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/`), with prebuilt `index/rsem_star/release-105`. The original analysis used GRCm38
-   (Ensembl release-86 per the paper Methods; GEO data_processing says release-89); gene-level results are
-   therefore compared to the publication by Ensembl gene id / symbol, not 1:1. A newer Ensembl release would need
-   its own FASTA/GTF download and index build as a Slurm job (ask first).
-4. **ASK - Significance thresholds** (padj cut-off, fold-change filter for tables, |log2FC| for highlighting).
-5. **ASK - bioLOGIC**: whether a viewer is wanted; database, lab categories table, viewer short name, bioLOGIC
-   project id (`operational.projects`).
+5. **bioLOGIC** - answered in part 2026-12-12: website and viewer **wanted**; database (`primDataDB`) `vpl_data`,
+   lab categories table `sc_lab_categories`. Still **ASK**: viewer short name, bioLOGIC project name and id
+   (`operational.projects`).
 6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
    `general-figure-and-sample-styles-skill`): 8 distinct hues - five Crick template `GROUP_BASE` hues plus ColorBrewer Dark2
    `#D95F02` / `#E7298A` / `#1B9E77`, because the same-hue variants of `group_palette(8)` give colliding sample
@@ -250,8 +87,10 @@ of them `ASK`).
    Sample shades from `sample_colors()`. Legends of sample-coloured figures state the three added hues.
 7. **ASK - Delivery folder** under the BABS outputs root (`bulkRNAseq-finish-copy-results-to-output-folder`);
    lab folder expected `pachnisv`, scientist `yuuki.obata` - verify before copying.
-8. **ASK - Manuscript details** for the report front page (title, abstract; whether to quote the Obata et al. 2020
-   abstract or a new text).
+8. ~~Manuscript details~~ - answered 2026-12-12: the report front page cites Obata et al. 2020, *Nature* 578:284
+   (doi:10.1038/s41586-020-1975-8, PMID 32025031) and uses its abstract (stored in `design/GSE140291.answers.json`).
+   Experiment title: "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon" (no facility comparison in the title);
+   lab `Pachnis`, scientist Yuuki Obata. Pipeline: nf-core/rnaseq **3.28.0** (latest release), Nextflow 26.04.6.
 
 All answers live in `design/GSE140291.analysis.settings.json` (skill `bulkRNAseq-main-define-analysis-settings`),
 with the analyst's answers kept beside it in `design/GSE140291.settings.answers.json`.

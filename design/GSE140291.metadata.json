@@ -9,7 +9,7 @@
     "organization": "The Francis Crick Institute",
     "biologic_project_name": "ASK",
     "biologic_project_id": "ASK",
-    "experiment_title": "Expression analysis of enteric neurons from the mice housed in different animal facilities (the Francis Crick institute and the University of Bern)",
+    "experiment_title": "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon",
     "experiment_description": "Neural control of visceral organ function is essential for homeostasis and health. Intestinal peristalsis is critical for digestive physiology and host defence and is often dysregulated in gastrointestinal (GI) disorders. Luminal factors, such as diet and microbiota regulate neurogenic programs of gut motility, but the underlying molecular mechanisms remain unclear. Here we show that the transcription factor Aryl hydrocarbon Receptor (AhR) functions as a biosensor in intestinal neural circuits linking their functional output to the microbial environment of the gut lumen. Using nuclear RNA sequencing of mouse enteric neurons representing distinct intestinal segments and microbiota states, we demonstrate that the intrinsic neural networks of the colon exhibit unique transcriptional profiles controlled by the combined effects of host genetic programmes and microbial colonisation. Microbiota-induced expression of AhR in neurons of the distal gastrointestinal tract enables them to respond to the luminal environment and induce expression of neuron-specific effector mechanisms. Neuron-specific deletion of Ahr or constitutive overexpression of its negative feedback regulator CYP1A1, results in reduced peristaltic activity of the colon, similar to that observed in microbiota-depleted mice. Finally, expression of Ahr in enteric neurons of antibiotic-treated mice partially restores intestinal motility. Taken together, our experiments identify AhR signalling in enteric neurons as a regulatory node that integrates the luminal environment with the physiological output of intestinal neural circuits towards gut homeostasis and health.\n\nThe enteric nervous system (ENS) encompasses the intrinsic neural networks of the gastrointestinal (GI) tract, which regulate most aspects of intestinal physiology, including peristalsis. In addition to host-specific genetic programmes, microbiota and diet have emerged as critical regulators of gut tissue physiology and changes in the microbial composition of the lumen often accompany GI disorders. However the molecular mechanisms by which gut enviromental factors regulate ENS homeostasis remain unknown. In order to address this issue, we used RNA sequencing to identify genes specifically upregulated in mouse colonic neurons in response to microbial colonisation.",
     "overall_design": "We developed an adeno-associated virus (AAV)-based strategy for isolation and RNA sequencing of enteric neuron nuclei (nRNAseq) representing different intestinal segments and microbiota states. For isolation of neuronal nuclei from the myenteric plexus, mice were injected intravenously with AAV9-CaMKII-EGFPKASH. 5 weeks after intravenous injection of AAV, the longitudinal smooth muscle layer and associated myenteric plexus were peeled off the wall of the smal intestine (SI) and colon and subjected to Dounce homogenization. After filtering the homogenate to remove large debris, samples were centrifuged at 1000 x G for 10 min at 4°C to obtain a pellet containing muscularis externa nuclei. For flow cytometric analysis, doublet discrimination gating was applied to exclude aggregated nuclei, and intact nuclei were determined by subsequent gating on the area and height of DAPI intensity. Both EGFP+ (neuronal) and EGFP- (non-neuronal) nuclear populations were collected directly into 1.5mL tube containing Trizol LS reagent.",
     "experiment_type": "bulk_rna_seq",
@@ -25,7 +25,15 @@
       "Vassilis Pachnis"
     ],
     "original_annotation_release_note": "Original processing: STAR 2.5.2 + RSEM 1.3.0 on GRCm38. The paper Methods (Obata et al. 2020, doi:10.1038/s41586-020-1975-8) state Ensembl GRCm38 release-86; the GEO data_processing field states GRCm38-release-89. The sources disagree; quote the paper for the published analysis and flag the GEO discrepancy.",
-    "reference_note": "Decided 2026-12-12 by the analyst: modern reference instead of the original GRCm38; GRCm39 Ensembl release-105 is the newest release in the BABS nf-core reference tree and has a prebuilt rsem_star index."
+    "reference_note": "Decided 2026-12-12 by the analyst: modern reference instead of the original GRCm38; GRCm39 Ensembl release-105 is the newest release in the BABS nf-core reference tree and has a prebuilt rsem_star index.",
+    "manuscript": {
+      "citation": "Obata Y, Castaño Á, Boeing S, et al. Neuronal programming by microbiota regulates intestinal physiology. Nature 578, 284-289 (2020)",
+      "title": "Neuronal programming by microbiota regulates intestinal physiology",
+      "doi": "10.1038/s41586-020-1975-8",
+      "pmid": "32025031",
+      "abstract": "Neural control of the function of visceral organs is essential for homeostasis and health. Intestinal peristalsis is critical for digestive physiology and host defence, and is often dysregulated in gastrointestinal disorders. Luminal factors, such as diet and microbiota, regulate neurogenic programs of gut motility but the underlying molecular mechanisms remain unclear. Here we show that the transcription factor aryl hydrocarbon receptor (AHR) functions as a biosensor in intestinal neural circuits, linking their functional output to the microbial environment of the gut lumen. Using nuclear RNA sequencing of mouse enteric neurons that represent distinct intestinal segments and microbiota states, we demonstrate that the intrinsic neural networks of the colon exhibit unique transcriptional profiles that are controlled by the combined effects of host genetic programs and microbial colonization. Microbiota-induced expression of AHR in neurons of the distal gastrointestinal tract enables these neurons to respond to the luminal environment and to induce expression of neuron- specific effector mechanisms. Neuron-specific deletion of Ahr, or constitutive overexpression of its negative feedback regulator CYP1A1, results in reduced peristaltic activity of the colon, similar to that observed in microbiota-depleted mice. Finally, expression of Ahr in the enteric neurons of mice treated with antibiotics partially restores intestinal motility. Together, our experiments identify AHR signalling in enteric neurons as a regulatory node that integrates the luminal environment with the physiological output of intestinal neural circuits to maintain gut homeostasis and health.",
+      "use": "cite on the report front page and use this abstract (analyst, 2026-12-12)"
+    }
   },
   "geo": {
     "series": "GSE140291",
@@ -100,7 +108,7 @@
     "mean_read_length": 76.0,
     "reads_min": 18300386,
     "reads_max": 44502481,
-    "pipeline": "ASK"
+    "pipeline": "nf-core/rnaseq 3.28.0 (latest release, chosen 2026-12-12), Nextflow 26.04.6, profile crick, aligner star_rsem, GRCm39 Ensembl release-105"
   },
   "design": {
     "sample_group_from": "sample.id_strip_replicate",
@@ -142,10 +150,12 @@
     }
   },
   "database": {
-    "primDataDB": "ASK",
+    "primDataDB": "vpl_data",
     "experiment_type": "bulk_rna_seq",
     "calculate_DGE": true,
-    "calculate_LRT": true
+    "calculate_LRT": true,
+    "lab_categories_table": "sc_lab_categories",
+    "biologic_website": true
   },
   "design_files": {
     "base_sheet": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/metadata/base.data.txt",

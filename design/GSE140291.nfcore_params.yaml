@@ -1,0 +1,13 @@
+# nf-core/rnaseq 3.28.0 parameters for GSE140291 (skill bulkRNAseq-main-run-nf-core-rnaseq), written 2026-12-12.
+# Canonical (non-symlinked) paths throughout; reference decided 2026-12-12: Ensembl GRCm39 release-105.
+input:                "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.nfcore_samplesheet.csv"
+outdir:               "rnaseq-results"
+
+fasta:                "/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/genome/genome.fa"
+gtf:                  "/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/annotation/release-105/gtf/Mus_musculus.GRCm39.105.gtf"
+rsem_index:           "/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/index/rsem_star/release-105"
+
+aligner:              "star_rsem"
+save_align_intermeds: true      # publishes the BAM files (coverage plots later)
+save_reference:       true
+skip_preseq:          false
