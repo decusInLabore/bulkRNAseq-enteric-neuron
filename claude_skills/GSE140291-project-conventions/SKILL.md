@@ -183,7 +183,7 @@ roots, the home filesystem and generic bind roots) - never another project or an
   (`Bern_ColPos`, ...); factor levels as `Bern` / `Crick`, `Colon` / `SI`, `Neuronal` / `NonNeuronal`.
 - **Colours**: one colour sheet per project, `<project>/scripts/bulkRNAseq-enteric-neuron/design/sample.name.and.group.colors.csv`
   (`sample_group, sampleName, groupColor, sampleColor`), as required by `general-figure-and-sample-styles-skill`.
-  Every figure takes its colours from that sheet; no ad-hoc palettes. **The palette is provisional (ASK).**
+  Every figure takes its colours from that sheet; no ad-hoc palettes. Palette fixed 2026-12-12 (open decision 6).
 - **Objects and outputs** (created as the analysis proceeds, always the latest state under a fixed name):
 
   | content | path |
@@ -241,7 +241,13 @@ of them `ASK`).
 4. **ASK - Significance thresholds** (padj cut-off, fold-change filter for tables, |log2FC| for highlighting).
 5. **ASK - bioLOGIC**: whether a viewer is wanted; database, lab categories table, viewer short name, bioLOGIC
    project id (`operational.projects`).
-6. **ASK - Colours**: the group palette in the answers file is provisional until confirmed.
+6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
+   `general-figure-and-sample-styles-skill`): 8 distinct hues - five Crick template `GROUP_BASE` hues plus ColorBrewer Dark2
+   `#D95F02` / `#E7298A` / `#1B9E77`, because the same-hue variants of `group_palette(8)` give colliding sample
+   shades (Lab deltaE 1.9) and a black base shades to pure black.
+   Crick_ColPos `#3264B9`, Crick_ColNeg `#7DD2FF`, Crick_SiPos `#C669FF`, Crick_SiNeg `#E7298A`, Bern_ColPos `#D95F02`,
+   Bern_ColNeg `#FAE618`, Bern_SiPos `#1B9E77`, Bern_SiNeg `#B9E66E`; dataseries Crick `#3264B9`, Bern `#D95F02`.
+   Sample shades from `sample_colors()`. Legends of sample-coloured figures state the three added hues.
 7. **ASK - Delivery folder** under the BABS outputs root (`bulkRNAseq-finish-copy-results-to-output-folder`);
    lab folder expected `pachnisv`, scientist `yuuki.obata` - verify before copying.
 8. **ASK - Manuscript details** for the report front page (title, abstract; whether to quote the Obata et al. 2020

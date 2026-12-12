@@ -124,21 +124,21 @@
     "seq_run_note": "f_SeqRun = Bern (OBA633A*), Crick_2017 (OBA483A*, rep 4), Crick_2018 (OBA592A*, reps 1-3); recorded, not modelled"
   },
   "colors": {
-    "status": "PROVISIONAL - palette needs analyst/scientist confirmation",
-    "source": "project palette chosen at design time: Bern = red/orange family, Crick = blue/purple family; Neuronal (Pos) dark, NonNeuronal (Neg) light; Colon red/blue vs SI orange/purple",
+    "status": "set 2026-12-12 following general-figure-and-sample-styles-skill (analyst delegated the choice)",
+    "source": "Crick template GROUP_BASE hues (#3264B9, #C669FF, #B9E66E, #7DD2FF, #FAE618; black dropped because its shades are near-black) plus three ColorBrewer Dark2 hues (#D95F02, #E7298A, #1B9E77): the default group_palette(8) adds same-hue variants whose sample shades collide (min Lab deltaE 1.9 between Bern_ColNeg and Crick_SiNeg samples), so 8 distinct hues are used, as the figure-style module allows for larger qualitative palettes (state it in legends). Crick = cool (blue, light blue, purple, magenta), Bern = warm/neutral (orange, yellow, teal, green). Min cross-group sample deltaE 17.5.",
     "sample_group_color": {
-      "Bern_ColNeg": "#f4a582",
-      "Bern_ColPos": "#b2182b",
-      "Bern_SiNeg": "#fdd0a2",
-      "Bern_SiPos": "#d95f0e",
-      "Crick_ColNeg": "#92c5de",
-      "Crick_ColPos": "#2166ac",
-      "Crick_SiNeg": "#b2abd2",
-      "Crick_SiPos": "#542788"
+      "Crick_ColPos": "#3264B9",
+      "Crick_ColNeg": "#7DD2FF",
+      "Crick_SiPos": "#C669FF",
+      "Crick_SiNeg": "#E7298A",
+      "Bern_ColPos": "#D95F02",
+      "Bern_ColNeg": "#FAE618",
+      "Bern_SiPos": "#1B9E77",
+      "Bern_SiNeg": "#B9E66E"
     },
     "dataseries_color": {
-      "Bern": "#b2182b",
-      "Crick": "#2166ac"
+      "Crick": "#3264B9",
+      "Bern": "#D95F02"
     }
   },
   "database": {
