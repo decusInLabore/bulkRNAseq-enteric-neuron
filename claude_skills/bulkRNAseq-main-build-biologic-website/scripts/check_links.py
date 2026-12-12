@@ -5,7 +5,8 @@
     python check_links.py pre  --settings <settings.json> --html html_local/<book> --tables workdir/02_biologic_website
     python check_links.py live --settings <settings.json> --html html_local/<book> [--workers 16]
 
-pre : scatterplot axes are columns of <main>.tsv; PCA axes are columns of <pca>.tsv; category ids are rows of
+pre : scatterplot axes are columns of <main>.tsv and a scatterplot cat_id (gene-set highlight, e.g. the MA / volcano
+      links of every GSEA table row) is a row of <categories>.tsv; PCA axes are columns of <pca>.tsv; category ids are rows of
       <categories>.tsv; gene-view genes are symbols of <main>.tsv; norm_counts_<sample_id> exist for every design
       sample (the R-download example); every lg10p column >= 0 (volcano y axis); no empty lg10p and lg10p 0 -> logFC 0 (0/0 display rule); lg2_avg_* row-scaled (lg2.row.avg, |x| <= 4); column names <= 64 characters. Writes precheck.json; exit 1 on any miss.
 live: HTTP status of every unique link (after upload) plus the tab pages; writes live_check.json.
@@ -18,7 +19,8 @@ csv.field_size_limit(10**9)
 def links(html_dir, site):
     out = collections.Counter()
     for f in glob.glob(os.path.join(html_dir, "*.htm*")):
-        t = open(f, errors="replace").read().replace("&amp;", "&")
+        # links inside interactive (DT) tables sit in the widget's JSON: undo JSON escapes of & and / too
+        t = open(f, errors="replace").read().replace("&amp;", "&").replace("\\u0026", "&").replace("\\/", "/")
         for u in re.findall(re.escape(site) + r'/[^"\'<>\s\\]+', t):
             out[u] += 1
     return out
@@ -53,6 +55,9 @@ def pre(a):
         if kind == "scatterplot":
             for ax in qs.get("x_axis", []) + qs.get("y_axis", []):
                 if ax not in main_cols: miss["scatter_axis"].append(ax)
+            for c in qs.get("cat_id", []):          # gene set highlighted in the scatterplot
+                n["scatterplot_cat_id"] += 1
+                if c not in cats: miss["scatter_cat_id"].append(c)
         elif kind == "pca":
             for ax in qs.get("x_axis", []) + qs.get("y_axis", []):
                 if ax not in pca_cols: miss["pca_axis"].append(ax)

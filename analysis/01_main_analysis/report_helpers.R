@@ -106,10 +106,11 @@ rn_dropdown_figures <- function(menu_id, items, prompt = "Select figure:") {
 
 ## ---- dynamic tables (DT). JavaScript is only relied on inside tables; the full table is
 ## always offered as Excel download, and a <noscript> note points to it.
-.rn_dt <- function(df, base, max_rows = 200, escape = TRUE, ...) {
+.rn_dt <- function(df, base, max_rows = 200, escape = TRUE, xlsx_df = df, ...) {
   ## escape = FALSE lets a column hold a link (e.g. a category name linking into the viewer);
   ## with the default TRUE such a cell would be shown as literal HTML text.
-  openxlsx::write.xlsx(df, file.path(rn_env$tab_dir, paste0(base, ".xlsx")), overwrite = TRUE)
+  ## xlsx_df: the download may differ from the shown table (e.g. plain URL columns instead of HTML anchors)
+  openxlsx::write.xlsx(xlsx_df, file.path(rn_env$tab_dir, paste0(base, ".xlsx")), overwrite = TRUE)
   num <- vapply(df, function(x) is.numeric(x) && any(abs(x - round(x)) > 1e-9, na.rm = TRUE), TRUE)
   show <- utils::head(df, max_rows); show[num] <- lapply(show[num], signif, 4)
   DT::datatable(show, rownames = FALSE, width = "100%", escape = escape,
@@ -125,7 +126,8 @@ rn_table <- function(df, base, text, max_rows = 200, escape = TRUE, ...) {
 }
 
 ## several tables of the same type in one JS-free drop-down; each with own number, legend, xlsx.
-## items: list of list(label, df, base, text). Print from a normal chunk (returns a tagList).
+## items: list of list(label, df, base, text[, xlsx_df]). Print from a normal chunk (returns a tagList).
+## xlsx_df (optional) is written to the Excel download instead of df.
 rn_dropdown_tables <- function(menu_id, items, prompt = "Select table:", max_rows = 200, escape = TRUE) {
   mid <- gsub("[^A-Za-z0-9_]", "_", menu_id)
   labels <- vapply(items, `[[`, "", "label")
@@ -135,7 +137,8 @@ rn_dropdown_tables <- function(menu_id, items, prompt = "Select table:", max_row
             htmltools::tags$summary(htmltools::tags$b(prompt), lapply(labels, function(l) htmltools::span(class = "rd-cur", l))),
             htmltools::div(class = "rd-list", lapply(seq_along(items), function(k) htmltools::tags$label(`for` = paste0(mid, "_", k), labels[k]))))
   panels <- htmltools::div(class = "rd-panels", lapply(items, function(it)
-              htmltools::div(class = "rd-panel", .rn_dt(it$df, it$base, max_rows, escape = escape), .rn_noscript(it$base),
+              htmltools::div(class = "rd-panel", .rn_dt(it$df, it$base, max_rows, escape = escape,
+                                                                   xlsx_df = if (is.null(it$xlsx_df)) it$df else it$xlsx_df), .rn_noscript(it$base),
                              htmltools::HTML(rn_tab_legend(it$text, it$base)))))
   htmltools::div(class = "report-dropdown", ins, menu, panels)
 }

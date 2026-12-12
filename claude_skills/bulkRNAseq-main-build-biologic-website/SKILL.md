@@ -87,7 +87,8 @@ table.
 
 ### 2. Check before upload (files only)
 `python check_links.py pre --settings ... --html html_local/<book> --tables workdir/02_biologic_website` must
-report `"ok": true` (every scatterplot / PCA axis is a column, every linked `cat_id` a row, every gene-view gene a
+report `"ok": true` (every scatterplot / PCA axis is a column, every linked `cat_id` a row - category-view ids and
+the `&cat_id=` of scatterplot links (GSEA MA / volcano links, key `scatter_cat_id`) alike - every gene-view gene a
 symbol, `norm_counts_<sample_id>` for every design sample, every `lg10p` column >= 0, no empty `lg10p` and `lg10p` 0 -> `logFC` 0 (0/0 rule), `lg2_avg_*` row-scaled (lg2.row.avg, within ±4, some negative), no column name over 64 characters). Report the
 summary (rows, columns, annotation source, link counts) to the analyst before step 3.
 
@@ -147,7 +148,8 @@ login page - record the codes, then check a few links in a logged-in browser.
 
 `sample_id` is the design table's `sample.id` (the display sample name). `cluster_order` = position of the top-n
 variable genes in the Ward / Euclidean clustering of row-scaled VST values (the report's heatmap method), NA
-otherwise. Link shapes: `<site>/<id>/scatterplot?x_axis=<col>&y_axis=<col>`, `<site>/<id>/pca?x_axis=PC1&y_axis=PC2`,
+otherwise. Link shapes: `<site>/<id>/scatterplot?x_axis=<col>&y_axis=<col>` (optionally `&cat_id=<cat_id>`, which
+highlights the genes of that category - the MA / volcano links of every GSEA result-table row use it), `<site>/<id>/pca?x_axis=PC1&y_axis=PC2`,
 `<site>/<id>/category-view/<cat_id>`, `<site>/<id>/gene-view?gene=<symbol>` (the path form `/gene-view/<symbol>` is a 404).
 
 ### Settings JSON (operational.settings.experiment_settings)
@@ -214,7 +216,7 @@ category database - exactly the tables the data-access chapter's code block read
 | `scripts/biologic_operational.R` | `bl_report_html` (Report tab text, incl. `bl_report_heatmap_paragraph`), `bl_report_set_section` + `bl_report_modules` (module intro sections, STEP=report_modules), `bl_update_report` (adds the custom-heatmap paragraph to an existing Report text), `bl_set_operational`, `bl_users_permissions` |
 | `scripts/biologic_result_table.R` | `bl_result_table` (formatted Excel result table, all genes; STEP=build / result_table), `bl_report_result_table` + `bl_report_result_table_html` (Report section, STEP=report_result_table) |
 | `scripts/web_deploy.py` | `publish` (tabs, .htm conversion, GitHub tab, backup, permissions), `verify` |
-| `scripts/check_links.py` | `pre` (report links vs built tables), `live` (HTTP status after upload) |
+| `scripts/check_links.py` | `pre` (report links vs built tables, incl. scatterplot `cat_id` against the category table), `live` (HTTP status after upload) |
 | `templates/website_block.json` | the `biologic.website` block of the answers file |
 | `templates/run_biologic_website.sh`, `templates/biologic_website_driver.R` | project wrapper + driver (STEP = build / result_table / upload / replace / report_result_table / verify_r; env PROJECT, PROJECT_ID, BOOK) |
 

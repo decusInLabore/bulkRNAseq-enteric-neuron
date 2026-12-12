@@ -87,8 +87,24 @@ VIEWER_LIVE <- file.exists(UPLOAD_LOG) && any(grepl("mysql_grants", readLines(UP
 PENDING_TXT <- "available once the bioLOGIC viewer is published"
 view_gene     <- function(symbol) sprintf("%s/%s/gene-view?gene=%s", VIEWER, VIEWER_NAME, utils::URLencode(symbol, reserved = TRUE))
 view_category <- function(cat_id) sprintf("%s/%s/category-view/%s", VIEWER, VIEWER_NAME, cat_id)
-view_scatter  <- function(x, y) sprintf("%s/%s/scatterplot?x_axis=%s&y_axis=%s", VIEWER, VIEWER_NAME,
-                                        utils::URLencode(x, TRUE), utils::URLencode(y, TRUE))
+## scatterplot link; cat_id = highlight the genes of that category (gene set) in the scatterplot
+view_scatter  <- function(x, y, cat_id = NULL) {
+  u <- sprintf("%s/%s/scatterplot?x_axis=%s&y_axis=%s", VIEWER, VIEWER_NAME,
+               utils::URLencode(x, TRUE), utils::URLencode(y, TRUE))
+  if (!is.null(cat_id)) u <- paste0(u, "&cat_id=", vapply(as.character(cat_id), utils::URLencode, "", reserved = TRUE, USE.NAMES = FALSE))
+  u
+}
+## the three links every GSEA result-table row carries (skill bulkRNAseq-main-category-enrichment), in this order:
+## MA (x lg2BaseMean, y logFC - the axes of the 08_dge MA links), volcano (x logFC, y lg10p - the 08_dge volcano
+## axes), both with the gene set highlighted via cat_id, and the category heatmap. Emitted always, not gated by
+## VIEWER_LIVE: they resolve once the viewer is published and are verified live at the website step (check_links.py).
+gsea_links <- function(comparisonID, cat_ids) {
+  n <- contrast_index(comparisonID); cmp <- dfModel$comparison[dfModel$comparisonID == comparisonID]
+  data.frame(url_MA      = view_scatter(col_bmean(n, cmp), col_logFC(n, cmp), cat_ids),
+             url_volcano = view_scatter(col_logFC(n, cmp), col_lg10p(n, cmp), cat_ids),
+             url_heatmap = view_category(cat_ids), stringsAsFactors = FALSE)
+}
+html_a <- function(url, text) sprintf('<a href="%s" target="_blank">%s</a>', url, text)
 view_pca      <- function(x = "PC1", y = "PC2") sprintf("%s/%s/pca?x_axis=%s&y_axis=%s", VIEWER, VIEWER_NAME, x, y)
 ## legend sentence that carries an interactive link (or the marked placeholder before publication)
 link_sentence <- function(url, what = "An interactive version of this figure") {

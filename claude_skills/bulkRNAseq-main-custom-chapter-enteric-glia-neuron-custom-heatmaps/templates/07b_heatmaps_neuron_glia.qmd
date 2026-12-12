@@ -1,0 +1,105 @@
+<!-- 07b_heatmaps_neuron_glia.qmd - PROJECT-ONLY include (GSE140291, this analysis only), owned by the skill module
+     claude_skills/bulkRNAseq-main-custom-chapter-enteric-glia-neuron-custom-heatmaps (canonical copy: its templates/).
+     Pulled into 07_heatmaps.qmd with {{< include 07b_heatmaps_neuron_glia.qmd >}}; not a book chapter of its own.
+     Needs from 07_heatmaps.qmd: vst, gv, NTOP, dsum, vmat(), draw_hm(); from _common.R: dfDesign, dfColors, dge_rows. -->
+
+## Neuron and glia heatmaps
+
+```{r hm-ng-setup, results="hide"}
+## the two fractions, from the design factor f_Fraction (never from sample names)
+NG <- list(
+  neuron = list(tag = "neuron", label = "Neurons (EGFP+)", level = "Neuronal",
+                samples = dfDesign$sample.id[dfDesign$f_Fraction == "Neuronal"]),
+  glia   = list(tag = "glia", label = "Glia / non-neuronal (EGFP-)", level = "NonNeuronal",
+                samples = dfDesign$sample.id[dfDesign$f_Fraction == "NonNeuronal"]))
+stopifnot(length(NG$neuron$samples) == 16, length(NG$glia$samples) == 16)
+ng_log <- list()
+## one subset heatmap: own row z-scores (heatmap_samples z_rows = TRUE on the subset matrix) and own row clustering
+## (Ward, Euclidean, on the subset z-scores); genes with zero variance (or no VST value) in the subset are dropped
+ng_heatmap <- function(gene_ids, sub, set_key, set_label, show_names, width, height_fun) {
+  m <- vmat(gene_ids, sub$samples); m <- m[!is.na(rownames(m)), , drop = FALSE]
+  sdv <- apply(m, 1, stats::sd); drop <- is.na(sdv) | sdv == 0
+  dropped <- rownames(m)[drop]; m <- m[!drop, , drop = FALSE]
+  base <- sprintf("hm_ng_%s_%s", set_key, sub$tag)
+  if (nrow(m) >= 2) {
+    h <- heatmap_samples(m, dfColors, cluster_columns = FALSE, cluster_rows = TRUE, clustering_method_rows = "ward.D2",
+                         show_row_names = show_names)
+    rn_save_plot(draw_hm(h), base, width, height_fun(nrow(m)))
+  } else rn_save_plot(ggplot() + annotate("text", x = 0, y = 0, label = "fewer than two genes with variance in this subset") + theme_void(), base, 6, 2)
+  ng_log[[base]] <<- data.frame(gene_set = set_label, subset = sub$label, n_samples = length(sub$samples),
+                                genes_in_set = length(gene_ids), genes_shown = nrow(m), genes_dropped_zero_variance = length(dropped),
+                                dropped_genes = paste(dropped, collapse = ";"), figure = base, stringsAsFactors = FALSE)
+  list(base = base, n = nrow(m), dropped = dropped)
+}
+ng_drop_txt <- function(r) if (length(r$dropped)) sprintf(" %d gene(s) without variance in this subset were dropped (%s).", length(r$dropped), paste(r$dropped, collapse = ", ")) else " No gene was dropped (every gene varies in this subset)."
+ng_groups <- function(sub) { g <- dfDesign$sample.group[dfDesign$sample.id %in% sub$samples]; k <- table(factor(g, levels = unique(g)))
+  paste(sprintf("%s n = %d", names(k), as.integer(k)), collapse = ", ") }
+ng_legend <- function(r, sub, set_txt, n_in) sprintf(
+  "%s - %s only: %s. %d of %d samples (%s; f_Fraction %s), %d genes shown of %d in the set. Variance-stabilised expression; row z-scores and the gene clustering (Euclidean distance, Ward linkage) computed on these %d samples only, independently of the other fraction and of the all-sample heatmaps above; columns in design order, split by group.%s %s",
+  set_txt$title, sub$label, set_txt$what, length(sub$samples), length(sample_ids),
+  ng_groups(sub),
+  sub$level, r$n, n_in, length(sub$samples), ng_drop_txt(r), COLOUR_NOTE)
+## marker statement for the text, read from the data: mean VST difference EGFP- minus EGFP+
+ng_mk <- function(g) { r <- vst[match(g, vst$gene_name), ]; mean(as.numeric(r[NG$glia$samples])) - mean(as.numeric(r[NG$neuron$samples])) }
+ng_mk_txt <- paste(vapply(c("Sox10", "Plp1", "Ptprc"), function(g) sprintf("*%s* %+.1f", g, ng_mk(g)), ""), collapse = ", ")
+```
+
+Every heatmap of this chapter is shown again as **two separate heatmaps**: one with only the 16 neuronal samples
+(*Neurons (EGFP+)*, `f_Fraction` Neuronal, the EGFP+ 'Pos' nuclei) and one with only the 16 non-neuronal samples
+(*Glia / non-neuronal (EGFP-)*, `f_Fraction` NonNeuronal, the EGFP- 'Neg' nuclei). The EGFP- fraction contains enteric
+glia **plus other non-neuronal cells** of the gut wall: glial markers and the leukocyte marker are higher there (mean
+variance-stabilised expression EGFP- minus EGFP+: `r ng_mk_txt`), so "glia" is shorthand for this mixed fraction.
+Each of the two heatmaps computes its own row z-scores and its own gene clustering on its 16 samples only - there is
+no shared scaling, so colours are comparable within a heatmap but not between the neuron and the glia heatmap.
+Genes without variance in a subset are dropped and counted in the legend. For the per-comparison gene sets the genes
+are those of the comparison (top 50 at padj < `r PADJ`), shown across all 16 samples of each fraction. Each drop-down
+pairs the neuron heatmap (first) with the glia heatmap of the same gene set.
+
+### Most variable genes - neurons and glia
+
+```{r fig-hm-ng-top, results="asis"}
+top_ng <- gv$gene_id[!is.na(gv$CoVarOrder) & gv$CoVarOrder <= NTOP]
+items <- lapply(NG, function(sub) {
+  r <- ng_heatmap(top_ng, sub, "top_variable", sprintf("%d most variable genes", length(top_ng)), FALSE, 9, function(n) 9)
+  list(label = sub$label, base = r$base, text = ng_legend(r, sub, list(title = "Most variable genes",
+       what = sprintf("the %d most variable genes of all 32 libraries (the gene set of the all-sample heatmap above)", length(top_ng))), length(top_ng)))
+})
+cat(rn_dropdown_figures("hm_ng_top", items, prompt = "Select fraction:"))
+```
+
+### Genes of interest - neurons and glia
+
+```{r fig-hm-ng-goi, results="asis"}
+goi_ng <- settings$exploratory$genes_of_interest
+goi_ids <- vst$gene_id[match(goi_ng, vst$gene_name)]; goi_ids <- goi_ids[!is.na(goi_ids)]
+items <- lapply(NG, function(sub) {
+  r <- ng_heatmap(goi_ids, sub, "genes_of_interest", "genes of interest", TRUE, 9, function(n) 2 + 0.22 * n)
+  list(label = sub$label, base = r$base, text = ng_legend(r, sub, list(title = "Genes of interest",
+       what = sprintf("the %d genes of interest of the settings record", length(goi_ids))), length(goi_ids)))
+})
+cat(rn_dropdown_figures("hm_ng_goi", items, prompt = "Select fraction:"))
+```
+
+### Top genes per comparison - neurons and glia
+
+```{r fig-hm-ng-dge, results="asis"}
+items <- unlist(lapply(seq_len(nrow(dge_rows)), function(i) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_work(sprintf("dge/%s.%s.dge.tsv", PROJECT_ID, id))
+  d <- d[!is.na(d$padj) & d$padj < PADJ, ]; d <- head(d[order(d$padj), ], 50)
+  lapply(NG, function(sub) {
+    r <- ng_heatmap(d$gene_id, sub, id, sprintf("%s %s: top %d genes (padj < %s)", id, cmp, nrow(d), PADJ), TRUE, 9, function(n) 2 + 0.14 * n)
+    list(label = sprintf("%s %s - %s", id, cmp, sub$label), base = r$base,
+         text = ng_legend(r, sub, list(title = sprintf("%s %s", id, cmp),
+           what = sprintf("the %d genes with the smallest adjusted p-value (padj < %s) in %s, %s (Wald test; the gene set of the all-sample heatmap above), shown across all samples of this fraction, also those outside the comparison", nrow(d), PADJ, id, comparison_label(id))), nrow(d)))
+  })
+}), recursive = FALSE)
+cat(rn_dropdown_figures("hm_ng_dge", items, prompt = "Select gene set and fraction:"))
+```
+
+```{r tab-hm-ng}
+ng_sum <- do.call(rbind, ng_log); rownames(ng_sum) <- NULL
+write.table(ng_sum, file.path(WORK_DIR, "heatmaps_neuron_glia_summary.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+rn_table(ng_sum, "hm_neuron_glia_summary", sprintf("Neuron and glia heatmaps: one row per heatmap (%d heatmaps, %d neuron / glia pairs) - gene set, subset, number of samples, genes in the set, genes shown and genes dropped for zero variance in that subset (%d in total).",
+         nrow(ng_sum), nrow(ng_sum) / 2, sum(ng_sum$genes_dropped_zero_variance)))
+```

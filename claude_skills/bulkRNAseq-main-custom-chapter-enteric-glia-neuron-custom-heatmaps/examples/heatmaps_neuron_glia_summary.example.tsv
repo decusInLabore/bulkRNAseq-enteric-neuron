@@ -1,0 +1,27 @@
+gene_set	subset	n_samples	genes_in_set	genes_shown	genes_dropped_zero_variance	dropped_genes	figure
+1000 most variable genes	Neurons (EGFP+)	16	1000	1000	0		hm_ng_top_variable_neuron
+1000 most variable genes	Glia / non-neuronal (EGFP-)	16	1000	1000	0		hm_ng_top_variable_glia
+genes of interest	Neurons (EGFP+)	16	11	11	0		hm_ng_genes_of_interest_neuron
+genes of interest	Glia / non-neuronal (EGFP-)	16	11	11	0		hm_ng_genes_of_interest_glia
+comp_1 ColPos_vs_ColNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_1_neuron
+comp_1 ColPos_vs_ColNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_1_glia
+comp_2 SiPos_vs_SiNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_2_neuron
+comp_2 SiPos_vs_SiNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_2_glia
+comp_3 ColPos_vs_SiPos: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_3_neuron
+comp_3 ColPos_vs_SiPos: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_3_glia
+comp_4 Bern_ColPos_vs_Crick_ColPos: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_4_neuron
+comp_4 Bern_ColPos_vs_Crick_ColPos: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_4_glia
+comp_5 Bern_SiPos_vs_Crick_SiPos: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_5_neuron
+comp_5 Bern_SiPos_vs_Crick_SiPos: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_5_glia
+comp_6 Bern_ColNeg_vs_Crick_ColNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_6_neuron
+comp_6 Bern_ColNeg_vs_Crick_ColNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_6_glia
+comp_7 Bern_SiNeg_vs_Crick_SiNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_7_neuron
+comp_7 Bern_SiNeg_vs_Crick_SiNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_7_glia
+comp_8 Crick_ColPos_vs_Crick_ColNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_8_neuron
+comp_8 Crick_ColPos_vs_Crick_ColNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_8_glia
+comp_9 Bern_ColPos_vs_Bern_ColNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_9_neuron
+comp_9 Bern_ColPos_vs_Bern_ColNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_9_glia
+comp_10 Crick_SiPos_vs_Crick_SiNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_10_neuron
+comp_10 Crick_SiPos_vs_Crick_SiNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_10_glia
+comp_11 Bern_SiPos_vs_Bern_SiNeg: top 50 genes (padj < 0.05)	Neurons (EGFP+)	16	50	50	0		hm_ng_comp_11_neuron
+comp_11 Bern_SiPos_vs_Bern_SiNeg: top 50 genes (padj < 0.05)	Glia / non-neuronal (EGFP-)	16	50	50	0		hm_ng_comp_11_glia

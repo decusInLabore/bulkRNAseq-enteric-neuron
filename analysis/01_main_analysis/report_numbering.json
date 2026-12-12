@@ -32,8 +32,8 @@
     "tables": 3
   },
   "07_heatmaps.qmd": {
-    "figures": 13,
-    "tables": 0
+    "figures": 39,
+    "tables": 1
   },
   "08_dge.qmd": {
     "figures": 24,

@@ -180,6 +180,21 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   scatterplot simply plots every gene that entered the PCA as a dot - all dots, including the low-loading genes near
   the origin. No filtering, thinning, subsampling or separate treatment of the central cloud
   (`bulkRNAseq-main-analysis-report-book`, PCA chapter).
+- **GSEA result-table links (analyst instruction, 2026-12-12; ESSENTIAL).** Every row (gene set / category) of the
+  GSEA result table of every comparison (`11_gsea.qmd`, all tabs of the drop-down) carries three links, in this order:
+  (a) the interactive MA plot of that comparison with the gene set highlighted,
+  `https://biologic.crick.ac.uk/GSE140291/scatterplot?x_axis=contrast_<n>_lg2BaseMean_<comparison>&y_axis=contrast_<n>_logFC_<comparison>&cat_id=<cat_id>`;
+  (b) the interactive volcano plot with the gene set highlighted,
+  `.../scatterplot?x_axis=contrast_<n>_logFC_<comparison>&y_axis=contrast_<n>_lg10p_<comparison>&cat_id=<cat_id>`;
+  (c) the heatmap of the gene set, `.../category-view/<cat_id>`. Built with `gsea_links()` / `view_scatter(cat_id =)`
+  in `_common.R`, shown always (not gated by `VIEWER_LIVE`; they open once the viewer is published and are verified
+  live at the website step with `check_links.py`), and as URL columns `url_MA` / `url_volcano` / `url_heatmap` in the
+  Excel downloads. A code-level assertion stops the render if a row lacks them; a GSEA table without them is a defect
+  (`bulkRNAseq-main-category-enrichment`).
+- **Neuron and glia heatmaps (analyst instruction, 2026-12-12; this analysis only).** Every heatmap of the heatmaps
+  chapter is also shown as two separate heatmaps, neurons (EGFP+, `f_Fraction` Neuronal, 16 samples) and glia /
+  non-neuronal (EGFP-, `f_Fraction` NonNeuronal, 16 samples), each with its own row z-scores and clustering - module
+  `bulkRNAseq-main-custom-chapter-enteric-glia-neuron-custom-heatmaps`.
 - **Result summary deck and downloads on the bioLOGIC site (analyst instruction, 2026-12-12).** Every analysis round
   ends with (1) a result-summary PowerPoint `presentations/GSE140291.result.summary.pptx` built with
   `bulkRNAseq-powerpoint-presentation` from the rendered books only; (2) the deck published on the bioLOGIC project with
@@ -288,6 +303,11 @@ the next project, not to this one.
       partition `ncpu`), never in the sandbox or on a NEMO login node, unless the analyst explicitly agreed.
 - [ ] Every volcano plot paired with the MA plot of the same comparison, MA shown first.
 - [ ] PCA loadings scatterplot shows all genes, central low-loading cloud included.
+- [ ] Every GSEA result-table row (every comparison) carries MA, volcano (gene set highlighted via `&cat_id=`) and
+      heatmap links, also as URL columns in the Excel downloads; the render assertion passed and
+      `scripts_slurm/check_book_GSE140291.sh` (before upload) / `check_links.py pre` + `live` (website step) found every
+      `cat_id` in the category table.
+- [ ] Heatmaps chapter has the *Neuron and glia heatmaps* section (one neuron + one glia heatmap per gene set).
 - [ ] Result-summary .pptx built, published on bioLOGIC with a download link in the Report section; result Excel
       table downloadable from the Report section of the bioLOGIC site.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
@@ -342,6 +362,7 @@ listed in run order:
 | `general-hpc-connection-skill` | `claude_skills/general-hpc-connection-skill/` | Slurm jobs on the Crick HPC |
 | `general-figure-and-sample-styles-skill` | `claude_skills/general-figure-and-sample-styles-skill/` | figure style, Crick palette, sample shades + colour sheet, heatmaps, volcano + MA |
 | `general-nf-metro-dokumentation-skill` | `claude_skills/general-nf-metro-dokumentation-skill/` | process map (first report chapter, rendered last) |
+| `bulkRNAseq-main-custom-chapter-enteric-glia-neuron-custom-heatmaps` | `claude_skills/bulkRNAseq-main-custom-chapter-enteric-glia-neuron-custom-heatmaps/` | **project-specific, for this analysis only** (not a general module): the *Neuron and glia heatmaps* subsection of the heatmaps chapter - every heatmap of `07_heatmaps.qmd` repeated as a neuron-only (EGFP+, 16 samples) and a glia / non-neuronal-only (EGFP-, 16 samples) heatmap with own z-scores and clustering, via the include `07b_heatmaps_neuron_glia.qmd` |
 
 Precedence: explicit instructions from the analyst > this skill > the modules. Where modules disagree, follow
 `general-html-report-style` for reports and `general-figure-and-sample-styles-skill` for figures, and say so.

@@ -57,7 +57,7 @@ html_local/<book>/               the rendered deliverable, report_figures/ and r
 | differential expression | the comparisons, gene by gene, **MA plot before volcano**, with the perturbed gene as control; the **Excel result table of all genes** offered as a download in the MA and in the volcano section and in every MA / volcano legend |
 | likelihood-ratio tests | genes responding to a factor at all |
 | category enrichment | what the affected genes have in common |
-| gene set enrichment | coordinated shifts too small to make single genes significant |
+| gene set enrichment | coordinated shifts too small to make single genes significant; **every result-table row carries MA, volcano (gene set highlighted) and heatmap links** (see below) |
 | summary, controls and methods | the headline, the controls, the downloads (incl. the Excel result table), the methods |
 
 Add a closing review chapter only once everything above is rendered and checked.
@@ -116,6 +116,19 @@ the ranks the selected set spans.
 normalisation flag and the betaPrior flag of every comparison, exactly as the analysis ran them. Print
 the table itself rather than a prose summary, and add a note for any comparison whose model departs from
 the default, quoting the reason recorded in the answers file.
+
+**The GSEA result tables' three links (ESSENTIAL).** Every row (gene set / category) of the GSEA result table of
+every comparison carries three links, in this order: the interactive **MA plot** of that comparison with the gene
+set highlighted (`scatterplot?x_axis=contrast_<n>_lg2BaseMean_<comparison>&y_axis=contrast_<n>_logFC_<comparison>&cat_id=<cat_id>`),
+the interactive **volcano plot** with the gene set highlighted
+(`scatterplot?x_axis=contrast_<n>_logFC_<comparison>&y_axis=contrast_<n>_lg10p_<comparison>&cat_id=<cat_id>`) and
+the **heatmap** of the gene set (`category-view/<cat_id>`). Build them with `gsea_links()` / `view_scatter(..., cat_id =)`
+from `_common.R` (same axes as the MA / volcano links of the differential expression chapter), show them as HTML
+anchors (`escape = FALSE`), **always** - not gated by `VIEWER_LIVE` - and say in the chapter text that they open once
+the viewer is published and are verified live at the website step (`check_links.py`). The Excel download of each
+table carries them as URL columns `url_MA`, `url_volcano`, `url_heatmap` for every set (`rn_dropdown_tables()` item
+field `xlsx_df`). A code-level assertion in the chapter stops the render when any row lacks the three links. A GSEA
+table without them is a defect (`bulkRNAseq-main-category-enrichment`).
 
 ## Figures
 
@@ -202,6 +215,9 @@ Run the house checker over the rendered folder and fix what it finds:
   blank those URLs and strip the empty `<script src="">` tags it leaves behind;
 - figure and table numbering continuous across the book;
 - every relative download link resolves on disk;
+- the GSEA chapter carries MA, volcano and heatmap links on every result-table row of every comparison: MA /
+  volcano scatterplot links with `&cat_id=`, their axes columns of the viewer table and every `cat_id` a row of the
+  category table (project runner `scripts_slurm/check_book_<id>.sh`; after the upload `check_links.py pre` / `live`);
 - interactive links well formed - and **verified against a project that is already uploaded**, because a link
   into a project that has not been uploaded returns 404 whatever its shape. Report the distinction;
 - no `theme_minimal`, no inline hex colour and no hand-rolled DE plot in any chapter source;

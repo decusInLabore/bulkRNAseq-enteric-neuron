@@ -96,8 +96,32 @@ workdir/<book>/enrichment/enrichment_parameters.json
 
 | view | URL |
 |---|---|
-| category | `https://<viewer>/<project_id>/category-view/<cat_id>` |
+| category (gene-set heatmap) | `https://<viewer>/<project_id>/category-view/<cat_id>` |
+| MA plot, gene set highlighted | `https://<viewer>/<project_id>/scatterplot?x_axis=contrast_<n>_lg2BaseMean_<comparison>&y_axis=contrast_<n>_logFC_<comparison>&cat_id=<cat_id>` |
+| volcano plot, gene set highlighted | `https://<viewer>/<project_id>/scatterplot?x_axis=contrast_<n>_logFC_<comparison>&y_axis=contrast_<n>_lg10p_<comparison>&cat_id=<cat_id>` |
 | gene | `https://<viewer>/<project_id>/gene-view?gene=<symbol>` |
+
+The MA / volcano axes are columns of the viewer column contract
+(`bulkRNAseq-main-deseq2-analysis/templates/viewer_column_contract.md`) and are the same axes the differential
+expression chapter uses for its MA and volcano links; `&cat_id=` highlights the genes of that category.
+
+### ESSENTIAL: three links on every GSEA result-table row
+
+**Every row (gene set / category) of every GSEA result table - every comparison of the drop-down - carries three
+links, in this order: (a) the interactive MA plot of that comparison with the gene set highlighted (`&cat_id=`),
+(b) the interactive volcano plot of that comparison with the gene set highlighted (`&cat_id=`), (c) the heatmap of
+the gene set (category view). A GSEA table without them is a defect**, not a style choice, and the chapter is not
+finished until they are there.
+
+- Build them with the book helpers, never by hand: `gsea_links(comparisonID, cat_ids)` in `_common.R` (it calls
+  `view_scatter(x, y, cat_id = )` and `view_category()`), and render them as HTML anchors with `escape = FALSE`.
+- Emit them **always**, not gated by the viewer status (`VIEWER_LIVE`); the chapter text states that they open once
+  the viewer is published and are verified live at the website step (`check_links.py pre` checks every scatterplot
+  `cat_id` against the category table; `check_links.py live` checks the HTTP status).
+- The downloadable (Excel) GSEA tables carry the same three links as plain URL columns `url_MA`, `url_volcano`,
+  `url_heatmap` for every set tested (not only the rows shown on the page).
+- The chapter holds a **code-level assertion** that stops the render when any row lacks one of the three links or a
+  link does not carry the row's own `cat_id` and the comparison's axes.
 
 The gene view takes a **query parameter**; the path form returns 404. Verify a link shape against a project
 already uploaded, not against the project being analysed: a link into a project that has not been uploaded
@@ -109,6 +133,10 @@ describe an unverified link as working.
 A category link rendered inside an interactive table is HTML-escaped by default and will appear as literal
 markup; the table helper has to be told not to escape that column.
 
+You will want to show the category name as the only link and leave the MA / volcano links out "because the viewer is
+not live yet". Do not: the three links are emitted on every row regardless of the viewer status; a dead link before
+publication is expected and is resolved at the website step, a missing link is a defect.
+
 Set names and gene symbols belong to an annotation release. Symbols that were renamed between releases match
 nothing, silently shrinking a category.
 
@@ -116,6 +144,8 @@ nothing, silently shrinking a category.
 
 - Read-only on the category database; the password is read from the institute file and never echoed.
 - Writes only under `workdir/<book>/`.
+- Every GSEA result-table row carries the MA, volcano (gene set highlighted via `cat_id`) and heatmap links; the
+  render stops when one is missing.
 - Runs as a Slurm job inside the project container, never on a login node.
 
 Maintainer: Stefan Boeing, PhD (stefan.boeing@crick.ac.uk), The Francis Crick Institute.

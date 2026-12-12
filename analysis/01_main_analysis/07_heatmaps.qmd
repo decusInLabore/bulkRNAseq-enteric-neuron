@@ -24,7 +24,8 @@ draw_hm <- function(h) function() ComplexHeatmap::draw(h, heatmap_legend_side = 
 
 All heatmaps show the variance-stabilised expression, centred and scaled per gene (row z-score; blue below, red above
 the gene's mean), drawn with the house heatmap helper (`heatmap_samples()`): samples in design order and split by
-group, genes clustered (Euclidean distance, Ward linkage).
+group, genes clustered (Euclidean distance, Ward linkage). The section *Neuron and glia heatmaps* at the end repeats
+every heatmap separately for the 16 neuronal and the 16 glia / non-neuronal samples.
 
 ## Most variable genes
 
@@ -67,3 +68,5 @@ items <- lapply(seq_len(nrow(dge_rows)), function(i) {
 })
 cat(rn_dropdown_figures("hm_dge", items, prompt = "Select comparison:"))
 ```
+
+{{< include 07b_heatmaps_neuron_glia.qmd >}}

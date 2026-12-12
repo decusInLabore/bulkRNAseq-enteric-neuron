@@ -16,7 +16,6 @@ rn_init(chapter = "11_gsea.qmd", html_out = HTML_DIR)
 eq   <- jsonlite::read_json(file.path(WORK_DIR, "enrichment", "enrichment_parameters.json"), simplifyVector = TRUE)
 esum <- read_work("enrichment/enrichment_summary.tsv")
 fg   <- function(id) read_work(sprintf("enrichment/fgsea_%s.tsv", id))
-cat_link <- function(d) if (VIEWER_LIVE) sprintf('<a href="%s" target="_blank">%s</a>', d$category_link, d$cat_name) else d$cat_name
 ```
 
 Gene set enrichment analysis looks for categories whose genes are shifted together in one direction, even when few of
@@ -57,13 +56,42 @@ items <- lapply(dge_rows$comparisonID, function(id) {
 cat(rn_dropdown_figures("gsea_volcano", items, prompt = "Select comparison:"))
 ```
 
+## Result tables
+
+Every row of the result tables carries three links into the bioLOGIC viewer, in this order: **MA** - the interactive
+MA plot of that comparison (x: log2 base mean, y: log2 fold change) with the genes of the gene set highlighted;
+**volcano** - the interactive volcano plot of that comparison (x: log2 fold change, y: -log10 adjusted p-value) with
+the gene set highlighted; **heatmap** - the heatmap of the gene set across all samples (category view). The plot axes
+are the ones of the MA and volcano links of [Pairwise comparisons](08_dge.htm). The links open once the bioLOGIC viewer
+`r VIEWER_NAME` is published; they are verified live at the website step (`check_links.py`). The Excel download of
+each table holds every set tested, with the three links as plain URL columns (`url_MA`, `url_volcano`, `url_heatmap`).
+
 ```{r tab-gsea}
+gsea_link_counts <- c()
 items <- lapply(dge_rows$comparisonID, function(id) {
-  d <- fg(id); d <- d[order(d$padj), ]; d$category <- cat_link(d)
-  d <- d[, c("category", "cat_id", "collection", "NES", "size", "pval", "padj", "NES_logFC_ranking", "padj_logFC_ranking", "leadingEdge_n", "leadingEdge")]
-  list(label = sprintf("%s %s", id, dge_rows$comparison[dge_rows$comparisonID == id]), df = d, base = sprintf("gsea_table_%s", id),
-       text = sprintf("fGSEA result of %s, %s: all %s sets tested, sorted by adjusted p-value (top 200 shown): NES, set size, p-value, adjusted p-value, the same with the log2FC ranking, and the leading-edge genes.",
-                      id, comparison_label(id), fmt_n(nrow(d))))
+  d <- fg(id); d <- d[order(d$padj), ]
+  L <- gsea_links(id, d$cat_id)
+  d$category <- d$cat_name
+  d$MA <- html_a(L$url_MA, "MA"); d$volcano <- html_a(L$url_volcano, "volcano"); d$heatmap <- html_a(L$url_heatmap, "heatmap")
+  ## code-level assertion (skill bulkRNAseq-main-category-enrichment): every row carries the three links, with its own
+  ## cat_id, the comparison's MA / volcano axes and the category view - a GSEA table without them is a defect
+  n <- contrast_index(id); cmp <- dge_rows$comparison[dge_rows$comparisonID == id]
+  ok <- !is.na(d$cat_id) & nzchar(d$cat_id) &
+    grepl(sprintf("scatterplot?x_axis=%s&y_axis=%s&cat_id=", col_bmean(n, cmp), col_logFC(n, cmp)), d$MA, fixed = TRUE) &
+    grepl(sprintf("scatterplot?x_axis=%s&y_axis=%s&cat_id=", col_logFC(n, cmp), col_lg10p(n, cmp)), d$volcano, fixed = TRUE) &
+    grepl("/category-view/", d$heatmap, fixed = TRUE) &
+    endsWith(sub('".*$', "", sub('^<a href="', "", d$MA)), paste0("cat_id=", vapply(d$cat_id, utils::URLencode, "", reserved = TRUE))) &
+    endsWith(sub('".*$', "", sub('^<a href="', "", d$heatmap)), paste0("/category-view/", d$cat_id))
+  if (!all(ok)) stop(sprintf("GSEA table %s: %d of %d rows lack the MA / volcano / heatmap links", id, sum(!ok), nrow(d)))
+  gsea_link_counts[id] <<- nrow(d)
+  x <- d[, c("category", "cat_id", "collection", "NES", "size", "pval", "padj", "NES_logFC_ranking", "padj_logFC_ranking", "leadingEdge_n", "leadingEdge")]
+  x <- cbind(x[, 1:2], L, x[, -(1:2)])
+  d <- d[, c("category", "MA", "volcano", "heatmap", "cat_id", "collection", "NES", "size", "pval", "padj", "NES_logFC_ranking", "padj_logFC_ranking", "leadingEdge_n", "leadingEdge")]
+  list(label = sprintf("%s %s", id, cmp), df = d, xlsx_df = x, base = sprintf("gsea_table_%s", id),
+       text = sprintf("fGSEA result of %s, %s: all %s sets tested, sorted by adjusted p-value (top 200 shown; the Excel file holds all %s with the links as URL columns): per set the links to the interactive MA plot and volcano plot of %s with the gene set highlighted and to the gene-set heatmap (bioLOGIC viewer %s; the links open once the viewer is published), NES, set size, p-value, adjusted p-value, the same with the log2FC ranking, and the leading-edge genes.",
+                      id, comparison_label(id), fmt_n(nrow(d)), fmt_n(nrow(d)), id, VIEWER_NAME))
 })
+stopifnot(length(gsea_link_counts) == nrow(dge_rows))
+jsonlite::write_json(as.list(gsea_link_counts), file.path(WORK_DIR, "enrichment", "gsea_table_link_counts.json"), auto_unbox = TRUE, pretty = TRUE)
 rn_dropdown_tables("gsea_tables", items, prompt = "Select comparison:", escape = FALSE)
 ```

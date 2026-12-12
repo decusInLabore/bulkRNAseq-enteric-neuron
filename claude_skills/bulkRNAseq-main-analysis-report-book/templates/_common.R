@@ -94,3 +94,14 @@ read_work <- function(file) {
                             "\n  run the Slurm jobs in scripts/bulkRNAseq-enteric-neuron/scripts_slurm/ first")
   read.delim(p, stringsAsFactors = FALSE, check.names = FALSE)
 }
+
+## ---- GSEA result-table links (ESSENTIAL, skill bulkRNAseq-main-category-enrichment) -------------------------
+## every GSEA row: (a) MA scatterplot, (b) volcano scatterplot - both of that comparison, gene set highlighted via
+## cat_id - and (c) the category heatmap; axes = the MA / volcano axes of the DE chapter (viewer column contract).
+## Emitted always (not gated by the viewer status); verified at the website step with check_links.py.
+gsea_links <- function(n, comparison, cat_ids) {
+  sc <- function(x, y) vapply(as.character(cat_ids), function(cid) view_scatter(x, y, cat_id = cid), "", USE.NAMES = FALSE)
+  data.frame(url_MA      = sc(sprintf("contrast_%s_lg2BaseMean_%s", n, comparison), sprintf("contrast_%s_logFC_%s", n, comparison)),
+             url_volcano = sc(sprintf("contrast_%s_logFC_%s", n, comparison), sprintf("contrast_%s_lg10p_%s", n, comparison)),
+             url_heatmap = view_category(cat_ids), stringsAsFactors = FALSE)
+}
