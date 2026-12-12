@@ -194,6 +194,12 @@ path (see Gotchas), and `NXF_SINGULARITY_CACHEDIR` / `NXF_HOME` must point into 
 
 ## Gotchas
 
+The BABS GRCm39 `index/rsem_star/release-105` holds a `genome.fa` symlink into a retired `/camp` scratch path
+that no longer resolves (checked 2026-12-12). The index itself is complete (STAR `SA`/`SAindex`/`Genome`, RSEM
+`genome.seq`/`.ti`/`.grp`, built with `--sjdbOverhang 100`) and has been used with nf-core/rnaseq 3.26 when
+`fasta:` points at the readable `GRCm39/genome/genome.fa` and `gtf:` at `release-105/gtf/Mus_musculus.GRCm39.105.gtf`.
+Do not treat the dangling link as a preflight failure; do check that `fasta` and `gtf` are readable.
+
 `--save_align_intermeds` is the difference between a run you can build coverage tracks from and one you cannot.
 It is also the flag that makes the pipeline write a samplesheet with BAM paths, which allows a later re-run with
 `--skip_alignment` instead of re-aligning.
