@@ -95,8 +95,10 @@ other vertebrates are cross-mapping of conserved sequence rather than contaminat
 sample scatter is incomplete. It carries, at minimum: the **PC1 against PC2 sample scatterplot**, coloured
 by group, with the variance percentage on each axis and a legend that links to the viewer for **further
 dimension pairs** (PC1/PC3, PC2/PC3, PC1/PC4, PC3/PC4) rather than only the pair drawn; the **scree plot**
-of variance per component; the **gene-level loadings scatterplot of PC1 against PC2**, points at the origin
-meaning no contribution, dashed lines at two standard deviations on each axis, the fifteen most extreme
+of variance per component; the **gene-level loadings scatterplot of PC1 against PC2**, drawing **every gene that
+entered the PCA - no filtering, thinning or subsampling of the low-loading genes in the middle** (the central
+cloud is part of the result: it shows how few genes drive each axis; small, semi-transparent grey points for the
+bulk, labelled extremes on top), points at the origin meaning no contribution, dashed lines at two standard deviations on each axis, the fifteen most extreme
 genes at each end of each axis labelled, and a legend linking to the viewer scatterplot of the same two
 loading columns; and the per-component ranking of the strongest genes. Open the chapter with a short
 orientation for the reader - what the rotation does, why the input is the variance-stabilised matrix and

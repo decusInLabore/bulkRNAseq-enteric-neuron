@@ -172,6 +172,10 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
   volcano plot is accompanied by the MA plot of the same comparison, and the MA plot is always shown **first**
   (report chapters, drop-down tabs, slides, website figures). Both come from the `general-figure-and-sample-styles-skill`
   helpers (`plot_volcano_ma()` / `volcano_ma()`), colour from padj < 0.05 only, no |log2FC| lines.
+- **PCA loadings scatterplot shows all genes (analyst instruction, 2026-12-12).** The PC1 vs PC2 gene-loadings
+  scatterplot draws every gene that entered the PCA, including the low-loading genes near the origin - never drop,
+  thin or subsample the central cloud to highlight the extremes. Use small semi-transparent points for the bulk and
+  label the most extreme genes on top (`bulkRNAseq-main-analysis-report-book`, PCA chapter).
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
@@ -267,6 +271,7 @@ the next project, not to this one.
 - [ ] Cluster first: downloads, alignment, DE, rendering and other heavy compute ran as Slurm jobs (account `u_babs`,
       partition `ncpu`), never in the sandbox or on a NEMO login node, unless the analyst explicitly agreed.
 - [ ] Every volcano plot paired with the MA plot of the same comparison, MA shown first.
+- [ ] PCA loadings scatterplot shows all genes, central low-loading cloud included.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
