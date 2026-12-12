@@ -1,0 +1,312 @@
+---
+title: "The results in the context of the published literature"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-context, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "15_literature_context.qmd", html_out = HTML_DIR)
+```
+
+```{r context-read, results="hide"}
+## (1) literature: the verified ledger (skill bulkRNAseq-main-analysis-contextualization). The chapter refuses to
+##     render unless verify_literature.py PASSED for every quote (quote found verbatim in the retrieved source,
+##     <= 2 sentences, page/section given, abstract-only papers used only for what their abstract says).
+LIT_REPO <- "literature"; LIT_WORK <- file.path(WORK_DIR, "literature")
+rd <- function(p) read.delim(p, stringsAsFactors = FALSE, colClasses = "character", quote = "", na.strings = character(0))
+refs <- rd(file.path(LIT_REPO, sprintf("%s.literature.references.tsv", PROJECT_ID)))
+ev   <- rd(file.path(LIT_REPO, sprintf("%s.literature.evidence.tsv", PROJECT_ID)))
+qc   <- rd(file.path(LIT_WORK, sprintf("%s.literature.quote_check.tsv", PROJECT_ID)))
+cited    <- rd(file.path(LIT_WORK, sprintf("%s.literature.cited.tsv", PROJECT_ID)))
+retrieve <- rd(file.path(LIT_WORK, sprintf("%s.literature.to_retrieve.tsv", PROJECT_ID)))
+if (!setequal(qc$evidence_id, ev$evidence_id) || any(qc$result != "PASS"))
+  stop("literature ledger not verified: run scripts_slurm/literature_context_GSE140291.sh (verify_literature.py) first")
+FULL <- c("full_text", "full_text_author_manuscript")
+cite <- function(id) {
+  e <- ev[ev$evidence_id == id, ]; r <- refs[refs$pmid == e$pmid, ]
+  q <- if (e$fragment == "yes") paste0("\u2026", e$quote, "\u2026") else e$quote
+  tag <- if (r$access_status %in% FULL) "" else " - abstract only, PDF requested"
+  sprintf('[%s](https://doi.org/%s){target="_blank"} (%s%s: *"%s"*)', r$ref_key, r$doi, e$location, tag, q)
+}
+ref <- function(key) { r <- refs[refs$ref_key == key, ][1, ]; sprintf('[%s](https://doi.org/%s){target="_blank"}', r$ref_key, r$doi) }
+## the retrieval aids are offered for download next to the tables
+for (f in sprintf("%s.literature.%s", PROJECT_ID, c("flagged_dois.txt", "to_retrieve.tsv", "cited.tsv")))
+  file.copy(file.path(LIT_WORK, f), file.path(HTML_DIR, "report_tables", f), overwrite = TRUE)
+FLAG_TXT <- sprintf("report_tables/%s.literature.flagged_dois.txt", PROJECT_ID)
+
+## (2) this study: numbers only from the checked result tables of this re-analysis
+dw  <- dsum_wald()
+dl  <- read_work("dge_summary.tsv"); dl <- dl[dl$test == "LRT", ]; dl$significant <- as.numeric(dl$significant)
+g   <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+att <- read_work("pca_variance_attribution.tsv")
+pv  <- read_work("pca_variance.tsv"); pv <- setNames(pv$percent_variance, pv$PC)
+sig <- function(id) dw$significant[dw$comparisonID == id]
+cn  <- function(id) dge_rows$comparison[dge_rows$comparisonID == id]
+val <- function(gn, id, what = "logFC") { n <- contrast_index(id); c <- if (what == "logFC") col_logFC(n, cn(id)) else col_padj(n, cn(id))
+  r <- g[g$gene_name == gn, c]; if (length(r)) r[1] else NA }
+is_sig <- function(gn, id) isTRUE(val(gn, id, "padj") < PADJ)
+fx <- function(gn, id) { l <- val(gn, id); p <- val(gn, id, "padj")
+  if (is.na(l)) "not tested" else sprintf("log2FC %.2f, padj %s", l, if (is.na(p)) "NA (filtered)" else formatC(p, format = "g", digits = 2)) }
+r2 <- function(pc, f) { a <- att[att$mode == "dependent" & att$PC == pc & att$factor == f, "r2_alone"]; if (length(a)) a[1] else NA }
+hyp <- function(id, dir) { p <- file.path(WORK_DIR, "enrichment", sprintf("hypergeometric_%s_%s.tsv", id, dir))
+  h <- read.delim(p, stringsAsFactors = FALSE, quote = ""); h <- h[order(h$padj), ]; list(n = sum(h$padj < PADJ, na.rm = TRUE), top = head(h$cat_name[h$padj < PADJ], 3)) }
+n_bern <- sum(dfDesign$f_Facility == "Bern"); n_crick <- sum(dfDesign$f_Facility == "Crick")
+runs_bern <- unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Bern"]); runs_crick <- unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Crick"])
+```
+
+This chapter places the results of this re-analysis next to the published literature up to the end of 2026 and closes
+with ways to get more out of the dataset. It follows the [result review](14_result_review.htm) and does not repeat
+its checks. Two rules govern it. Numbers about **this** study come only from the checked result tables of this
+report (read back in the chapter code), never from the original publication's results. Every statement about the
+literature carries the publication it rests on, a short verbatim quote with page or section, and a DOI link; papers
+that could only be read as an abstract are used for no more than their abstract says and are listed for retrieval at
+the end.
+
+```{r scope, results="asis"}
+cat(sprintf("**Sources.** %d publications are cited (%d read in full text, %d only as abstract or preprint and flagged for PDF retrieval), supporting %d verbatim quotes; all were retrieved on 2026-12-12 through NCBI E-utilities (PubMed records and abstracts), Europe PMC (open-access full text) and DOI-based full-text retrieval, and checked against CrossRef for retractions (none found). The publication of this series is the PDF provided by the analyst.\n",
+  nrow(cited), sum(cited$access_status %in% FULL), sum(!cited$access_status %in% FULL), nrow(ev)))
+```
+
+## How the results relate to the literature
+
+### Neuronal and non-neuronal nuclei
+
+```{r frac-text, results="asis"}
+cat(sprintf("**This study.** The fraction is the dominant axis: PC1 carries %.1f%% of the variance and Fraction alone explains it to r\u00b2 = %.2f. Pos and Neg nuclei differ in %s genes in colon (comp_1) and %s in the small intestine (comp_2), n = 8 vs 8 each, padj < %s.\n\n",
+  pv[["PC1"]], r2("PC1", "f_Fraction"), fmt_n(sig("comp_1")), fmt_n(sig("comp_2")), PADJ))
+```
+
+The size of this axis is what the nuclear approach was designed to deliver. Enteric neurons are rare and diverse;
+the mouse and human ENS atlas states the problem directly: `r cite("E08")`. The publication of this series turned to labelled nuclei because
+`r cite("E50")`, and its own principal component analysis of the Crick libraries reported `r cite("E49")`. The Neg fraction is not a single cell type; a 2023 review of the ENS summarises the cellular neighbourhood:
+`r cite("E38")`. The publication typed the fractions with marker sets for neurons and glia - `r cite("E43")` - and
+for macrophages - `r cite("E46")` - and used KIT for interstitial cells - `r cite("E44")`. These markers give a direct
+read-out of what each fraction of this dataset contains (table below).
+
+```{r tab-markers}
+mk <- data.frame(
+  gene = c("Ret", "Chat", "Elavl4", "Nos1", "Sox10", "Gfap", "Plp1", "S100b", "Cd163", "Mrc1", "Kit", "Bmp2", "Csf1", "Tlr2", "Tlr4"),
+  marker_of = c(rep("enteric neurons (E43)", 4), rep("enteric glia (E43)", 4), rep("muscularis macrophages (E46)", 2),
+                "interstitial cells of Cajal (E44)", "macrophage -> neuron signal (E19)", "neuron -> macrophage signal (E19)",
+                rep("microbial pattern-recognition receptor on ENS / glia (E45)", 2)), stringsAsFactors = FALSE)
+for (id in c("comp_1", "comp_2", "comp_3")) {
+  mk[[paste0("log2FC_", id)]] <- vapply(mk$gene, function(x) val(x, id), 0)
+  mk[[paste0("padj_", id)]]   <- vapply(mk$gene, function(x) val(x, id, "padj"), 0)
+}
+rn_table(mk, "context_fraction_markers", sprintf("Cell-type and signalling markers named in the cited literature (evidence ids in brackets; quotes in the text) in the fraction comparisons comp_1 (%s) and comp_2 (%s) and in the tissue comparison of the neuronal fraction comp_3 (%s); DESeq2 Wald test, n = 8 vs 8, padj < %s is the only threshold; positive log2FC = higher in the first-named group. NA = not tested (independent filtering).",
+  comparison_label("comp_1"), comparison_label("comp_2"), comparison_label("comp_3"), PADJ))
+```
+
+```{r frac-obs, results="asis"}
+neu <- c("Ret", "Chat", "Elavl4", "Nos1"); gli <- c("Sox10", "Gfap", "Plp1", "S100b"); mac <- c("Cd163", "Mrc1")
+cnt <- function(gs, id, sgn) sum(vapply(gs, function(x) is_sig(x, id) && sign(val(x, id)) == sgn, TRUE))
+cat(sprintf("**Observation.** Neuron markers are higher in Pos nuclei (%d of %d in colon, %d of %d in SI), glial markers lower (%d of %d, %d of %d) and macrophage markers lower (%d of %d, %d of %d) at padj < %s. *Bmp2* is %s in colonic Pos nuclei (comp_1: %s) and *Csf1* %s (comp_1: %s). *Tlr2* and *Tlr4* are lower in Pos than Neg nuclei in colon (%s; %s).\n\n",
+  cnt(neu, "comp_1", 1), length(neu), cnt(neu, "comp_2", 1), length(neu), cnt(gli, "comp_1", -1), length(gli), cnt(gli, "comp_2", -1), length(gli),
+  cnt(mac, "comp_1", -1), length(mac), cnt(mac, "comp_2", -1), length(mac), PADJ,
+  if (is_sig("Bmp2", "comp_1")) (if (val("Bmp2", "comp_1") < 0) "lower" else "higher") else "not different", fx("Bmp2", "comp_1"),
+  if (is_sig("Csf1", "comp_1")) (if (val("Csf1", "comp_1") > 0) "higher" else "lower") else "not different", fx("Csf1", "comp_1"),
+  fx("Tlr2", "comp_1"), fx("Tlr4", "comp_1")))
+```
+
+**Interpretation.** The muscularis-macrophage/neuron circuit described by `r cite("E19")` predicts *Bmp2* in the
+macrophage-containing Neg fraction and *Csf1* in neurons; the first half of that prediction is met in colon here, the
+second is not resolved at nuclear-RNA level in these libraries. The pattern-recognition receptors through which
+microbial products could act on the ENS - `r cite("E45")` - are found mainly in the Neg fraction of this dataset; a
+hypothesis worth testing is that direct microbial sensing in the muscularis happens largely outside the neurons. Microbiota regulate both compartments. For glia, `r cite("E18")`. For neurons, `r cite("E16")`; a TLR2-dependent
+route is described for the adult colon: `r cite("E17")`. The Neg fraction is therefore a readout in its own right, not only a background
+for the neuronal contrast; the facility comparisons of the Neg nuclei (comp_6, comp_7) belong to the same question as
+those of the neurons.
+
+### Colonic and small-intestinal neuronal programmes
+
+```{r region-text, results="asis"}
+cue <- c("Pou3f3", "Ano5", "Pde1c", "Unc5d")
+n_cue <- sum(vapply(cue, function(x) is_sig(x, "comp_3") && val(x, "comp_3") > 0, TRUE))
+h3u <- hyp("comp_3", "up"); h3d <- hyp("comp_3", "down")
+cat(sprintf("**This study.** Tissue is the second axis (PC2 %.1f%%, Tissue alone r\u00b2 = %.2f). Colonic and small-intestinal neurons differ in %s genes (comp_3, n = 8 vs 8, both facilities pooled; %s higher in colon), and LRT_Tissue finds %s genes. Of the four colon-upregulated genes the publication names first, %d of %d are higher in colonic neurons here at padj < %s (%s).\n\n",
+  pv[["PC2"]], r2("PC2", "f_Tissue"), fmt_n(sig("comp_3")), fmt_n(dw$up[dw$comparisonID == "comp_3"]),
+  fmt_n(dl$significant[dl$comparisonID == "LRT_Tissue"]), n_cue, length(cue), PADJ,
+  paste(sprintf("*%s* %s", cue, vapply(cue, fx, "", id = "comp_3")), collapse = "; ")))
+```
+
+These are the genes the publication lists as
+`r cite("E39")`, and it reports: `r cite("E02")`. Reproducing them from the raw reads with a current genome build and an independent pipeline is the
+firmest literature anchor of this report. The publication also concluded that `r cite("E06")`; this series holds no
+germ-free animals, so that conclusion is neither tested nor contradicted here.
+
+Single-cell work since 2020 has refined what "regional" means. The adult mouse and human atlas profiled nuclei
+from ileum and colon; in its own words, `r cite("E09")`. Single-nucleus profiling of mouse myenteric neurons
+across duodenum, ileum and colon describes subtypes that are shared along the gut but differ by degree:
+`r cite("E11")`. The 12-class myenteric taxonomy is restricted to one segment
+`r cite("E10")`, as is the submucosal classification `r cite("E26")`; a 2025 single-nucleus study reports
+`r cite("E12")`. Read against this work, the comp_3 contrast of this dataset is best understood as a mixture of
+two effects that bulk nuclei cannot separate: genes whose expression shifts within shared neuron classes, and genes
+that mark classes whose proportions differ between colon and small intestine.
+
+```{r region-enrich, results="asis"}
+kit3 <- val("Kit", "comp_3")
+cat(sprintf("**A caution from the enrichment.** Genes higher in colonic neurons enrich %d categories (top: %s), genes higher in small-intestinal neurons %s (top: %s). The marker of interstitial cells of Cajal, *Kit* (E44), is %s in small-intestinal than in colonic Pos nuclei (comp_3: %s). The many non-neuronal categories on the SI side therefore deserve a composition check (follow-up analysis A2) before they are read as small-intestine-specific neuronal biology.\n",
+  h3u$n, paste(unique(h3u$top), collapse = ", "), fmt_n(h3d$n), paste(unique(h3d$top), collapse = ", "),
+  if (!is.na(kit3) && kit3 < 0) "higher" else "not higher", fx("Kit", "comp_3")))
+```
+
+### Microbiota and AHR signalling in enteric neurons
+
+```{r ahr-text, results="asis"}
+cat(sprintf("**This study.** *Ahr* is %s in colonic than small-intestinal neurons (comp_3: %s) and, in colon, %s in Pos than Neg nuclei (comp_1: %s). *Cyp1a1* is %s in comp_3. *Prr5* in comp_3: %s; *Fam20c* in comp_3: %s.\n\n",
+  if (val("Ahr", "comp_3") > 0) "higher" else "lower", fx("Ahr", "comp_3"), if (val("Ahr", "comp_1") > 0) "higher" else "lower", fx("Ahr", "comp_1"),
+  fx("Cyp1a1", "comp_3"), fx("Prr5", "comp_3"), fx("Fam20c", "comp_3")))
+```
+
+The central claim of the publication is that `r cite("E04")`. The genes this re-analysis can test are the ones the
+paper places at the intersection of regional and microbial regulation: `r cite("E41")`, and
+`r cite("E40")`. The AHR feedback genes are harder to read in nuclear RNA: the publication notes that
+*Ahrr* and *Cyp1a1* `r cite("E07")`, and work in T cells shows why CYP1A1 induction matters -
+`r cite("E15")`. Two later studies extend the picture beyond the colon and beyond physiological ligands. Neuronal
+deletion of *Ahr* had opposite effects in different gut regions: `r cite("E13")`; and in a toxicology study `r cite("E14")`. Both are abstract-level evidence until the PDFs are obtained.
+
+Microbial effects on the gut nervous system are not limited to AHR. Gnotobiotic work found that
+`r cite("E21")`, and after enteric infection `r cite("E20")`. Neither pathway is assayed here, but both name genes
+(*Fos*; the macrophage neuroprotective programme) that this dataset can score per library.
+
+### The facility effect and why it cannot be attributed
+
+```{r fac-text, results="asis"}
+fac <- paste0("comp_", 4:7)
+cat(sprintf("**This study.** Bern and Crick differ in %s genes (colonic and SI neurons, colonic and SI non-neuronal nuclei; n = 4 vs 4 each; padj < %s); LRT_Facility finds %s genes. All %d Bern libraries come from sequencing run %s and all %d Crick libraries from runs %s, so facility and run are not separable in this design. In colonic neurons (comp_4) *Prr5* has %s and *Fam20c* %s; *Ahr* has %s.\n\n",
+  paste(sprintf("%s (%s)", fmt_n(sapply(fac, sig)), fac), collapse = ", "), PADJ, fmt_n(dl$significant[dl$comparisonID == "LRT_Facility"]),
+  n_bern, paste(runs_bern, collapse = ", "), n_crick, paste(runs_crick, collapse = ", "),
+  fx("Prr5", "comp_4"), fx("Fam20c", "comp_4"), fx("Ahr", "comp_4")))
+```
+
+The two facilities were part of the original design for a different purpose:
+`r cite("E01")`. Its methods specify what differed operationally - `r cite("E05")` - and that
+`r cite("E42")`. The microbiota-dependent genes were thus defined in the Bern colony; a Bern-versus-Crick difference
+in *Prr5* or *Fam20c* is consistent with the two SPF colonies carrying different microbial states, but in this design
+it is equally consistent with the sequencing run, the sorter or the colony's genetic background.
+
+Each of these alternatives is documented. Housing alone changes phenotypes in inbred mice: in a multi-facility study,
+`r cite("E27")`. The microbiota of laboratory mice differ between vendors and strains - `r cite("E28")` - and a
+single commensal can be present in one source and absent in another: `r cite("E29")`; moreover, `r cite("E47")`. Variation reaches below the
+vendor level (`r cite("E31")`), shifts after arrival in a new facility (`r cite("E32")`) and is named as a source of conflicting results:
+`r cite("E30")`. Physical housing variables matter for gut function directly; for temperature,
+`r cite("E33")`. Genetic background is a separate axis: `r cite("E34")`. On the technical side, the general warning
+applies with full force here - `r cite("E35")` - and statistical batch correction cannot rescue it, because already for unbalanced designs
+`r cite("E36")` - here facility and run are not merely unbalanced but completely confounded.
+
+**Interpretation.** The facility comparisons of this dataset are best used as an estimate of how much a colony
+(plus run) difference alone can move enteric neuron nuclei - a number that matters for anyone pooling SPF mice from
+different houses - rather than as evidence for a specific microbial mechanism.
+
+```{r tab-facility-enrich}
+fe <- do.call(rbind, lapply(fac, function(id) { u <- hyp(id, "up"); d <- hyp(id, "down")
+  data.frame(comparison = sprintf("%s %s", id, cn(id)), significant_genes = sig(id), categories_up = u$n, top_up = paste(u$top, collapse = "; "),
+             categories_down = d$n, top_down = paste(d$top, collapse = "; "), stringsAsFactors = FALSE) }))
+rn_table(fe, "context_facility_enrichment", sprintf("Facility comparisons comp_4 to comp_7 (Bern over Crick; DESeq2 Wald test, n = 4 vs 4): significant genes at padj < %s and the number of significantly enriched categories (hypergeometric test, padj < %s) among genes higher (up) and lower (down) in Bern, with the three most significant category names. Read from dge_summary.tsv and the enrichment tables of this report; facility and sequencing run are confounded in every row.", PADJ, PADJ))
+```
+
+## Maximising the use of this dataset
+
+**A two-facility SPF reference for enteric neuron nuclei.** The dataset profiles myenteric neuron nuclei from colon
+and small intestine with matched non-neuronal nuclei, in two independent animal houses, with `r min(n_g)` animals per
+group. Its most durable value is as a reference of what is stable (fraction, region) and what moves
+between colonies, against which perturbation studies - germ-free, antibiotic, AHR mutant - can be calibrated. Its
+per-gene dispersion estimates at n = `r min(n_g)` per group can be used to size such studies.
+
+**Nuclear RNA carries nascent transcription.** The libraries are made from nuclei, and the exon-intron split
+analysis was built on the observation that `r cite("E37")`. Applied to the BAM files of this nf-core run, it would separate transcriptional from
+post-transcriptional differences in the fraction, tissue and facility comparisons.
+
+**Use the single-cell atlases as a lens, carefully.** Since 2020 the field has assembled atlases and a meta-atlas:
+`r cite("E24")`. Projecting the Pos and Neg nuclei of this dataset onto such references would estimate cell-type
+composition per library and test whether comp_3 reflects class proportions or within-class expression. The same
+literature cautions that annotations still disagree: `r cite("E25")`, so marker-based conclusions need tissue
+validation. The newly recognised neuron lineage - `r cite("E22")` - and the inflammation-response programme of
+gut-innervating neurons - `r cite("E23")` - give two further gene sets to score per library, the first for
+lineage composition by region and colony, the second to rule out a sub-clinical inflammatory state in either facility.
+
+**Make the data findable.** The result tables of this report, the bioLOGIC viewer (short name `r VIEWER_NAME`) and
+the downloadable Excel table let other groups query their genes of interest in all eleven comparisons without
+re-processing.
+
+## Suggested follow-up analyses
+
+```{r tab-analyses}
+fa <- data.frame(
+  id = paste0("A", 1:7),
+  analysis = c("Exon-intron split analysis (intronic vs exonic counts per gene) for comp_1-comp_7",
+               "Reference mapping / deconvolution of every library onto mouse ENS single-cell atlases",
+               "Facility x Tissue interaction model (Pos nuclei): regional genes that are colony-independent",
+               "Neuron-only facility genes: comp_4/comp_5 significant, comp_6/comp_7 not, in the same direction across tissues",
+               "Gene-set scores per library: inflammation-response, immediate-early, mesoderm-derived-neuron and macrophage-programme genes",
+               "Variant calls in the BAMs at the fraction-independent facility loci (review chapter) and genome-wide",
+               "Run-level QC comparison of the Bern run against both Crick runs (intronic share, duplication, GC, length)"),
+  question = c("Are fraction, regional and facility differences transcriptional or post-transcriptional?",
+               "Do the Pos/Neg fractions differ in composition between tissues and colonies; is the SI non-neuronal enrichment a purity effect?",
+               "Which regional genes are robust to the colony and run difference?",
+               "Which facility genes are neuronal responses rather than shared systemic or technical shifts?",
+               "Is either facility in an inflammatory or activated state; do neuron lineages differ by region or colony?",
+               "Are the consistent facility genes genetic (substrain / colony drift)?",
+               "How much of the facility signal is a run artefact?"),
+  literature = c("Gaidatzis et al. 2015 (E37)", "Benthal et al. 2026 (E24); Drokhlyansky et al. 2020 (E09); Majd et al. 2025 (E25)",
+                 "Obata et al. 2020 (E02, E06)", "Jaric et al. 2022 (E27)", "Forster et al. 2025 (E23); Kulkarni et al. 2023 (E22); Matheis et al. 2020 (E20)",
+                 "Zurita et al. 2011 (E34)", "Leek et al. 2010 (E35); Nygaard et al. 2016 (E36)"),
+  data_on_disk = c("yes - BAMs of this nf-core run", "yes - public atlas count matrices needed", "yes - counts of this report",
+                   "yes - DE tables of this report", "yes - VST matrix; gene sets from the cited papers", "yes - BAMs", "yes - MultiQC / RSeQC outputs"),
+  stringsAsFactors = FALSE)
+rn_table(fa, "context_followup_analyses", "Suggested follow-up analyses: the question each answers, the literature that motivates it (evidence ids as in the text) and whether it runs on data already on disk.")
+```
+
+## Suggested follow-up experiments
+
+```{r tab-experiments}
+fx_tab <- data.frame(
+  id = paste0("X", 1:6),
+  experiment = c("Co-housing or faecal transfer between the Crick and Bern colonies, then Pos/Neg nuclei sequenced together",
+                 "Re-sequence a subset of Bern and Crick libraries in one balanced run",
+                 "Genotype both colonies (SNP panel) and record vendor, substrain, diet and room temperature",
+                 "Faecal 16S / metagenome of the animals whose nuclei are sequenced",
+                 "Spatial validation (RNAscope / HCR) of regional and facility genes in ileum and colon ganglia",
+                 "Germ-free and colonised animals from both facilities, ileum and colon, with neuronal Ahr deletion"),
+  rationale = c("separates microbiota from genetics and run; transfer and co-housing moved a microbiota-dependent phenotype between vendor sources (E29, E47)",
+                "breaks the facility-run confound (E35, E36)",
+                "substrain and housing differences are documented sources of phenotypes (E34, E33, E27)",
+                "links facility gene programmes to measured microbial composition (E28, E31, E32)",
+                "transcriptomic annotations need tissue validation (E25); regional AHR effects differ (E13)",
+                "the microbiota-dependent genes were defined in one colony (E42); AHR acts region-specifically (E13)"),
+  priority = c("high", "high", "medium", "medium", "medium", "high (new study)"),
+  stringsAsFactors = FALSE)
+rn_table(fx_tab, "context_followup_experiments", "Suggested follow-up experiments, the reason each is needed (evidence ids as in the text) and a priority.")
+```
+
+## References
+
+```{r tab-references}
+rt <- data.frame(reference = cited$ref_key, authors = cited$authors, year = cited$year, title = cited$title, journal = cited$journal,
+                 doi = sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', cited$doi, cited$doi),
+                 pmid = sprintf('<a href="https://pubmed.ncbi.nlm.nih.gov/%s/" target="_blank">%s</a>', cited$pmid, cited$pmid),
+                 read_as = ifelse(cited$access_status %in% FULL, "full text", "abstract only (PDF requested)"),
+                 quotes = cited$evidence_ids, stringsAsFactors = FALSE)
+rn_table(rt, "context_references", sprintf("All %d publications cited in this chapter with DOI and PubMed links, how each was read and the evidence ids of the quotes taken from it. The same list is available as a tab-separated file <a href=\"report_tables/%s.literature.cited.tsv\" target=\"_blank\">%s.literature.cited.tsv</a>.", nrow(cited), PROJECT_ID, PROJECT_ID), escape = FALSE)
+```
+
+```{r ref-list, results="asis"}
+for (i in seq_len(nrow(cited))) cat(sprintf("%d. %s (%s). %s. *%s*. [doi:%s](https://doi.org/%s){target=\"_blank\"} - PMID [%s](https://pubmed.ncbi.nlm.nih.gov/%s/){target=\"_blank\"}%s\n",
+  i, cited$authors[i], cited$year[i], cited$title[i], cited$journal[i], cited$doi[i], cited$doi[i], cited$pmid[i], cited$pmid[i],
+  if (cited$access_status[i] %in% FULL) "" else " - *abstract only*"))
+```
+
+## Publications to retrieve
+
+```{r retrieve-note, results="asis"}
+cat(sprintf('<div class="report-note"><b>Publications to retrieve (%d).</b> These cited papers could be read only as an abstract or as a preprint, so every statement taken from them is limited to their published abstract. Please obtain the PDFs and upload them; the chapter is then re-run and the claims are re-read and, where the full text supports more, extended. DOI list (one per line): <a href="%s" target="_blank">%s.literature.flagged_dois.txt</a>; table: <a href="report_tables/%s.literature.to_retrieve.tsv" target="_blank">%s.literature.to_retrieve.tsv</a>.</div>\n\n',
+  nrow(retrieve), FLAG_TXT, PROJECT_ID, PROJECT_ID, PROJECT_ID))
+```
+
+```{r tab-retrieve}
+rq <- retrieve; rq$doi <- sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', rq$doi, rq$doi)
+rn_table(rq, "context_publications_to_retrieve", "Cited publications that could not be read in full in this session (access status: abstract_only = PubMed abstract only; preprint_full_text_only = only the bioRxiv preprint was open, claims limited to the published abstract), with what the full text would support.", escape = FALSE)
+```

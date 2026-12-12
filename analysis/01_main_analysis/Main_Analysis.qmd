@@ -107,6 +107,7 @@ cat(sprintf("- Likelihood-ratio tests: %s.\n", paste(sprintf("%s %s genes", l$co
 | [Summary and downloads](12_project_summary.htm) | headline, positive controls, the Excel result table and other downloads |
 | [Methods](13_methods.htm) | modular methods text, software and reproducibility |
 | [Result review](14_result_review.htm) | what the data support, what they do not, and what would settle it |
+| [Literature context](15_literature_context.htm) | the results against the published literature (verbatim-quoted, DOI-linked), how to get more out of the dataset, follow-up analyses and experiments, publications still to retrieve |
 
 The interactive bioLOGIC viewer of this project (short name `r VIEWER_NAME`) is
 `r if (VIEWER_LIVE) sprintf("[online](%s/%s)", VIEWER, VIEWER_NAME) else paste0('<span class="viewer-pending">', PENDING_TXT, '</span>')`;

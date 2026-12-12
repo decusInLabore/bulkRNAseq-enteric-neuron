@@ -62,5 +62,9 @@
   "14_result_review.qmd": {
     "figures": 1,
     "tables": 4
+  },
+  "15_literature_context.qmd": {
+    "figures": 0,
+    "tables": 6
   }
 }

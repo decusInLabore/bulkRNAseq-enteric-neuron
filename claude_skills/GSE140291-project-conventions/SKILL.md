@@ -147,7 +147,8 @@ It writes `GSE140291.design.yaml` and `GSE140291.samples.csv`; values it cannot 
 `bulkRNAseq-prep-GEO-download` (FASTQ) -> `bulkRNAseq-prep-create-design-file-from-GEO` (base sheet + answers) ->
 `bulkRNAseq-main-create-design-file` -> `bulkRNAseq-main-run-nf-core-rnaseq` -> `bulkRNAseq-main-locate-input-data`
 -> `bulkRNAseq-main-define-analysis-settings` -> `bulkRNAseq-main-deseq2-analysis` -> enrichment, report book,
-review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
+review (`bulkRNAseq-main-result-reasoning`) -> literature context (`bulkRNAseq-main-analysis-contextualization`), website,
+presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
 
 ### Analysis sections
 
@@ -193,8 +194,13 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
   input, shortcut or substitute. The only item taken from the earlier in-house design is sample metadata (LIMS ids and
   the contrast definitions), copied unchanged to `data/metadata/prior.p254.design.file.txt`. The publication is cited for
   context and in the closing review chapter only.
+- **Literature (analyst instruction, 2026-12-12).** Statements about the literature are made only in the literature-context
+  chapter (`bulkRNAseq-main-analysis-contextualization`) and the result review, and only from publications retrieved and
+  read in the session: verbatim quote (<= 2 sentences) with page/section, DOI and/or PMID; abstract-only papers no further
+  than their abstract and flagged for the analyst (DOI list + retrieval table). Numbers about this study come only from
+  this project's checked tables, never from the publication's results.
 - **Re-analysis of public data**: where a result can be compared with the publication or the original processing
-  (GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree) / DESeq2 1.10.1), say what differs in the processing before comparing numbers.
+  (GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree) / DESeq2 1.14.1 per the paper Methods (GEO data_processing says 1.10.1)), say what differs in the processing before comparing numbers.
 
 ### Numbers and reporting
 
@@ -287,6 +293,8 @@ the next project, not to this one.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
+- [ ] Literature statements only under the LITERATURE RULES of `bulkRNAseq-main-analysis-contextualization`
+      (verified quotes, DOI/PMID, flagged PDFs listed); `verify_literature.py` PASSED.
 
 Nothing in `<project>/data/` is deleted or overwritten in place; new versions are written under a new name and the
 analyst is told. The earlier in-house project of these samples is read-only.
@@ -320,6 +328,7 @@ listed in run order:
 | `bulkRNAseq-main-analysis-report-book` | `claude_skills/bulkRNAseq-main-analysis-report-book/` | the Quarto book and the mirrored Jupyter notebook: chapter set, numbered legends, container and kernel setup, Slurm renders and post-render checks |
 | `bulkRNAseq-main-methods-summary` | `claude_skills/bulkRNAseq-main-methods-summary/` | the methods chapter, incl. software and reproducibility |
 | `bulkRNAseq-main-result-reasoning` | `claude_skills/bulkRNAseq-main-result-reasoning/` | the closing review chapter, written last and only from numbers already in checked tables |
+| `bulkRNAseq-main-analysis-contextualization` | `claude_skills/bulkRNAseq-main-analysis-contextualization/` | **after the result review, before the website**: the literature-context chapter (`<nn>_literature_context.qmd`) - results against the published literature, directions to maximise the dataset, follow-up analyses and experiments; LITERATURE RULES (retrieved-and-read sources only, verbatim quotes with page/section, DOI/PMID, flagged PDFs as DOI list + table), `scripts_slurm/literature_context_GSE140291.sh` |
 | `bulkRNAseq-main-build-biologic-website` | `claude_skills/bulkRNAseq-main-build-biologic-website/` | the bioLOGIC website (only if wanted - ASK): viewer tables, link checks, gene sets, settings, experiment rows, read-only account, web folder, undo log |
 | `bulkRNAseq-coverageplot-preprocessing` | `claude_skills/bulkRNAseq-coverageplot-preprocessing/` | optional: per-gene coverage, exon-bin and junction counts from the BAMs (strand-aware, size-factor normalised) |
 | `bulkRNAseq-coverageplot-plotting` | `claude_skills/bulkRNAseq-coverageplot-plotting/` | optional: coverage figures and the coverage book |

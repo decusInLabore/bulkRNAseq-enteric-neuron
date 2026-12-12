@@ -21,6 +21,7 @@ project:
     - 12_project_summary.qmd
     - 13_methods.qmd
     - 14_result_review.qmd
+    - 15_literature_context.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -105,3 +106,5 @@ website:
             text: "Methods"
           - file: 14_result_review.qmd
             text: "Result review"
+          - file: 15_literature_context.qmd
+            text: "Literature context"

@@ -1,0 +1,2 @@
+evidence_id	ref_key	pmid	doi	quote	location	source_kind	fragment	claim_supported
+E01	<Surname et al. YYYY>	<PMID>	<10.xxxx/...>	<verbatim quote, <= 2 sentences, extracted programmatically from the cached source>	<p. NNN, main text | Methods, <subsection> | abstract | Results, <section title>>	<abstract|full>	<yes|no>	<the claim in the chapter this quote supports, one line>

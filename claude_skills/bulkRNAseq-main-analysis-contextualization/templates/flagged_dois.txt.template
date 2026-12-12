@@ -1,0 +1,4 @@
+# one DOI per line, every CITED paper that could not be read in full (abstract only / preprint only)
+# written by scripts/verify_literature.py; the comment lines are not part of the generated file
+10.xxxx/example.1
+10.xxxx/example.2

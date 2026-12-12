@@ -1,0 +1,43 @@
+#!/bin/bash
+#SBATCH --job-name=<ID>_litctx
+#SBATCH --partition=ncpu
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=04:00:00
+#SBATCH --account=u_babs
+#SBATCH --output=<PROJECT>/workdir/logs/%x.%j.out
+# Literature-context chapter (skill bulkRNAseq-main-analysis-contextualization):
+#   1. verify the literature ledger (quotes verbatim in the retrieved sources, <= 2 sentences, page/section, scope of
+#      abstract-only papers, retraction flags) and write the retrieval aids into workdir/<BOOK>/literature/
+#   2. render <nn>_literature_context.qmd (+ the full book, process map last) with render_book_<ID>.sh
+#   3. run check_report.py on html_local/<BOOK>
+# STEP=verify runs step 1 only; STEP=check runs steps 1 and 3. Never run two renders of this book at once (shared numbering registry).
+set -euo pipefail
+PROJECT=<PROJECT>
+REPO=$PROJECT/scripts/<REPO>
+IMAGE=<container image, general-reproducible-analysis-environment>
+BOOK=$REPO/analysis/<BOOK>
+LIT=$PROJECT/workdir/<BOOK>/literature
+module purge; ml Singularity/3.6.4
+echo "== step 1: verify literature ledger"
+singularity exec --cleanenv -B /nemo -B /camp -B /flask "$IMAGE" python3 \
+  "$REPO/claude_skills/bulkRNAseq-main-analysis-contextualization/scripts/verify_literature.py" \
+  --references "$BOOK/literature/<ID>.literature.references.tsv" \
+  --evidence   "$BOOK/literature/<ID>.literature.evidence.tsv" \
+  --sources    "$LIT/sources" --outdir "$LIT" --prefix <ID>
+[ "${STEP:-all}" = "verify" ] && exit 0
+echo "== step 2: render (skip with STEP=check)"
+CHAPTERS="${CHAPTERS:-Main_Analysis.qmd <nn>_literature_context.qmd}" bash "$REPO/scripts_slurm/render_book_<ID>.sh"
+echo "== step 3: post-render check"
+CHECK="$REPO/claude_skills/general-html-report-style/style/check_report.py"
+ARGS=("$PROJECT/html_local/<BOOK>" --quarto "$BOOK/_quarto.yml" --json "$PROJECT/workdir/<BOOK>/check_report_literature_context.json")
+module purge; ml Singularity/3.6.4
+# check_report.py --quarto needs PyYAML, which the container python lacks: a pinned copy in envs/ (installed once)
+PYLIB=$PROJECT/envs/check_report_pylib
+SX="singularity exec --cleanenv -B /nemo -B /camp -B /flask --env PYTHONPATH=$PYLIB $IMAGE"
+set +e
+if [ ! -d "$PYLIB/yaml" ]; then $SX python3 -m pip install --no-cache-dir --target "$PYLIB" "pyyaml==6.0.2"; fi
+$SX python3 "$CHECK" "${ARGS[@]}"; rc=$?
+set -e
+echo "LITCTX CHECK EXIT: $rc"
+exit $rc

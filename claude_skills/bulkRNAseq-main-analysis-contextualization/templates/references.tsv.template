@@ -1,0 +1,2 @@
+ref_key	pmid	doi	authors	year	title	journal	access_status	source_used	cited	flagged_for_pdf	would_support	crossref_resolves	retraction_check
+<Surname et al. YYYY>	<PMID>	<10.xxxx/...>	<A B, C D, E F et al.>	<YYYY>	<title from PubMed>	<ISO journal>	<full_text|full_text_author_manuscript|preprint_full_text_only|abstract_only|not_accessible>	<where the text came from>	<yes|no>	<yes|no>	<what the full text would support (flagged papers)>	<yes|unchecked>	<no retraction/withdrawal in CrossRef[; updates: correction 10.x/...]>

@@ -1,0 +1,140 @@
+---
+title: "The results in the context of the published literature"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-context, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "<nn>_literature_context.qmd", html_out = HTML_DIR)
+```
+
+```{r context-read, results="hide"}
+## (1) literature: the verified ledger (skill bulkRNAseq-main-analysis-contextualization). The chapter refuses to
+##     render unless verify_literature.py PASSED for every quote (quote found verbatim in the retrieved source,
+##     <= 2 sentences, page/section given, abstract-only papers used only for what their abstract says).
+LIT_REPO <- "literature"; LIT_WORK <- file.path(WORK_DIR, "literature")
+rd <- function(p) read.delim(p, stringsAsFactors = FALSE, colClasses = "character", quote = "", na.strings = character(0))
+refs <- rd(file.path(LIT_REPO, sprintf("%s.literature.references.tsv", PROJECT_ID)))
+ev   <- rd(file.path(LIT_REPO, sprintf("%s.literature.evidence.tsv", PROJECT_ID)))
+qc   <- rd(file.path(LIT_WORK, sprintf("%s.literature.quote_check.tsv", PROJECT_ID)))
+cited    <- rd(file.path(LIT_WORK, sprintf("%s.literature.cited.tsv", PROJECT_ID)))
+retrieve <- rd(file.path(LIT_WORK, sprintf("%s.literature.to_retrieve.tsv", PROJECT_ID)))
+if (!setequal(qc$evidence_id, ev$evidence_id) || any(qc$result != "PASS"))
+  stop("literature ledger not verified: run scripts_slurm/literature_context_<ID>.sh (verify_literature.py) first")
+FULL <- c("full_text", "full_text_author_manuscript")
+cite <- function(id) {
+  e <- ev[ev$evidence_id == id, ]; r <- refs[refs$pmid == e$pmid, ]
+  q <- if (e$fragment == "yes") paste0("\u2026", e$quote, "\u2026") else e$quote
+  tag <- if (r$access_status %in% FULL) "" else " - abstract only, PDF requested"
+  sprintf('[%s](https://doi.org/%s){target="_blank"} (%s%s: *"%s"*)', r$ref_key, r$doi, e$location, tag, q)
+}
+ref <- function(key) { r <- refs[refs$ref_key == key, ][1, ]; sprintf('[%s](https://doi.org/%s){target="_blank"}', r$ref_key, r$doi) }
+## the retrieval aids are offered for download next to the tables
+for (f in sprintf("%s.literature.%s", PROJECT_ID, c("flagged_dois.txt", "to_retrieve.tsv", "cited.tsv")))
+  file.copy(file.path(LIT_WORK, f), file.path(HTML_DIR, "report_tables", f), overwrite = TRUE)
+FLAG_TXT <- sprintf("report_tables/%s.literature.flagged_dois.txt", PROJECT_ID)
+
+## (2) this study: numbers only from the checked result tables of this re-analysis
+dw  <- dsum_wald()
+dl  <- read_work("dge_summary.tsv"); dl <- dl[dl$test == "LRT", ]; dl$significant <- as.numeric(dl$significant)
+g   <- read_work(sprintf("%s.gene.table.tsv", PROJECT_ID))
+att <- read_work("pca_variance_attribution.tsv")
+pv  <- read_work("pca_variance.tsv"); pv <- setNames(pv$percent_variance, pv$PC)
+sig <- function(id) dw$significant[dw$comparisonID == id]
+cn  <- function(id) dge_rows$comparison[dge_rows$comparisonID == id]
+val <- function(gn, id, what = "logFC") { n <- contrast_index(id); c <- if (what == "logFC") col_logFC(n, cn(id)) else col_padj(n, cn(id))
+  r <- g[g$gene_name == gn, c]; if (length(r)) r[1] else NA }
+is_sig <- function(gn, id) isTRUE(val(gn, id, "padj") < PADJ)
+fx <- function(gn, id) { l <- val(gn, id); p <- val(gn, id, "padj")
+  if (is.na(l)) "not tested" else sprintf("log2FC %.2f, padj %s", l, if (is.na(p)) "NA (filtered)" else formatC(p, format = "g", digits = 2)) }
+r2 <- function(pc, f) { a <- att[att$mode == "dependent" & att$PC == pc & att$factor == f, "r2_alone"]; if (length(a)) a[1] else NA }
+hyp <- function(id, dir) { p <- file.path(WORK_DIR, "enrichment", sprintf("hypergeometric_%s_%s.tsv", id, dir))
+  h <- read.delim(p, stringsAsFactors = FALSE, quote = ""); h <- h[order(h$padj), ]; list(n = sum(h$padj < PADJ, na.rm = TRUE), top = head(h$cat_name[h$padj < PADJ], 3)) }
+n_bern <- sum(dfDesign$f_Facility == "Bern"); n_crick <- sum(dfDesign$f_Facility == "Crick")
+runs_bern <- unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Bern"]); runs_crick <- unique(dfDesign$f_SeqRun[dfDesign$f_Facility == "Crick"])
+```
+
+This chapter places the results of this re-analysis next to the published literature up to the end of <YEAR> and closes
+with ways to get more out of the dataset. It follows the [result review](14_result_review.htm) and does not repeat
+its checks. Two rules govern it. Numbers about **this** study come only from the checked result tables of this
+report (read back in the chapter code), never from the original publication's results. Every statement about the
+literature carries the publication it rests on, a short verbatim quote with page or section, and a DOI link; papers
+that could only be read as an abstract are used for no more than their abstract says and are listed for retrieval at
+the end.
+
+```{r scope, results="asis"}
+cat(sprintf("**Sources.** %d publications are cited (%d read in full text, %d only as abstract or preprint and flagged for PDF retrieval), supporting %d verbatim quotes; all were retrieved on 2026-12-12 through NCBI E-utilities (PubMed records and abstracts), Europe PMC (open-access full text) and DOI-based full-text retrieval, and checked against CrossRef for retractions (none found). <where the series publication came from>\n",
+  nrow(cited), sum(cited$access_status %in% FULL), sum(!cited$access_status %in% FULL), nrow(ev)))
+```
+
+## How the results relate to the literature
+
+<!-- One ### sub-section per result theme (from the result review). Each sub-section:
+     1. **This study.** paragraph - every number computed in an R chunk from the checked tables (dsum_wald(), read_work(),
+        val()/fx() on the gene table, PCA attribution, enrichment tables). Never a number from the publication.
+     2. literature paragraph(s) - synthesis sentence first, then `r cite("Exx")` quotes; one claim per quote; abstract-only
+        papers only for what their abstract says (cite() marks them).
+     3. **Interpretation.** labelled, hedged, no new literature claim without a cite().
+     Tables via rn_table(df, base, legend) - legend names comparison, test, n per group, padj threshold. -->
+
+### <theme 1>
+
+```{r theme1-text, results="asis"}
+cat(sprintf("**This study.** ...", ...))
+```
+
+<literature synthesis with `r cite("E01")` ...>
+
+**Interpretation.** ...
+
+## Maximising the use of this dataset
+
+<3-5 short paragraphs: what the dataset is uniquely good for, which data layers are unused (e.g. intronic reads of
+nuclear RNA), how public atlases can be used as a lens, how to make the data findable - each literature statement with cite()>
+
+## Suggested follow-up analyses
+
+```{r tab-analyses}
+fa <- data.frame(id = "A1", analysis = "<analysis>", question = "<question it answers>",
+                 literature = "<ref key (evidence id)>", data_on_disk = "<yes - which files | no>", stringsAsFactors = FALSE)
+rn_table(fa, "context_followup_analyses", "Suggested follow-up analyses: the question each answers, the literature that motivates it (evidence ids as in the text) and whether it runs on data already on disk.")
+```
+
+## Suggested follow-up experiments
+
+```{r tab-experiments}
+fx_tab <- data.frame(id = "X1", experiment = "<experiment>", rationale = "<why, with evidence ids>", priority = "<high|medium|low>", stringsAsFactors = FALSE)
+rn_table(fx_tab, "context_followup_experiments", "Suggested follow-up experiments, the reason each is needed (evidence ids as in the text) and a priority.")
+```
+
+## References
+
+```{r tab-references}
+rt <- data.frame(reference = cited$ref_key, authors = cited$authors, year = cited$year, title = cited$title, journal = cited$journal,
+                 doi = sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', cited$doi, cited$doi),
+                 pmid = sprintf('<a href="https://pubmed.ncbi.nlm.nih.gov/%s/" target="_blank">%s</a>', cited$pmid, cited$pmid),
+                 read_as = ifelse(cited$access_status %in% FULL, "full text", "abstract only (PDF requested)"),
+                 quotes = cited$evidence_ids, stringsAsFactors = FALSE)
+rn_table(rt, "context_references", sprintf("All %d publications cited in this chapter with DOI and PubMed links, how each was read and the evidence ids of the quotes taken from it. The same list is available as a tab-separated file <a href=\"report_tables/%s.literature.cited.tsv\" target=\"_blank\">%s.literature.cited.tsv</a>.", nrow(cited), PROJECT_ID, PROJECT_ID), escape = FALSE)
+```
+
+```{r ref-list, results="asis"}
+for (i in seq_len(nrow(cited))) cat(sprintf("%d. %s (%s). %s. *%s*. [doi:%s](https://doi.org/%s){target=\"_blank\"} - PMID [%s](https://pubmed.ncbi.nlm.nih.gov/%s/){target=\"_blank\"}%s\n",
+  i, cited$authors[i], cited$year[i], cited$title[i], cited$journal[i], cited$doi[i], cited$doi[i], cited$pmid[i], cited$pmid[i],
+  if (cited$access_status[i] %in% FULL) "" else " - *abstract only*"))
+```
+
+## Publications to retrieve
+
+```{r retrieve-note, results="asis"}
+cat(sprintf('<div class="report-note"><b>Publications to retrieve (%d).</b> These cited papers could be read only as an abstract or as a preprint, so every statement taken from them is limited to their published abstract. Please obtain the PDFs and upload them; the chapter is then re-run and the claims are re-read and, where the full text supports more, extended. DOI list (one per line): <a href="%s" target="_blank">%s.literature.flagged_dois.txt</a>; table: <a href="report_tables/%s.literature.to_retrieve.tsv" target="_blank">%s.literature.to_retrieve.tsv</a>.</div>\n\n',
+  nrow(retrieve), FLAG_TXT, PROJECT_ID, PROJECT_ID, PROJECT_ID))
+```
+
+```{r tab-retrieve}
+rq <- retrieve; rq$doi <- sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', rq$doi, rq$doi)
+rn_table(rq, "context_publications_to_retrieve", "Cited publications that could not be read in full in this session (access status: abstract_only = PubMed abstract only; preprint_full_text_only = only the bioRxiv preprint was open, claims limited to the published abstract), with what the full text would support.", escape = FALSE)
+```
