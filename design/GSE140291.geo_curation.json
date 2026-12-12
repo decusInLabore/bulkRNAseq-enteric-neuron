@@ -1,0 +1,172 @@
+{
+  "_comment": "Analyst decisions for bulkRNAseq-prep-create-design-file-from-GEO, project GSE140291 (Crick vs Bern enteric neurons). Edit here, re-run propose, review, then emit --confirmed.",
+  "gse": "GSE140293",
+  "subseries": "GSE140291",
+  "project_id": "GSE140291",
+  "cache": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/geo_cache",
+  "review_table": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/design_review_GSE140291.tsv",
+  "base_sheet": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/metadata/base.data.txt",
+  "design_dir": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design",
+  "sample_id_from": "title",
+  "factors": {
+    "animal facility": {
+      "include": true,
+      "name": "Facility",
+      "values": {
+        "University of Bern": "Bern",
+        "The Francic Crick Institute": "Crick"
+      },
+      "note": "GEO spells 'Francic' (submitter typo); mapped to Crick"
+    },
+    "tissue": {
+      "include": true,
+      "name": "Tissue",
+      "values": {
+        "colon": "Colon",
+        "small intestine (SI)": "SI"
+      }
+    },
+    "cell type": {
+      "include": true,
+      "name": "Fraction",
+      "values": {
+        "neuronal": "Neuronal",
+        "non-neuronal": "NonNeuronal"
+      },
+      "note": "Neuronal = EGFP+ nuclei ('Pos' in sample names), NonNeuronal = EGFP- ('Neg')"
+    }
+  },
+  "prior": {
+    "path": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/metadata/prior.p254.design.file.txt",
+    "key": "sample.id",
+    "match_on": "title",
+    "bring": {
+      "sampleID": "LIMS.id",
+      "sample.name": "lab.sample.name"
+    },
+    "comp_columns": true,
+    "note": "project-local copy (unchanged, sha256 b424ac09d68607bf2d24debcc2b74aa9962d5b0f5715f518f8f63e0265730ca1) of the in-house design file p254.design.file.txt from the earlier analysis project 254A_YPL_YO_RNASeq_enteric_neurons_Crick_vs_Bern (workdir; read-only there): LIMS ids and comp_1..comp_11; its colours are named ('green'), not used"
+  },
+  "derived_factors": {
+    "SeqRun": {
+      "from": "LIMS.id",
+      "rules": [
+        [
+          "^OBA633A",
+          "Bern"
+        ],
+        [
+          "^OBA483A",
+          "Crick_2017"
+        ],
+        [
+          "^OBA592A",
+          "Crick_2018"
+        ]
+      ],
+      "note": "recorded for QC/batch inspection; NOT in the DESeq2 model (model ~ condition)"
+    }
+  },
+  "factor_order": [
+    "Facility",
+    "Tissue",
+    "Fraction",
+    "SeqRun"
+  ],
+  "lrt_factors": [
+    "Facility",
+    "Tissue",
+    "Fraction"
+  ],
+  "contrasts": "prior",
+  "sample_group_from": "sample.id_strip_replicate",
+  "dataseries_from": "f_Facility",
+  "passthrough_columns": [
+    "GSM",
+    "LIMS.id"
+  ],
+  "colors": {
+    "status": "PROVISIONAL - palette needs analyst/scientist confirmation",
+    "source": "project palette chosen at design time: Bern = red/orange family, Crick = blue/purple family; Neuronal (Pos) dark, NonNeuronal (Neg) light; Colon red/blue vs SI orange/purple",
+    "sample_group_color": {
+      "Bern_ColNeg": "#f4a582",
+      "Bern_ColPos": "#b2182b",
+      "Bern_SiNeg": "#fdd0a2",
+      "Bern_SiPos": "#d95f0e",
+      "Crick_ColNeg": "#92c5de",
+      "Crick_ColPos": "#2166ac",
+      "Crick_SiNeg": "#b2abd2",
+      "Crick_SiPos": "#542788"
+    },
+    "dataseries_color": {
+      "Bern": "#b2182b",
+      "Crick": "#2166ac"
+    }
+  },
+  "fastq": {
+    "dir": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/by_sample",
+    "pattern_1": "{sample.id}.fastq.gz",
+    "strandedness": "auto"
+  },
+  "answers_overrides": {
+    "project": {
+      "scientist": "Yuuki Obata",
+      "analyst": "Stefan Boeing",
+      "labname": "Pachnis"
+    },
+    "design": {
+      "seq_run_note": "f_SeqRun = Bern (OBA633A*), Crick_2017 (OBA483A*, rep 4), Crick_2018 (OBA592A*, reps 1-3); recorded, not modelled"
+    }
+  },
+  "expect": {
+    "n_samples": 32,
+    "n_groups": 8,
+    "group_size": 4,
+    "comp_counts": {
+      "comp_1": [
+        8,
+        8
+      ],
+      "comp_2": [
+        8,
+        8
+      ],
+      "comp_3": [
+        8,
+        8
+      ],
+      "comp_4": [
+        4,
+        4
+      ],
+      "comp_5": [
+        4,
+        4
+      ],
+      "comp_6": [
+        4,
+        4
+      ],
+      "comp_7": [
+        4,
+        4
+      ],
+      "comp_8": [
+        4,
+        4
+      ],
+      "comp_9": [
+        4,
+        4
+      ],
+      "comp_10": [
+        4,
+        4
+      ],
+      "comp_11": [
+        4,
+        4
+      ]
+    }
+  }
+}

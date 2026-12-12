@@ -1,0 +1,220 @@
+---
+title: "<Gene> knockout level"
+format:
+  html:
+    output-ext: htm
+---
+
+<!-- Generic worked example (placeholders): <Gene> = knockout_settings `gene`; exon numbers shown (retained 2-4,
+     deleted 5-9/10, junctions 3-4 / 4-5) illustrate one allele layout - replace them with the values of the
+     project's knockout block and rewrite the interpretation from the numbers of the actual run. -->
+```{r setup-ko, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+source("R/knockout_estimate.R")
+rn_init(chapter = "02_gene_knockout.qmd", html_out = HTML_DIR)
+ko  <- cov_cfg$knockout
+obj <- read_gene_coverage(ko$gene)
+jx  <- read_work("junction_counts.tsv")
+tg  <- read_work("transgene_reads.tsv")
+des <- data.frame(sample.id = dfDesign$sample.id, sample.group = dfDesign$sample.group,
+                  stratum = dfDesign[[ko$stratify_by]],
+                  is_control = grepl(paste0("^", ko$control_label), dfDesign$sample.group))
+d <- ko_table(obj, jx, ko, des)
+d$egfp_reads <- tg$transgene_reads[match(d$sample, tg$sample)]
+d$egfp_reads_norm <- tg$transgene_reads_normalised[match(d$sample, tg$sample)]
+d$egfp_per_retained <- d$egfp_reads_norm / d$cov_retained_norm
+d$group <- factor(d$group, levels = sample_groups)
+## genotype check: data-based recombination status; KO fraction also with data-based controls
+d <- ko_genotype_check(d)
+cuts <- attr(d, "cutoffs")
+d$ko_fraction_exon_data     <- ko_fraction(d$exon_ratio, d$control_by_data, d$stratum)
+d$ko_fraction_junction_data <- ko_fraction(d$junction_ratio, d$control_by_data, d$stratum)
+d$flag <- ifelse(d$genotype_check == "consistent", "label and data agree", "label contradicted by data")
+flagged <- d[d$genotype_check != "consistent", ]
+## negative control: Gapdh, first half of its exons "retained", second half "deleted"
+gobj <- read_gene_coverage("Gapdh"); gko <- ko_control_spec(gobj)
+gd <- ko_table(gobj, jx, gko, des); gd$group <- factor(gd$group, levels = sample_groups)
+```
+
+### How the knockout level is estimated
+
+The recombined allele still produces mRNA, so the knockout does not remove *<Gene>* reads altogether: it removes
+the reads of exons 5-10 and adds eGFP. The estimate therefore uses three readouts that are measured **within
+each sample**, so that library size and the overall *<Gene>* expression level of the sample cancel out:
+
+1. **Exon ratio**: mean coverage of exons 5-9 divided by mean coverage of exons 2-4 (exon numbers of
+   <Gene>-<nnn>). Exon 1 is left out because *<Gene>* has several alternative first exons; exon 10 is left out because
+   long and short isoforms end in different terminal exons.
+2. **Junction ratio**: reads splicing exon 4 into exon 5 divided by reads splicing exon 3 into exon 4. In a
+   recombined transcript exon 4 splices into eGFP, so the exon 4-5 junction is lost while the exon 3-4 junction
+   is kept.
+3. **eGFP reads**: eGFP is not part of the mouse reference genome, so its reads are among the unmapped reads.
+   A read is counted as eGFP if it contains any 25-nt stretch of the eGFP coding sequence (GenBank U55762, either
+   strand). Cre-negative mice should have none.
+
+For readouts 1 and 2 the **knockout fraction** of a mouse is 1 - (its ratio / the mean ratio of the control
+mice of the same stratum). It is the share of *<Gene>* transcripts in the tissue sample that lack
+exons 5-10. A control mouse scatters around 0; a complete knockout in every *<Gene>*-expressing cell of the
+tissue would give 1.
+
+### Genotype check
+
+```{r ko-genotype-check, results="asis"}
+cat(sprintf(paste0(
+  "Before the knockout level is summarised per group, every mouse is classified from its own reads: as recombined ",
+  "if its eGFP reads (normalised) exceed %.0f and, independently, if its exon ratio is below %.3f (each cut-off is the ",
+  "geometric midpoint between the medians of the labelled control and KO groups). A mouse is flagged when both ",
+  "readouts agree with each other and contradict its genotype label.\n\n"), cuts[["transgene"]], cuts[["exon_ratio"]]))
+if (nrow(flagged)) {
+  cat("::: {.callout-warning}\n## Genotype label contradicted by the data\n\n")
+  cat(paste0("- **", flagged$sample, "** (", dfDesign$sampleID[match(flagged$sample, dfDesign$sample.id)], "; labelled ",
+             ifelse(flagged$control, "Cre-negative", "Cre-positive"), "): eGFP ", round(flagged$egfp_reads_norm),
+             ", exon ratio ", sprintf("%.3f", flagged$exon_ratio), ", junction ratio ", sprintf("%.3f", flagged$junction_ratio),
+             " - the data look ", ifelse(flagged$control, "**Cre-positive**", "**Cre-negative**"), ".", collapse = "\n"), "\n\n")
+  cat(paste0("All three readouts point the same way for these mice. The genotype labels are kept everywhere in ",
+             "this module and in the main analysis until the genotyping and sample records have been checked; ",
+             "the knockout level below is given both as labelled and with the data-based genotypes.\n:::\n\n"))
+} else cat("Every mouse's data agree with its genotype label.\n\n")
+```
+
+### Knockout level per mouse
+
+```{r ko-figure, results="asis", fig.show="hide"}
+long <- rbind(data.frame(d[, c("sample", "group", "flag")], readout = "exon ratio (exons 5-9 / 2-4)", value = d$ko_fraction_exon),
+              data.frame(d[, c("sample", "group", "flag")], readout = "junction ratio (exon 4-5 / 3-4)", value = d$ko_fraction_junction))
+shp <- c("label and data agree" = 16, "label contradicted by data" = 2)
+p1 <- ggplot(long, aes(group, value, colour = group)) +
+  geom_hline(yintercept = 0, colour = "#9A9A9A", linewidth = 0.4) +
+  geom_boxplot(outlier.shape = NA, width = 0.55, colour = "#4D4D4D", fill = NA) +
+  geom_jitter(aes(shape = flag), width = 0.12, height = 0, size = 2.2, stroke = 1) +
+  scale_colour_manual(values = group_cols, guide = "none") + scale_shape_manual(values = shp, name = NULL) +
+  facet_wrap(~ readout, nrow = 1) +
+  scale_y_continuous("knockout fraction (1 - ratio / control mean)", breaks = scales::breaks_width(0.2)) +
+  labs(x = NULL, title = "<Gene> knockout fraction per mouse") + theme_crick(10) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+p2 <- ggplot(d, aes(group, egfp_reads_norm, colour = group)) +
+  geom_boxplot(outlier.shape = NA, width = 0.55, colour = "#4D4D4D", fill = NA) +
+  geom_jitter(aes(shape = flag), width = 0.12, height = 0, size = 2.2, stroke = 1) +
+  scale_colour_manual(values = group_cols, guide = "none") + scale_shape_manual(values = shp, name = NULL) +
+  labs(x = NULL, y = "eGFP reads / size factor", title = "eGFP reads") + theme_crick(10) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+rn_save_plot(p1 + p2 + plot_layout(widths = c(2, 1), guides = "collect") & theme(legend.position = "bottom"),
+             "gene_knockout_fraction", width = 12, height = 5.5)
+cat(rn_figure("gene_knockout_fraction", sprintf(paste0(
+  "<b><i>&lt;Gene&gt;</i> knockout fraction per mouse.</b> Left and middle: 1 - (ratio of the mouse / mean ratio of the ",
+  "Cre-negative controls of the same stratum), from exon coverage (exons 5-9 relative to exons 2-4) and ",
+  "from splice junctions (exon 4-5 relative to exon 3-4 reads). Right: reads containing eGFP sequence among the ",
+  "unmapped reads, divided by the DESeq2 size factor. Points are mice (open triangles: mice whose data contradict ",
+  "the genotype label, see Genotype check); boxes show median and quartiles. Groups as labelled: %s."),
+  paste(sprintf("%s (n = %d)", levels(d$group), as.integer(table(d$group))), collapse = ", "))))
+```
+
+```{r ko-table}
+show <- data.frame(mouse = d$sample, group = as.character(d$group), stratum = d$stratum,
+                   cre = ifelse(d$control, "Cre-negative", "Cre-positive"),
+                   cov_exons_2_4 = round(d$cov_retained_norm, 1), cov_exons_5_9 = round(d$cov_deleted_norm, 1),
+                   exon_ratio = round(d$exon_ratio, 3), ko_fraction_exon = round(d$ko_fraction_exon, 2),
+                   junction_exon3_4 = d$junction_retained, junction_exon4_5 = d$junction_deleted,
+                   junction_ratio = round(d$junction_ratio, 3), ko_fraction_junction = round(d$ko_fraction_junction, 2),
+                   egfp_reads = d$egfp_reads, egfp_reads_normalised = round(d$egfp_reads_norm, 1),
+                   egfp_per_exon_2_4_coverage = round(d$egfp_per_retained, 2),
+                   genotype_check = d$genotype_check,
+                   ko_fraction_exon_data_genotype = round(d$ko_fraction_exon_data, 2),
+                   ko_fraction_junction_data_genotype = round(d$ko_fraction_junction_data, 2), check.names = FALSE)
+rn_table(show, "gene_knockout_per_mouse", paste0(
+  "<b><i>&lt;Gene&gt;</i> knockout readouts per mouse.</b> Coverage columns: mean fragments per base / DESeq2 size factor. ",
+  "Junction columns: fragments spanning the intron (raw counts). eGFP: reads containing a 25-nt stretch of the ",
+  "eGFP coding sequence among the unmapped reads (raw and divided by the size factor), and per unit of exon 2-4 coverage. ",
+  "Knockout fractions are relative to the Cre-negative mice of the same stratum: as labelled, and (last ",
+  "two columns) with the data-based genotypes of the Genotype check."))
+```
+
+```{r ko-summary}
+summ_by <- function(ctrl, kfe, kfj, basis) {
+  key <- paste(d$stratum, ifelse(ctrl, "Cre-negative", "Cre-positive"))
+  do.call(rbind, lapply(unique(key), function(k) { i <- key == k
+    data.frame(genotype_basis = basis, group = k, n = sum(i),
+               ko_fraction_exon_mean = round(mean(kfe[i]), 2), ko_fraction_exon_range = sprintf("%.2f to %.2f", min(kfe[i]), max(kfe[i])),
+               ko_fraction_junction_mean = round(mean(kfj[i]), 2), ko_fraction_junction_range = sprintf("%.2f to %.2f", min(kfj[i]), max(kfj[i])),
+               egfp_reads_normalised_range = sprintf("%.0f to %.0f", min(d$egfp_reads_norm[i]), max(d$egfp_reads_norm[i]))) }))
+}
+summ2 <- rbind(summ_by(d$control, d$ko_fraction_exon, d$ko_fraction_junction, "as labelled"),
+               summ_by(d$control_by_data, d$ko_fraction_exon_data, d$ko_fraction_junction_data, "data-based"))
+rn_table(summ2, "gene_knockout_summary_both", paste0(
+  "<b>Knockout fraction per stratum and genotype, with the genotype as labelled and as read from the data</b> ",
+  "(Genotype check). Mean and range over the mice; eGFP reads divided by the size factor."))
+```
+
+```{r ko-summary-labelled}
+summ <- do.call(rbind, lapply(levels(d$group), function(g) {
+  x <- d[d$group == g, ]
+  data.frame(group = g, n = nrow(x),
+             ko_fraction_exon_mean = round(mean(x$ko_fraction_exon), 2), ko_fraction_exon_sd = round(sd(x$ko_fraction_exon), 2),
+             ko_fraction_exon_range = sprintf("%.2f to %.2f", min(x$ko_fraction_exon), max(x$ko_fraction_exon)),
+             ko_fraction_junction_mean = round(mean(x$ko_fraction_junction), 2),
+             ko_fraction_junction_sd = round(sd(x$ko_fraction_junction), 2),
+             egfp_reads_normalised_mean = round(mean(x$egfp_reads_norm), 1),
+             egfp_reads_range = sprintf("%d to %d", min(x$egfp_reads), max(x$egfp_reads)))
+}))
+rn_table(summ, "gene_knockout_summary", paste0(
+  "<b>Knockout fraction per group</b> (mean, standard deviation and range over the mice of the group) and eGFP reads. ",
+  "For the control groups the knockout fraction is 0 on average by construction; its spread shows the noise of the readout."))
+```
+
+### Do the readouts agree?
+
+```{r ko-concordance, results="asis", fig.show="hide"}
+kk <- d[!d$control_by_data, ]   # data-based Cre-positive mice
+r1 <- cor(kk$ko_fraction_exon_data, kk$ko_fraction_junction_data); r2 <- cor(kk$ko_fraction_exon_data, kk$egfp_per_retained)
+pa <- ggplot(kk, aes(ko_fraction_exon_data, ko_fraction_junction_data, colour = group)) + geom_abline(colour = "#9A9A9A") +
+  geom_point(size = 2.5) + scale_colour_manual(values = group_cols, name = NULL) +
+  labs(x = "knockout fraction, exon ratio", y = "knockout fraction, junction ratio",
+       title = sprintf("exon vs junction (Pearson r = %.2f)", r1)) + theme_crick(10)
+pb <- ggplot(kk, aes(ko_fraction_exon_data, egfp_per_retained, colour = group)) +
+  geom_point(size = 2.5) + scale_colour_manual(values = group_cols, name = NULL) +
+  labs(x = "knockout fraction, exon ratio", y = "eGFP reads per exon 2-4 coverage",
+       title = sprintf("exon vs eGFP (Pearson r = %.2f)", r2)) + theme_crick(10)
+rn_save_plot(pa + pb + plot_layout(guides = "collect"), "gene_knockout_concordance", width = 11, height = 4.5)
+cat(rn_figure("gene_knockout_concordance", sprintf(paste0(
+  "<b>Agreement of the three knockout readouts in the Cre-positive mice</b> (data-based genotype, n = %d). Left: knockout fraction from ",
+  "exon coverage against the one from splice junctions (grey: identity line). Right: knockout fraction from exon ",
+  "coverage against eGFP reads per unit of exon 2-4 coverage (eGFP is expressed from the recombined allele, so it ",
+  "should rise with the knockout fraction)."), nrow(kk))))
+```
+
+### Negative control: *Gapdh*
+
+```{r ko-gapdh, results="asis"}
+gs <- aggregate(ko_fraction_exon ~ group, gd, function(x) c(mean = mean(x), sd = sd(x)))
+gs <- data.frame(group = gs$group, mean = round(gs$ko_fraction_exon[, "mean"], 2), sd = round(gs$ko_fraction_exon[, "sd"], 2))
+cat(sprintf(paste0(
+  "The same calculation on *Gapdh*, which is not targeted, splits its reference transcript %s into a first half ",
+  "(exons %s, treated as 'retained') and a second half (exons %s, treated as 'deleted'). The resulting 'knockout ",
+  "fraction' per group: %s. Values near 0 in every group mean that the readout does not create a genotype ",
+  "difference where none exists.\n"),
+  gko$reference_transcript, paste(range(gko$retained_exons), collapse = "-"), paste(range(gko$deleted_exons), collapse = "-"),
+  paste(sprintf("%s %.2f (sd %.2f)", gs$group, gs$mean, gs$sd), collapse = "; ")))
+```
+
+### Interpretation
+
+```{r ko-interpretation, results="asis"}
+mk <- function(g, col) mean(d[[col]][d$group == g])
+ko_g <- levels(d$group)[!grepl(paste0("^", ko$control_label), levels(d$group))]
+ct_g <- setdiff(levels(d$group), ko_g)
+cat(paste0("- As labelled, ", vapply(ko_g, function(g) sprintf(
+  "**%s**: on average %.0f%% of *<Gene>* transcripts lack exons 5-9 by exon coverage (%.0f%% by splice junctions).",
+  g, 100 * mk(g, "ko_fraction_exon"), 100 * mk(g, "ko_fraction_junction")), ""), collapse = "\n"), "\n")
+for (st in unique(d$stratum)) { i <- d$stratum == st & !d$control_by_data
+  cat(sprintf("- Data-based genotypes, **%s Cre-positive** (n = %d): %.0f%% by exon coverage (range %.0f-%.0f%%), %.0f%% by splice junctions.\n",
+              st, sum(i), 100 * mean(d$ko_fraction_exon_data[i]), 100 * min(d$ko_fraction_exon_data[i]), 100 * max(d$ko_fraction_exon_data[i]),
+              100 * mean(d$ko_fraction_junction_data[i]))) }
+cat(sprintf("- eGFP reads per mouse (raw), data-based genotypes: Cre-negative %d to %d; Cre-positive %d to %d.\n",
+            min(d$egfp_reads[d$control_by_data]), max(d$egfp_reads[d$control_by_data]),
+            min(d$egfp_reads[!d$control_by_data]), max(d$egfp_reads[!d$control_by_data])))
+```
+
+<Interpretation, written from the numbers above: knockout level per group as labelled and with data-based
+genotypes; samples whose reads contradict their label; what dilutes the estimate (cells of the tissue that do not
+express Cre); why a gene-level count understates an exon-level deletion.>

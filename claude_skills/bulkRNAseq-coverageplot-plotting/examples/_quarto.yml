@@ -1,0 +1,63 @@
+# _quarto.yml - GSE140291 Coverage_Plots book (skills general-html-report-style, bulkRNAseq-coverageplot-plotting)
+project:
+  type: website
+  output-dir: ../../../../html_local/02_coverage_plots
+  render:
+    - Coverage_Plots.qmd
+    - 01_gene_coverage.qmd
+    - 02_gene_knockout.qmd
+    - 03_gene_coverage_survey.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, gse140291.theme.scss]
+    css: gse140291.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "GSE140291 read coverage plots"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing · Code: [decusInLabore/bulkRNAseq-enteric-neuron](https://github.com/decusInLabore/bulkRNAseq-enteric-neuron){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project GSE140291 bulk RNA-seq · read coverage"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Coverage_Plots.qmd
+            text: "Module overview"
+      - section: "Target gene"
+        contents:
+          - file: 01_gene_coverage.qmd
+            text: "Read coverage"
+          - file: 02_gene_knockout.qmd
+            text: "Knockout level (optional)"
+      - section: "All genes"
+        contents:
+          - file: 03_gene_coverage_survey.qmd
+            text: "Coverage of all genes (splicing survey)"

@@ -1,0 +1,148 @@
+# GSE140291.design.yaml - bulk RNA-seq analysis design (skill GSE140291-project-conventions)
+# Generated from GSE140291.base.data.example.txt by design_txt_to_yaml.py; maintained by hand afterwards.
+# Fill in what is known; ask the analyst for anything still marked "ASK".
+
+project:
+  project_id: GSE140291
+  project_name: "bulk RNA-seq of enteric neurons, Crick vs Bern (re-analysis of GEO GSE140291)"
+  lab: Pachnis
+  scientist: Yuuki Obata
+  analyst: Stefan Boeing             # Computational Biology author(s)
+  accession: GSE140291                 # GEO series / ASF run id
+  experiment_type: bulk_rna_seq
+  species: mus_musculus              # check against the sequencing metadata
+  genome_build: ASK
+  ensembl_release: ASK
+
+documentation:
+  title: ASK
+  subtitle: ASK
+  abstract: ASK
+
+data:
+  design_table: examples/GSE140291.base.data.example.txt
+  fastq_dir: data/fastq/by_sample     # sample-named links (bulkRNAseq-prep-GEO-download); ASK if different
+  pipeline_run: ASK                  # nf-core/rnaseq run directory + version
+  counts_raw: data/counts/GSE140291.counts.raw.tsv
+  counts_norm: data/counts/GSE140291.counts.tpm.tsv
+  samples_sheet: GSE140291.samples.csv
+
+design:
+  n_samples: 32
+  sample_key: sample.id              # biological name, shown in every figure and table
+  run_key: sampleID                  # joins to the sequencing output (SRR run / LIMS id)
+  provenance_columns: [GSM, lims.id, original.sample.name]
+  factors:
+    - {column: f_Facility, name: Facility, levels: "Bern (n=16), Crick (n=16)"}
+    - {column: f_Tissue, name: Tissue, levels: "Colon (n=16), SI (n=16)"}
+    - {column: f_Fraction, name: Fraction, levels: "Neuronal (n=16), NonNeuronal (n=16)"}
+    - {column: f_SeqRun, name: SeqRun, levels: "Bern (n=16), Crick_2017 (n=4), Crick_2018 (n=12)", modelled: false}
+  lrt_models:
+    - {column: LRT_Facility, factor: Facility}
+    - {column: LRT_Tissue, factor: Tissue}
+    - {column: LRT_Fraction, factor: Fraction}
+  contrasts:                         # positive log2FC = higher in the 1_ (numerator) group
+    - column: comp_1
+      numerator: 1_ColPos
+      reference: 2_ColNeg
+      n_numerator: 8
+      n_reference: 8
+      numerator_groups: ["Bern+Colon+Neuronal (n=4)", "Crick+Colon+Neuronal (n=4)"]
+      reference_groups: ["Bern+Colon+NonNeuronal (n=4)", "Crick+Colon+NonNeuronal (n=4)"]
+      question: "neuronal (EGFP+) vs non-neuronal (EGFP-) fraction, colon, both facilities"  # provisional wording - confirm
+    - column: comp_2
+      numerator: 1_SiPos
+      reference: 2_SiNeg
+      n_numerator: 8
+      n_reference: 8
+      numerator_groups: ["Bern+SI+Neuronal (n=4)", "Crick+SI+Neuronal (n=4)"]
+      reference_groups: ["Bern+SI+NonNeuronal (n=4)", "Crick+SI+NonNeuronal (n=4)"]
+      question: "neuronal vs non-neuronal fraction, small intestine, both facilities"  # provisional wording - confirm
+    - column: comp_3
+      numerator: 1_ColPos
+      reference: 2_SiPos
+      n_numerator: 8
+      n_reference: 8
+      numerator_groups: ["Bern+Colon+Neuronal (n=4)", "Crick+Colon+Neuronal (n=4)"]
+      reference_groups: ["Bern+SI+Neuronal (n=4)", "Crick+SI+Neuronal (n=4)"]
+      question: "colon vs small-intestine neurons, both facilities"  # provisional wording - confirm
+    - column: comp_4
+      numerator: 1_Bern_ColPos
+      reference: 2_Crick_ColPos
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+Colon+Neuronal (n=4)"]
+      reference_groups: ["Crick+Colon+Neuronal (n=4)"]
+      question: "facility effect (Bern vs Crick), colon neurons"  # provisional wording - confirm
+    - column: comp_5
+      numerator: 1_Bern_SiPos
+      reference: 2_Crick_SiPos
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+SI+Neuronal (n=4)"]
+      reference_groups: ["Crick+SI+Neuronal (n=4)"]
+      question: "facility effect, SI neurons"  # provisional wording - confirm
+    - column: comp_6
+      numerator: 1_Bern_ColNeg
+      reference: 2_Crick_ColNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+Colon+NonNeuronal (n=4)"]
+      reference_groups: ["Crick+Colon+NonNeuronal (n=4)"]
+      question: "facility effect, colon non-neuronal fraction"  # provisional wording - confirm
+    - column: comp_7
+      numerator: 1_Bern_SiNeg
+      reference: 2_Crick_SiNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+SI+NonNeuronal (n=4)"]
+      reference_groups: ["Crick+SI+NonNeuronal (n=4)"]
+      question: "facility effect, SI non-neuronal fraction"  # provisional wording - confirm
+    - column: comp_8
+      numerator: 1_Crick_ColPos
+      reference: 2_Crick_ColNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Crick+Colon+Neuronal (n=4)"]
+      reference_groups: ["Crick+Colon+NonNeuronal (n=4)"]
+      question: "neuronal vs non-neuronal, Crick colon"  # provisional wording - confirm
+    - column: comp_9
+      numerator: 1_Bern_ColPos
+      reference: 2_Bern_ColNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+Colon+Neuronal (n=4)"]
+      reference_groups: ["Bern+Colon+NonNeuronal (n=4)"]
+      question: "neuronal vs non-neuronal, Bern colon"  # provisional wording - confirm
+    - column: comp_10
+      numerator: 1_Crick_SiPos
+      reference: 2_Crick_SiNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Crick+SI+Neuronal (n=4)"]
+      reference_groups: ["Crick+SI+NonNeuronal (n=4)"]
+      question: "neuronal vs non-neuronal, Crick SI"  # provisional wording - confirm
+    - column: comp_11
+      numerator: 1_Bern_SiPos
+      reference: 2_Bern_SiNeg
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Bern+SI+Neuronal (n=4)"]
+      reference_groups: ["Bern+SI+NonNeuronal (n=4)"]
+      question: "neuronal vs non-neuronal, Bern SI"  # provisional wording - confirm
+
+analysis:
+  de_engine: ASK                     # proposed: DESeq2 (Wald per contrast, LRT per lrt_model)
+  model: ASK                         # proposed: ~ condition (one level per sample group)
+  covariates: []
+  min_count: 10                      # gene kept if >= min_count in >= min_samples libraries
+  min_samples: 3
+  padj_cutoff: 0.05
+  lfc_highlight: 1                   # |log2FC| used for highlighting in figures only
+  shrink_lfc: true
+
+reporting:
+  colour_sheet: scripts/<repo>/design/sample.name.and.group.colors.csv
+  dge_dir: workdir/<book>/dge
+  gene_table: workdir/<book>/GSE140291.gene.table.tsv
+  biologic_project_id: ASK           # only if a bioLOGIC site / viewer is wanted

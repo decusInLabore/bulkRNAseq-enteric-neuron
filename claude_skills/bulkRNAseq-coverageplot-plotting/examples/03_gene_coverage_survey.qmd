@@ -1,0 +1,126 @@
+---
+title: "Read coverage of all genes - splicing survey"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-survey, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "03_gene_coverage_survey.qmd", html_out = HTML_DIR)
+groups <- setNames(dfDesign$sample.group, dfDesign$sample.id)
+groups <- groups[order(match(groups, sample_groups), seq_along(groups))]
+n_g <- table(factor(groups, levels = sample_groups))
+grp_txt <- paste(sprintf("%s (n = %d)", names(n_g), n_g), collapse = ", ")
+genes <- cov_cfg$genes
+ko <- cov_cfg$knockout
+fr <- read_work("fragment_counts.tsv")
+```
+
+This chapter collects the read-coverage figures of every gene of the module in one place: the target gene
+(if any), *Gapdh* (a gene that should look the same in every group) and <n> genes of interest with documented
+alternative splicing. Its purpose is **visual inspection**:
+to see whether any exon is used differently between the groups of the design. No
+statistical test of splicing is made here; a pattern seen in these figures is a lead for a targeted analysis
+(exon-level or junction-level testing, RT-PCR), not a result.
+
+### What to look for
+
+The figures are read as in the [read coverage chapter](01_gene_coverage.htm): one track per sample group, coverage
+divided by the DESeq2 size factor, and shading that shows how many replicates of a group reach each level.
+Alternative splicing shows up as an exon whose height **relative to its neighbouring exons** differs between
+groups, while the rest of the gene keeps its shape. A whole gene that is higher or lower in one group is a
+change in expression, which the main analysis already tests. Three patterns are easy to over-read:
+
+- Alternative first and last exons often reflect promoter or polyadenylation-site use rather than splicing.
+- Coverage usually falls off towards the 5' end of long transcripts; compare groups at the same exon, not
+  exons within one track.
+- The RNA comes from whole tissue. A change in cell composition between groups changes the isoform mix even if
+  no cell splices differently.
+
+The exon view (first drop-down) is the one to use for exon-level comparisons; the whole-locus view shows the
+real distances and any intronic or unannotated signal; the per-mouse view shows whether a pattern is carried by
+all mice of a group. The genes, the event that is documented for each and the read depth are listed below.
+
+```{r survey-genes}
+prep <- lapply(genes, function(g) {
+  obj <- cov_focus(read_gene_coverage(g$symbol))
+  ref <- cov_reference_transcript(obj, g$reference_transcript)
+  hl <- NULL
+  if (!is.null(ko) && identical(g$symbol, ko$gene)) {
+    re <- obj$exons[obj$exons$transcript_id == ref]
+    hl <- as.data.frame(re[as.integer(re$exon_number) >= min(unlist(ko$deleted_exons))])[, c("start", "end")]
+  }
+  list(g = g, obj = obj, ref = ref, hl = hl)
+})
+names(prep) <- vapply(genes, `[[`, "", "symbol")
+tab <- do.call(rbind, lapply(prep, function(p) {
+  o <- p$obj; f <- fr[fr$gene == p$g$symbol, ]
+  data.frame(gene = p$g$symbol, role = p$g$role, documented_event = p$g$note,
+             locus = sprintf("chr%s:%s-%s (%s)", as.character(seqnames(o$locus)), format(start(o$locus), big.mark = ","),
+                             format(end(o$locus), big.mark = ","), as.character(strand(o$gene))),
+             transcripts_shown = length(unique(o$exons$transcript_id)),
+             transcripts_not_shown = if (length(o$dropped_tx)) paste(o$dropped_tx, collapse = ", ") else "",
+             reference_transcript = sprintf("%s (%s)", unique(o$exons$transcript_name[o$exons$transcript_id == p$ref]), p$ref),
+             median_fragments_gene_strand = stats::median(f$pairs_sense), check.names = FALSE)
+}))
+rownames(tab) <- NULL
+rn_table(tab, "coverage_survey_genes", paste0(
+  "<b>Genes of the coverage survey.</b> Role in this module, the alternative-splicing event documented for the gene, ",
+  "the genomic region shown (GRCm39), the number of Ensembl transcripts drawn, transcripts not drawn because their ",
+  "span is more than three times that of the gene's CCDS transcripts (read-through models), the reference transcript ",
+  "whose exon numbers are printed in the figures, and the median number of fragments on the gene's strand per sample."))
+```
+
+### Exon view
+
+```{r survey-exons, results="asis", fig.show="hide"}
+legend_core <- function(p, view_txt) {
+  o <- p$obj
+  sprintf(paste0("<b><i>%s</i> - %s</b> (%s). %s Groups: %s. Coverage = fragments per base / DESeq2 size factor; ",
+                 "shading = number of replicates reaching each level (darkest: all). Exon numbers: %s.%s%s"),
+          p$g$symbol, view_txt, p$g$role, p$g$note, grp_txt, p$ref,
+          if (length(o$dropped_tx)) sprintf(" Not drawn (read-through models): %s.", paste(o$dropped_tx, collapse = ", ")) else "",
+          if (!is.null(p$hl)) " Yellow: exons removed by Cre recombination." else "")
+}
+ntx <- function(p) length(unique(p$obj$exons$transcript_id))
+items <- lapply(prep, function(p) {
+  base <- sprintf("survey_%s_exons", tolower(p$g$symbol))
+  fig <- cov_plot_gene(p$obj, groups, group_cols, view = "exons", highlight = p$hl, reference = p$ref,
+                       title = sprintf("%s - exons (introns compressed)", p$g$symbol), subtitle = p$g$note)
+  rn_save_plot(fig, base, width = 12, height = 6 + 0.25 * ntx(p))
+  list(label = p$g$symbol, base = base,
+       text = legend_core(p, "exon view: exonic regions at full scale, introns compressed to a fixed gap (dotted lines)"))
+})
+cat(rn_dropdown_figures("survey_exons", unname(items), prompt = "Select gene (exon view):"))
+```
+
+### Whole-locus view
+
+```{r survey-locus, results="asis", fig.show="hide"}
+items <- lapply(prep, function(p) {
+  base <- sprintf("survey_%s_locus", tolower(p$g$symbol))
+  fig <- cov_plot_gene(p$obj, groups, group_cols, view = "locus", highlight = p$hl, reference = p$ref,
+                       title = sprintf("%s - whole locus", p$g$symbol), subtitle = p$g$note)
+  rn_save_plot(fig, base, width = 12, height = 6 + 0.25 * ntx(p))
+  list(label = p$g$symbol, base = base, text = legend_core(p, "whole locus at genomic scale"))
+})
+cat(rn_dropdown_figures("survey_locus", unname(items), prompt = "Select gene (whole locus):"))
+```
+
+### Per-mouse exon view
+
+```{r survey-samples, results="asis", fig.show="hide"}
+items <- lapply(prep, function(p) {
+  base <- sprintf("survey_%s_per_mouse", tolower(p$g$symbol))
+  fig <- cov_plot_samples(p$obj, groups, sample_cols, view = "exons", highlight = p$hl, reference = p$ref,
+                          title = sprintf("%s - exons, per mouse", p$g$symbol))
+  rn_save_plot(fig, base, width = 12, height = 12 + 0.25 * ntx(p))
+  list(label = p$g$symbol, base = base, text = paste0(
+    sprintf("<b><i>%s</i> - exon view, one track per mouse</b>, ordered by group, in the sample colours of the main analysis. ", p$g$symbol),
+    "Each track has its own y axis, so the shape of the coverage can be compared between mice independently of the ",
+    sprintf("expression level. Exon numbers: %s.", p$ref)))
+})
+cat(rn_dropdown_figures("survey_per_mouse", unname(items), prompt = "Select gene (per mouse):"))
+```

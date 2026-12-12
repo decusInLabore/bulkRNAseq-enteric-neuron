@@ -1,0 +1,18 @@
+# Example knockout block (generic placeholders; append to analysis/<NN_coverage_plots>/coverage_settings.yaml).
+# Not used in GSE140291 (no knockout in the design); kept to show a filled-in layout.
+knockout:
+  gene: <GeneSymbol>
+  allele: "<allele name (reference, doi)>"
+  mechanism: "Cre-mediated inversion places a reporter upstream of exon 5; exons 1-4 splice into the reporter and exons 5-10 are no longer transcribed. Cre- samples are wild type and express no reporter."
+  reference_transcript: <ENSMUST...>           # transcript whose exon numbering matches the allele description
+  retained_exons: [2, 3, 4]                     # exon 1 = alternative first exons, not used
+  deleted_exons: [5, 6, 7, 8, 9]                # exon 10 = alternative 3' terminal exons, shown separately
+  junction_retained: [3, 4]                     # exon3 -> exon4 splice junction
+  junction_deleted: [4, 5]                      # exon4 -> exon5 splice junction
+  control_label: Ctrl                           # sample.group prefix of Cre- samples
+  stratify_by: f_<Factor>                       # KO fraction relative to controls of the same level; a constant column if none
+transgene:
+  name: eGFP
+  fasta: reference/eGFP_U55762_CDS.fa           # pEGFP-N1 (GenBank U55762.1) CDS 679..1398, 720 bp
+  k: 25                                         # a read counts if it contains any 25-mer of the CDS (either strand)
+  reads: unmapped                               # the reference genome has no eGFP: eGFP reads are unmapped

@@ -1,0 +1,59 @@
+{
+  "_comment": "Analyst decisions for create_design_from_geo.py (skill bulkRNAseq-prep-create-design-file-from-GEO). Keys starting with '_' or named 'note' are documentation only. Omit a block to let 'propose' fill in an automatic proposal (see the .curation.draft.json it writes).",
+  "gse": "<GSE accession as given; may be a SuperSeries>",
+  "subseries": "<SubSeries to use when gse is a SuperSeries - ASK the analyst; omit otherwise>",
+  "project_id": "<file prefix, usually the SubSeries accession>",
+  "ena_accession": "<optional: BioProject/SRA study for the ENA filereport; default from Series_relation>",
+  "cache": "<project>/workdir/geo_cache",
+  "review_table": "<project>/workdir/design_review_<id>.tsv",
+  "base_sheet": "<project>/data/metadata/base.data.txt",
+  "design_dir": "<project>/scripts/<repo>/design",
+  "main_script": "<optional; default <repo>/claude_skills/bulkRNAseq-main-create-design-file/scripts/create_design_files.py>",
+  "sample_id_from": "title",
+  "factors": {
+    "<GEO characteristic key, e.g. tissue>": {
+      "include": true,
+      "name": "<factor name without f_, e.g. Tissue; never starting with a digit>",
+      "values": {"<GEO value verbatim>": "<clean level, e.g. Colon>"}
+    }
+  },
+  "prior": {
+    "path": "<prior in-house design file (read-only), or omit the block>",
+    "key": "sample.id",
+    "match_on": "title",
+    "bring": {"<prior column>": "<new column name, e.g. sampleID -> LIMS.id>"},
+    "comp_columns": true
+  },
+  "derived_factors": {
+    "<Name>": {"from": "<column, e.g. LIMS.id>", "rules": [["<regex>", "<level>"]]}
+  },
+  "factor_order": ["<Factor1>", "<Factor2>"],
+  "lrt_factors": ["<Factor1>", "<Factor2>"],
+  "contrasts": "prior | propose | none",
+  "reference_levels": {"<Factor>": "<reference level for proposed contrasts>"},
+  "sample_group_from": "sample.id_strip_replicate | group.from.source_name | group.from.factors",
+  "dataseries_from": "f_<Factor>",
+  "passthrough_columns": ["GSM", "LIMS.id"],
+  "colors": {
+    "status": "PROVISIONAL - needs analyst confirmation",
+    "source": "<one line on how the palette was chosen; no paths into other projects>",
+    "sample_group_color": {"<sample.group>": "#RRGGBB"},
+    "dataseries_color": {"<dataseries>": "#RRGGBB"}
+  },
+  "model_overrides": {},
+  "fastq": {
+    "dir": "<project>/data/fastq/by_sample",
+    "pattern_1": "{sample.id}.fastq.gz",
+    "pattern_2": "{sample.id}_R2.fastq.gz",
+    "strandedness": "auto"
+  },
+  "answers_overrides": {
+    "project": {"scientist": "<only if the analyst said so>", "analyst": "<...>"}
+  },
+  "expect": {
+    "n_samples": 0,
+    "n_groups": 0,
+    "group_size": 0,
+    "comp_counts": {"comp_1": [0, 0]}
+  }
+}

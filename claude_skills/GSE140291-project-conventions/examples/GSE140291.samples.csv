@@ -1,0 +1,33 @@
+sampleName,sampleID,GSM,lims.id,original.sample.name,f_Facility,f_Tissue,f_Fraction,f_SeqRun,LRT_Facility,LRT_Tissue,LRT_Fraction,comp_1,comp_2,comp_3,comp_4,comp_5,comp_6,comp_7,comp_8,comp_9,comp_10,comp_11
+Bern_ColNeg_1,SRR10435390,GSM4158965,OBA633A101,SPF colon negative 1,Bern,Colon,NonNeuronal,Bern,Bern,Colon,NonNeuronal,2_ColNeg,,,,,1_Bern_ColNeg,,,2_Bern_ColNeg,,
+Bern_ColNeg_2,SRR10435391,GSM4158966,OBA633A102,SPF colon negative 2,Bern,Colon,NonNeuronal,Bern,Bern,Colon,NonNeuronal,2_ColNeg,,,,,1_Bern_ColNeg,,,2_Bern_ColNeg,,
+Bern_ColNeg_3,SRR10435392,GSM4158967,OBA633A103,SPF colon negative 3,Bern,Colon,NonNeuronal,Bern,Bern,Colon,NonNeuronal,2_ColNeg,,,,,1_Bern_ColNeg,,,2_Bern_ColNeg,,
+Bern_ColNeg_4,SRR10435393,GSM4158968,OBA633A104,SPF colon negative 4,Bern,Colon,NonNeuronal,Bern,Bern,Colon,NonNeuronal,2_ColNeg,,,,,1_Bern_ColNeg,,,2_Bern_ColNeg,,
+Bern_ColPos_1,SRR10435394,GSM4158969,OBA633A105,SPF colon positive 1,Bern,Colon,Neuronal,Bern,Bern,Colon,Neuronal,1_ColPos,,1_ColPos,1_Bern_ColPos,,,,,1_Bern_ColPos,,
+Bern_ColPos_2,SRR10435395,GSM4158970,OBA633A106,SPF colon positive 2,Bern,Colon,Neuronal,Bern,Bern,Colon,Neuronal,1_ColPos,,1_ColPos,1_Bern_ColPos,,,,,1_Bern_ColPos,,
+Bern_ColPos_3,SRR10435396,GSM4158971,OBA633A107,SPF colon positive 3,Bern,Colon,Neuronal,Bern,Bern,Colon,Neuronal,1_ColPos,,1_ColPos,1_Bern_ColPos,,,,,1_Bern_ColPos,,
+Bern_ColPos_4,SRR10435397,GSM4158972,OBA633A108,SPF colon positive 4,Bern,Colon,Neuronal,Bern,Bern,Colon,Neuronal,1_ColPos,,1_ColPos,1_Bern_ColPos,,,,,1_Bern_ColPos,,
+Bern_SiNeg_1,SRR10435398,GSM4158973,OBA633A109,SPF SI negative 1,Bern,SI,NonNeuronal,Bern,Bern,SI,NonNeuronal,,2_SiNeg,,,,,1_Bern_SiNeg,,,,2_Bern_SiNeg
+Bern_SiNeg_2,SRR10435399,GSM4158974,OBA633A110,SPF SI negative 2,Bern,SI,NonNeuronal,Bern,Bern,SI,NonNeuronal,,2_SiNeg,,,,,1_Bern_SiNeg,,,,2_Bern_SiNeg
+Bern_SiNeg_3,SRR10435400,GSM4158975,OBA633A111,SPF SI negative 3,Bern,SI,NonNeuronal,Bern,Bern,SI,NonNeuronal,,2_SiNeg,,,,,1_Bern_SiNeg,,,,2_Bern_SiNeg
+Bern_SiNeg_4,SRR10435401,GSM4158976,OBA633A112,SPF SI negative 4,Bern,SI,NonNeuronal,Bern,Bern,SI,NonNeuronal,,2_SiNeg,,,,,1_Bern_SiNeg,,,,2_Bern_SiNeg
+Bern_SiPos_1,SRR10435402,GSM4158977,OBA633A113,SPF SI positive 1,Bern,SI,Neuronal,Bern,Bern,SI,Neuronal,,1_SiPos,2_SiPos,,1_Bern_SiPos,,,,,,1_Bern_SiPos
+Bern_SiPos_2,SRR10435403,GSM4158978,OBA633A114,SPF SI positive 2,Bern,SI,Neuronal,Bern,Bern,SI,Neuronal,,1_SiPos,2_SiPos,,1_Bern_SiPos,,,,,,1_Bern_SiPos
+Bern_SiPos_3,SRR10435404,GSM4158979,OBA633A115,SPF SI positive 3,Bern,SI,Neuronal,Bern,Bern,SI,Neuronal,,1_SiPos,2_SiPos,,1_Bern_SiPos,,,,,,1_Bern_SiPos
+Bern_SiPos_4,SRR10435405,GSM4158980,OBA633A116,SPF SI positive 4,Bern,SI,Neuronal,Bern,Bern,SI,Neuronal,,1_SiPos,2_SiPos,,1_Bern_SiPos,,,,,,1_Bern_SiPos
+Crick_ColNeg_1,SRR10435406,GSM4158981,OBA592A16,Colon1 negative,Crick,Colon,NonNeuronal,Crick_2018,Crick,Colon,NonNeuronal,2_ColNeg,,,,,2_Crick_ColNeg,,2_Crick_ColNeg,,,
+Crick_ColNeg_2,SRR10435407,GSM4158982,OBA592A20,Colon2 negative,Crick,Colon,NonNeuronal,Crick_2018,Crick,Colon,NonNeuronal,2_ColNeg,,,,,2_Crick_ColNeg,,2_Crick_ColNeg,,,
+Crick_ColNeg_3,SRR10435408,GSM4158983,OBA592A24,Colon3 negative,Crick,Colon,NonNeuronal,Crick_2018,Crick,Colon,NonNeuronal,2_ColNeg,,,,,2_Crick_ColNeg,,2_Crick_ColNeg,,,
+Crick_ColNeg_4,SRR10435409,GSM4158984,OBA483A3,colon negative,Crick,Colon,NonNeuronal,Crick_2017,Crick,Colon,NonNeuronal,2_ColNeg,,,,,2_Crick_ColNeg,,2_Crick_ColNeg,,,
+Crick_ColPos_1,SRR10435410,GSM4158985,OBA592A15,Colon1 positive,Crick,Colon,Neuronal,Crick_2018,Crick,Colon,Neuronal,1_ColPos,,1_ColPos,2_Crick_ColPos,,,,1_Crick_ColPos,,,
+Crick_ColPos_2,SRR10435411,GSM4158986,OBA592A19,Colon2 positive,Crick,Colon,Neuronal,Crick_2018,Crick,Colon,Neuronal,1_ColPos,,1_ColPos,2_Crick_ColPos,,,,1_Crick_ColPos,,,
+Crick_ColPos_3,SRR10435412,GSM4158987,OBA592A23,Colon3 positive,Crick,Colon,Neuronal,Crick_2018,Crick,Colon,Neuronal,1_ColPos,,1_ColPos,2_Crick_ColPos,,,,1_Crick_ColPos,,,
+Crick_ColPos_4,SRR10435413,GSM4158988,OBA483A1,colon positive,Crick,Colon,Neuronal,Crick_2017,Crick,Colon,Neuronal,1_ColPos,,1_ColPos,2_Crick_ColPos,,,,1_Crick_ColPos,,,
+Crick_SiNeg_1,SRR10435414,GSM4158989,OBA592A14,SI1 negative,Crick,SI,NonNeuronal,Crick_2018,Crick,SI,NonNeuronal,,2_SiNeg,,,,,2_Crick_SiNeg,,,2_Crick_SiNeg,
+Crick_SiNeg_2,SRR10435415,GSM4158990,OBA592A18,SI2 negative,Crick,SI,NonNeuronal,Crick_2018,Crick,SI,NonNeuronal,,2_SiNeg,,,,,2_Crick_SiNeg,,,2_Crick_SiNeg,
+Crick_SiNeg_3,SRR10435416,GSM4158991,OBA592A22,SI3 negative,Crick,SI,NonNeuronal,Crick_2018,Crick,SI,NonNeuronal,,2_SiNeg,,,,,2_Crick_SiNeg,,,2_Crick_SiNeg,
+Crick_SiNeg_4,SRR10435417,GSM4158992,OBA483A4,SI negative,Crick,SI,NonNeuronal,Crick_2017,Crick,SI,NonNeuronal,,2_SiNeg,,,,,2_Crick_SiNeg,,,2_Crick_SiNeg,
+Crick_SiPos_1,SRR10435418,GSM4158993,OBA592A13,SI1 positive,Crick,SI,Neuronal,Crick_2018,Crick,SI,Neuronal,,1_SiPos,2_SiPos,,2_Crick_SiPos,,,,,1_Crick_SiPos,
+Crick_SiPos_2,SRR10435419,GSM4158994,OBA592A17,SI2 positive,Crick,SI,Neuronal,Crick_2018,Crick,SI,Neuronal,,1_SiPos,2_SiPos,,2_Crick_SiPos,,,,,1_Crick_SiPos,
+Crick_SiPos_3,SRR10435420,GSM4158995,OBA592A21,SI3 positive,Crick,SI,Neuronal,Crick_2018,Crick,SI,Neuronal,,1_SiPos,2_SiPos,,2_Crick_SiPos,,,,,1_Crick_SiPos,
+Crick_SiPos_4,SRR10435421,GSM4158996,OBA483A2,SI positive,Crick,SI,Neuronal,Crick_2017,Crick,SI,Neuronal,,1_SiPos,2_SiPos,,2_Crick_SiPos,,,,,1_Crick_SiPos,

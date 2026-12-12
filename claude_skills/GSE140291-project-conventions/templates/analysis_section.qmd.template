@@ -1,0 +1,51 @@
+---
+title: "<nn> <Analysis section title>"
+format:
+  html:
+    output-ext: htm
+---
+
+<!-- Analysis section template (skill GSE140291-project-conventions).
+     Nothing below hard-codes sample names, groups or contrasts: they all come from the design file. -->
+
+```{python}
+#| label: setup
+#| output: false
+import pandas as pd, numpy as np, yaml
+from pathlib import Path
+
+SECTION = "<nn>_<section_name>"            # used for the output folder and the report text
+ROOT    = Path("<project>")                # project root (general-setup-folder-structure-and-project-directory)
+design  = yaml.safe_load((ROOT / "scripts/bulkRNAseq-enteric-neuron/design/GSE140291.design.yaml").read_text())
+samples = pd.read_csv(ROOT / "scripts/bulkRNAseq-enteric-neuron/design/GSE140291.samples.csv")
+colours = pd.read_csv(ROOT / design["reporting"]["colour_sheet"])
+OUT     = ROOT / "workdir" / SECTION
+OUT.mkdir(parents=True, exist_ok=True)
+
+counts  = pd.read_csv(ROOT / design["data"]["counts_raw"], sep="\t", index_col=0)
+assert set(samples["sampleName"]).issubset(counts.columns), "counts columns must be sample.id values"
+```
+
+**Input:** `{python} f"{counts.shape[0]:,} genes x {counts.shape[1]} libraries"`.
+
+## Analysis
+
+```{python}
+#| label: analysis
+# One block per contrast in design["design"]["contrasts"]; the 1_ group is the numerator.
+# DE runs in R (DESeq2) and returns a TSV keyed by gene_id; plots and tables are made from that TSV.
+for con in design["design"]["contrasts"]:
+    pass
+```
+
+## Outputs
+
+```{python}
+#| label: save
+# DE tables:  OUT / "dge" / f"GSE140291.{con['column']}.dge.tsv"
+# Figures:    colours from the colour sheet (general-figure-and-sample-styles-skill)
+# Legends:    numbered, with a download link to the table (general-html-report-style)
+```
+
+Parameters used in this section: padj cut-off `{python} design["analysis"]["padj_cutoff"]`,
+gene filter `{python} f'>= {design["analysis"]["min_count"]} counts in >= {design["analysis"]["min_samples"]} libraries'`.

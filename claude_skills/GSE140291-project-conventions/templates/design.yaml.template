@@ -1,0 +1,65 @@
+# <project_id>.design.yaml - bulk RNA-seq analysis design (skill GSE140291-project-conventions)
+# Human readable, version-controlled in scripts/<repo>/design/. Samples are listed in the sample sheet (one row each).
+# Generated once from the legacy design table with scripts/design_txt_to_yaml.py, then maintained by hand.
+# Fill in what is known; ask the analyst for anything still marked "ASK".
+
+project:
+  project_id: <project_id>             # used in output names: <project_id>.counts.raw.tsv, <project_id>.<comp_n>.dge.tsv
+  project_name: ASK
+  lab: ASK
+  scientist: ASK
+  analyst: ASK                         # Computational Biology author(s)
+  accession: ASK                       # GEO series (GSE...) or ASF run id
+  experiment_type: bulk_rna_seq
+  species: ASK
+  genome_build: ASK
+  ensembl_release: ASK
+
+documentation:
+  title: ASK
+  subtitle: ASK
+  abstract: ASK
+
+data:
+  design_table: data/metadata/base.data.txt   # single source of truth for factors and contrasts
+  fastq_dir: ASK
+  pipeline_run: ASK                    # nf-core/rnaseq run directory + version, or the ASF counts delivery
+  counts_raw: data/counts/<project_id>.counts.raw.tsv
+  counts_norm: data/counts/<project_id>.counts.tpm.tsv
+  samples_sheet: <project_id>.samples.csv
+
+design:
+  n_samples: ASK
+  sample_key: sample.id                # biological sample name, used in every figure, table and report
+  run_key: sampleID                    # joins to the sequencing output (SRR run accession / LIMS id)
+  provenance_columns: []               # e.g. [GSM, lims.id, original.sample.name]
+  factors:
+    - {column: f_<Factor>, name: <Factor>, levels: "<level> (n=..), <level> (n=..)"}
+    # a factor recorded but not modelled (e.g. f_SeqRun) carries: modelled: false
+  lrt_models:
+    - {column: LRT_<Factor>, factor: <Factor>}
+  contrasts:                           # positive log2FC = higher in the 1_ (numerator) group
+    - column: comp_1
+      numerator: 1_<group>
+      reference: 2_<group>
+      n_numerator: ASK
+      n_reference: ASK
+      question: ASK
+
+analysis:
+  de_engine: ASK                       # proposed: DESeq2 (Wald per contrast, LRT per lrt_model)
+  model: ASK
+  covariates: []
+  min_count: 10                        # gene kept if >= min_count in >= min_samples libraries
+  min_samples: 3
+  padj_cutoff: 0.05
+  lfc_highlight: 1                     # |log2FC| used for highlighting in figures only
+  shrink_lfc: true
+
+reporting:
+  colour_sheet: scripts/<repo>/design/sample.name.and.group.colors.csv
+  dge_dir: workdir/<book>/dge
+  gene_table: workdir/<book>/<project_id>.gene.table.tsv
+  biologic_project_id: ASK             # only if a bioLOGIC site / viewer is wanted
+
+reference_gene_sets: []                # - {label: Hallmark Signatures, table: mysigdb_h_hallmarks}

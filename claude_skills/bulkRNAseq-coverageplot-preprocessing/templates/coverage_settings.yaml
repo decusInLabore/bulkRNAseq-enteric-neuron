@@ -1,0 +1,30 @@
+# coverage_settings.yaml - inputs and parameters of the <NN_coverage_plots> module
+# (skill bulkRNAseq-coverageplot-preprocessing). Paths are relative to the project folder.
+module: <NN_coverage_plots>
+bam_dir: workdir/nfcore_rnaseq/rnaseq-results/star_rsem
+bam_suffix: .markdup.sorted.bam          # file = <sample.id><bam_suffix>
+gtf: <absolute path of the GTF used by the alignment (same release as the counts)>
+genome: <assembly (annotation release)>
+library:
+  paired: true
+  strandedness: reverse                  # read 1 antisense to the transcript (dUTP / TruSeq stranded)
+  strand_mode: 2                         # GenomicAlignments strandMode: pair strand = strand of read 2
+  read_length: 101
+filters:
+  proper_pair: true
+  secondary: exclude
+  supplementary: exclude
+  qc_fail: exclude
+  duplicates: keep                       # marked, not removed (as in the gene-level counts)
+normalisation:
+  method: deseq2_size_factor             # coverage / size factor of the main analysis
+  raw_counts: data/rsem.count.txt
+  normalised_counts: workdir/01_main_analysis/normalised_counts.tsv
+flank:
+  min_bp: 1000
+  fraction: 0.05                         # flank = max(min_bp, fraction x gene length) each side
+genes:                                   # one entry per gene; role: knockout | control | splicing | interest
+  - symbol: <GeneSymbol>
+    role: <role>
+    note: "<one sentence: why this gene, which exon/isoform event is documented>"
+    reference_transcript: <ENSMUST...>             # optional: transcript whose exon numbers the figures print

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-02T00:10:22",
+  "host": "clvd1-db-u-p-31.thecrick.org",
+  "port": 6008,
+  "database": "reference_categories_db_new",
+  "collections": ["mysigdb_h_hallmarks", "mysigdb_c2_KEGG", "mysigdb_c2_REACTOME", "mysigdb_c2_biocarta", "mysigdb_c2_1329_canonical_pathways", "mysigdb_c5_BP", "mysigdb_c5_MF", "mysigdb_c5_CC", "mysigdb_c3_TF_targets", "ag_lab_categories", "<lab>_lab_categories"],
+  "n_sets": 9527,
+  "min_set_size": 5,
+  "max_set_size": 2000,
+  "gene_id": "mgi_symbol"
+}

@@ -1,0 +1,4 @@
+sample_id	gsm	title	srx	srr	runs_in_sample	layout	mate	read_count	base_count	read_length	url	md5	bytes	target_file	link_name	source
+Bern_ColNeg_1	GSM4158965	Bern_ColNeg_1	SRX7131189	SRR10435390	1	SINGLE	SE	18300386	1390829336	76	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR104/090/SRR10435390/SRR10435390.fastq.gz	ed36474989a1a49f832178094efa29ca	762895885	SRR10435390.fastq.gz	Bern_ColNeg_1.fastq.gz	ENA
+Bern_ColNeg_2	GSM4158966	Bern_ColNeg_2	SRX7131190	SRR10435391	1	SINGLE	SE	31314974	2379938024	76	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR104/091/SRR10435391/SRR10435391.fastq.gz	477b2749ee61240e0c88d82197e85602	1308834686	SRR10435391.fastq.gz	Bern_ColNeg_2.fastq.gz	ENA
+Bern_ColNeg_3	GSM4158967	Bern_ColNeg_3	SRX7131191	SRR10435392	1	SINGLE	SE	24430864	1856745664	76	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR104/092/SRR10435392/SRR10435392.fastq.gz	6a5b8942c920c0d9b86d15889051f9a3	1023453457	SRR10435392.fastq.gz	Bern_ColNeg_3.fastq.gz	ENA

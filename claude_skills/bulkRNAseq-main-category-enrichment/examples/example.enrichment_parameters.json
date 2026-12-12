@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-02T00:23:51",
+  "fgsea_version": "1.34.2",
+  "n_categories": 9527,
+  "min_set_size": 15,
+  "max_set_size": 500,
+  "ranking": "Wald statistic, decreasing; shrunken log2FC ranking kept as a comparison column",
+  "seed": 42,
+  "hypergeometric_universe": "genes tested in that comparison with a gene symbol"
+}

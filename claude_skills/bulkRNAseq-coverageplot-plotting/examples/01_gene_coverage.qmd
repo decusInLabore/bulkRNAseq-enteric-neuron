@@ -1,0 +1,124 @@
+---
+title: "<Gene> read coverage"
+format:
+  html:
+    output-ext: htm
+---
+
+<!-- Generic worked example (placeholders): <Gene> = knockout_settings `gene`; exon numbers shown (retained 2-4,
+     deleted 5-9/10, junctions 3-4 / 4-5) illustrate one allele layout - replace them with the values of the
+     project's knockout block and rewrite the interpretation from the numbers of the actual run. -->
+```{r setup-gene, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+source("R/knockout_estimate.R")
+rn_init(chapter = "01_gene_coverage.qmd", html_out = HTML_DIR)
+ko  <- cov_cfg$knockout
+obj <- read_gene_coverage(ko$gene)
+groups <- setNames(dfDesign$sample.group, dfDesign$sample.id)
+groups <- groups[order(match(groups, sample_groups), seq_along(groups))]
+ref <- ko$reference_transcript
+## exons 5-10 of the reference transcript, plus the alternative terminal exon 10 of the short isoforms
+ref_ex <- obj$exons[obj$exons$transcript_id == ref]
+del_n  <- c(unlist(ko$deleted_exons), max(as.integer(ref_ex$exon_number)))
+hl <- as.data.frame(ref_ex[as.integer(ref_ex$exon_number) %in% del_n])[, c("start", "end")]
+alt10 <- obj$exons[obj$exons$exon_number == "10" & obj$exons$transcript_id != ref & start(obj$exons) > max(end(ref_ex))]
+if (length(alt10)) hl <- rbind(hl, as.data.frame(reduce(alt10))[, c("start", "end")])
+n_g <- table(factor(groups, levels = sample_groups))
+grp_txt <- paste(sprintf("%s (n = %d)", names(n_g), n_g), collapse = ", ")
+```
+
+The figures in this chapter show where along *<Gene>* the reads fall. If the knockout works as designed, the
+KO groups keep the coverage of exons 1-4 and lose part of the coverage of exons 5-10 (yellow bands).
+
+### How to read the coverage figures
+
+Each grey-framed track is one sample group. The height is the number of sequenced fragments covering each
+position, divided by the DESeq2 size factor of the sample, so tracks are comparable between samples and with
+the normalised counts of the main analysis. Only fragments from the *<Gene>* strand are counted (the library is
+reverse-stranded), and introns are not counted as covered.
+
+The shading shows how well the replicates of a group agree. At every position the replicate values are
+sorted: the darkest layer reaches the height that *all* replicates of the group exceed, and every lighter
+layer one replicate fewer, down to the faintest layer reached by the single highest replicate. A track that
+is mostly dark has consistent replicates; a large pale fringe means one or two mice differ.
+
+Below the tracks are the Ensembl transcripts of *<Gene>*. The reference transcript <Gene>-<nnn> is drawn first, with
+its exon numbers in blue. Thick boxes are exons of protein-coding transcripts, thin boxes exons of other
+transcripts, and the line joins the exons of one transcript; `>` gives the direction of transcription.
+
+```{r gene-locus, results="asis", fig.show="hide"}
+p <- cov_plot_gene(obj, groups, group_cols, view = "locus", highlight = hl, reference = ref,
+                   title = "<Gene> - whole locus", subtitle = grp_txt)
+rn_save_plot(p, "gene_coverage_locus", width = 12, height = 8.5)
+cat(rn_figure("gene_coverage_locus", sprintf(paste0(
+  "<b>Read coverage across the whole <i>&lt;Gene&gt;</i> locus</b> (chr<n>, <genome>, %s strand), per sample group: %s. ",
+  "Coverage = fragments per base divided by the DESeq2 size factor; shading = number of replicates reaching ",
+  "each coverage level (darkest: all replicates). Yellow: exons 5-10 of %s and the alternative terminal exon 10 ",
+  "of the short isoforms, the exons removed from the mRNA by Cre recombination. Introns take most of the ",
+  "length at this scale; the next figure compresses them."),
+  as.character(strand(obj$gene)), grp_txt, ref)))
+```
+
+```{r gene-exons, results="asis", fig.show="hide"}
+p <- cov_plot_gene(obj, groups, group_cols, view = "exons", highlight = hl, reference = ref,
+                   title = "<Gene> - exons (introns compressed)", subtitle = grp_txt)
+rn_save_plot(p, "gene_coverage_exons", width = 12, height = 8.5)
+cat(rn_figure("gene_coverage_exons", sprintf(paste0(
+  "<b>Read coverage of the <i>&lt;Gene&gt;</i> exons</b>, per sample group (%s). Exonic regions (plus 30 bp) at full ",
+  "scale; every intron is compressed to the same short gap (dotted lines), so the exons can be compared. ",
+  "Tick labels: genomic position (Mb) of the exon start. Yellow: exons removed by recombination (exons 5-10). ",
+  "Coverage and shading as in the previous figure."), grp_txt)))
+```
+
+```{r gene-samples, results="asis", fig.show="hide"}
+p <- cov_plot_samples(obj, groups, sample_cols, view = "exons", highlight = hl, reference = ref,
+                      title = "<Gene> - exons, per mouse")
+rn_save_plot(p, "gene_coverage_per_sample", width = 12, height = 14)
+cat(rn_figure("gene_coverage_per_sample", paste0(
+  "<b>Read coverage of the <i>&lt;Gene&gt;</i> exons in every mouse</b>, ordered by group, in the sample colours of ",
+  "the main analysis. Each track has its own y axis, so the shape (exons 1-4 versus the yellow exons 5-10) ",
+  "can be compared between mice independently of how much <i>&lt;Gene&gt;</i> each sample expresses.")))
+```
+
+### Coverage per exon
+
+```{r gene-exon-table}
+## mean normalised coverage of each exon of the reference transcript (+ alternative exon 10), per sample
+ex_list <- lapply(sort(as.integer(unique(ref_ex$exon_number))), function(i) ref_ex[as.integer(ref_ex$exon_number) == i])
+names(ex_list) <- sprintf("exon %d", sort(as.integer(unique(ref_ex$exon_number))))
+if (length(alt10)) ex_list[["exon 10 (short isoforms)"]] <- reduce(alt10)
+m <- t(vapply(ex_list, function(e) ko_mean_coverage(obj, e, names(groups)) / obj$size_factors[names(groups)], numeric(length(groups))))
+colnames(m) <- names(groups)
+gm <- sapply(sample_groups, function(g) rowMeans(m[, names(groups)[groups == g], drop = FALSE]))
+st <- tapply(dfDesign[[ko$stratify_by]], dfDesign$sample.group, unique)
+ctrl_g <- sample_groups[grepl(paste0("^", ko$control_label), sample_groups)]
+ko_g   <- setdiff(sample_groups, ctrl_g)
+tab <- data.frame(exon = rownames(m),
+                  location = vapply(ex_list, function(e) sprintf("%d-%d", min(start(e)), max(end(e))), ""),
+                  length_bp = vapply(ex_list, function(e) sum(width(reduce(e))), 0),
+                  removed_by_recombination = ifelse(grepl("^exon (5|6|7|8|9|10)", rownames(m)), "yes", "no"),
+                  round(gm, 1), check.names = FALSE, row.names = NULL)
+for (g in ko_g) {
+  cg <- ctrl_g[st[ctrl_g] == st[g]]
+  tab[[sprintf("ratio %s / %s", g, cg)]] <- round(gm[, g] / gm[, cg], 2)
+}
+rn_table(tab, "gene_exon_coverage", paste0(
+  "<b>Mean normalised coverage of each <i>&lt;Gene&gt;</i> exon per group</b> (fragments per base / DESeq2 size factor, ",
+  "averaged over the exon and over the mice of the group), exon numbers of ", ref, ". ",
+  "The ratio columns divide each KO group by the control group of the same stratum. ",
+  "Exons 5-10 are removed from the mRNA by Cre recombination."))
+```
+
+```{r gene-exon-summary, results="asis"}
+r_cols <- grep("^ratio", names(tab), value = TRUE)
+pick <- function(rows, col) range(tab[[col]][rows])
+ret <- tab$exon %in% sprintf("exon %d", unlist(ko$retained_exons))
+del <- tab$exon %in% sprintf("exon %d", unlist(ko$deleted_exons))
+for (col in r_cols) cat(sprintf("- **%s**: exons 2-4 %.2f to %.2f; exons 5-9 %.2f to %.2f.\n",
+                                sub("^ratio ", "", col), pick(ret, col)[1], pick(ret, col)[2], pick(del, col)[1], pick(del, col)[2]))
+```
+
+<Interpretation, written from the table above: where along the reference transcript the KO / control ratio
+changes, whether that matches the allele description, and whether the change is consistent across strata. The
+[next chapter](02_gene_knockout.htm) estimates the drop per sample and checks every sample's reads against its label.>

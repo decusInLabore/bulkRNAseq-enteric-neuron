@@ -1,0 +1,34 @@
+---
+title: "Review: the results against the stated goals"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-review, results="hide", message=FALSE, warning=FALSE}
+source("_common.R"); source("report_helpers.R")
+rn_init(chapter = "<nn>_result_review.qmd", html_out = HTML_DIR)
+```
+
+## The stated goal
+<the analyst's own words, from the project metadata>
+
+## What the data support
+<table: question, comparison, group sizes, significant genes - every number read from a saved table>
+<numbered statements, each with its evidence>
+
+## What the data do not support, and why
+### <headline result> is a property of <group>
+<the per-sample score figure that shows it>
+
+### The effectors the field expects do not move
+<table of named genes with fold change and adjusted p-value in each comparison>
+
+## How this fits the published picture
+<two or three retrieved papers, each framed as: premise supported? competing mechanism? expected effect size?>
+
+## What would settle the open questions
+<table: question, the test that answers it, priority; mark what can be done with data already on disk>
+
+## References
+<links>

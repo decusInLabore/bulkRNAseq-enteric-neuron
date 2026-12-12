@@ -1,0 +1,12 @@
+comparisonID	comparison	differs_in	held_constant	n_1	n_2	check
+comp_1	ColPos_vs_ColNeg	Fraction	Tissue=Colon	8	8	1_ColPos n=8 complete(Tissue=Colon,Fraction=Neuronal) ; 2_ColNeg n=8 complete(Tissue=Colon,Fraction=NonNeuronal)
+comp_2	SiPos_vs_SiNeg	Fraction	Tissue=SI	8	8	1_SiPos n=8 complete(Tissue=SI,Fraction=Neuronal) ; 2_SiNeg n=8 complete(Tissue=SI,Fraction=NonNeuronal)
+comp_3	ColPos_vs_SiPos	Tissue	Fraction=Neuronal	8	8	1_ColPos n=8 complete(Tissue=Colon,Fraction=Neuronal) ; 2_SiPos n=8 complete(Tissue=SI,Fraction=Neuronal)
+comp_4	Bern_ColPos_vs_Crick_ColPos	Facility	Tissue=Colon,Fraction=Neuronal	4	4	1_Bern_ColPos n=4 complete(Facility=Bern,Tissue=Colon,Fraction=Neuronal,SeqRun=Bern) ; 2_Crick_ColPos n=4 complete(Facility=Crick,Tissue=Colon,Fraction=Neuronal)
+comp_5	Bern_SiPos_vs_Crick_SiPos	Facility	Tissue=SI,Fraction=Neuronal	4	4	1_Bern_SiPos n=4 complete(Facility=Bern,Tissue=SI,Fraction=Neuronal,SeqRun=Bern) ; 2_Crick_SiPos n=4 complete(Facility=Crick,Tissue=SI,Fraction=Neuronal)
+comp_6	Bern_ColNeg_vs_Crick_ColNeg	Facility	Tissue=Colon,Fraction=NonNeuronal	4	4	1_Bern_ColNeg n=4 complete(Facility=Bern,Tissue=Colon,Fraction=NonNeuronal,SeqRun=Bern) ; 2_Crick_ColNeg n=4 complete(Facility=Crick,Tissue=Colon,Fraction=NonNeuronal)
+comp_7	Bern_SiNeg_vs_Crick_SiNeg	Facility	Tissue=SI,Fraction=NonNeuronal	4	4	1_Bern_SiNeg n=4 complete(Facility=Bern,Tissue=SI,Fraction=NonNeuronal,SeqRun=Bern) ; 2_Crick_SiNeg n=4 complete(Facility=Crick,Tissue=SI,Fraction=NonNeuronal)
+comp_8	Crick_ColPos_vs_Crick_ColNeg	Fraction	Facility=Crick,Tissue=Colon	4	4	1_Crick_ColPos n=4 complete(Facility=Crick,Tissue=Colon,Fraction=Neuronal) ; 2_Crick_ColNeg n=4 complete(Facility=Crick,Tissue=Colon,Fraction=NonNeuronal)
+comp_9	Bern_ColPos_vs_Bern_ColNeg	Fraction	Facility=Bern,Tissue=Colon,SeqRun=Bern	4	4	1_Bern_ColPos n=4 complete(Facility=Bern,Tissue=Colon,Fraction=Neuronal,SeqRun=Bern) ; 2_Bern_ColNeg n=4 complete(Facility=Bern,Tissue=Colon,Fraction=NonNeuronal,SeqRun=Bern)
+comp_10	Crick_SiPos_vs_Crick_SiNeg	Fraction	Facility=Crick,Tissue=SI	4	4	1_Crick_SiPos n=4 complete(Facility=Crick,Tissue=SI,Fraction=Neuronal) ; 2_Crick_SiNeg n=4 complete(Facility=Crick,Tissue=SI,Fraction=NonNeuronal)
+comp_11	Bern_SiPos_vs_Bern_SiNeg	Fraction	Facility=Bern,Tissue=SI,SeqRun=Bern	4	4	1_Bern_SiPos n=4 complete(Facility=Bern,Tissue=SI,Fraction=Neuronal,SeqRun=Bern) ; 2_Bern_SiNeg n=4 complete(Facility=Bern,Tissue=SI,Fraction=NonNeuronal,SeqRun=Bern)

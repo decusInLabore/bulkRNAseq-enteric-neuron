@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-02T10:32:59",
+  "de_engine": "DESeq2",
+  "DESeq2_version": "1.48.1",
+  "shrinkage_when_betaPrior_false": "normal",
+  "count_cut_off": 10,
+  "padj": 0.05,
+  "n_top_variable_genes": 1000,
+  "n_genes_in": 55414,
+  "n_genes_kept": 24613,
+  "per_comparison_normalisation": true
+}

@@ -1,0 +1,103 @@
+# Example result-summary presentation spec for build_presentation.py (skill bulkRNAseq-powerpoint-presentation).
+# Generic skeleton with placeholders: copy to scripts/<repo>/analysis/NN_presentation/<id>.presentation_spec.yaml,
+# replace every <...> and every EXAMPLE slide with the approved ghost deck. Only results already in html_local/ are used.
+# Paths are relative to project_dir. Slide size 13.33 x 7.5 in; content area y 1.7-6.85 in (footer at 6.99 in).
+project_dir: /nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis
+template: presentations/template/Crick_PowerPoint_Template.potx
+metadata_json: scripts/bulkRNAseq-enteric-neuron/design/GSE140291.metadata.json
+output: presentations/GSE140291.result.summary.pptx
+work_dir: workdir/<NN_presentation>/figures_downsized
+dpi: 150
+footer: "GSE140291 · <short title> · bulk RNA-seq result summary"
+
+# Every number quoted on a slide that is not printed by a table element is asserted here against its source table.
+checks:
+  - {id: sig_comp1, file: html_local/01_main_analysis/report_tables/GSE140291.dge_summary.xlsx, query: "comparison == '<comparison of comp_1>'", column: significant, expect: <n>}
+  - {id: pc1_var, file: workdir/01_main_analysis/pca_variance.tsv, query: "PC == 'PC1'", column: percent_variance, expect: <percent>, tol: 0.05}
+  - {id: n_lrt, file: html_local/01_main_analysis/report_tables/GSE140291.lrt_summary.xlsx, query: "model == '<LRT column>'", column: significant, expect: <n>}
+
+slides:
+  # 1 ------------------------------------------------------------------------------------------------- cover
+  - kind: cover
+    layout: Title Slide
+    title: "{experiment_title}"
+    title_size: 44
+    subtitle_size: 16
+    subtitle:
+      - "Project {project_id} · bulk RNA-seq result summary · {organization}"
+      - "Lab: {labname} · Scientist: {scientist} · Computational Biology: {analyst}"
+    notes: "Cover fields read from the metadata JSON (experiment_title, project_id, labname, scientist, analyst)."
+
+  # 2 ------------------------------------------------------------------------------------------------- overview (answer first)
+  - layout: Bullet Point
+    title: "Overview: <the answer in one sentence>"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.6, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - "**<Key message 1>.** <supporting numbers, each asserted under checks>"
+          - "**<Key message 2>.** <supporting numbers>"
+      - type: text
+        box: [8.6, 1.75, 4.2, 5.0]
+        size: 15
+        items:
+          - {text: "**Contents**", space_after: 10}
+          - "1  Objectives and approach"
+          - "2  <Section>"
+          - "3  Summary and next steps"
+
+  # 3 ------------------------------------------------------------------------------------------------- approach + process map
+  - layout: Bullet Point
+    title: "Approach: <one line>"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 6.3, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - "**Differential expression**: DESeq2, model ~ condition; <n> Wald contrasts and <n> likelihood-ratio tests; padj < <cut-off>."
+      - type: figure
+        file: workdir/<NN_presentation>/process_map/_process_map/process_map.png
+        svg: workdir/<NN_presentation>/process_map/_process_map/process_map.svg
+        box: [7.1, 1.6, 5.7, 5.3]
+
+  # 4 ------------------------------------------------------------------------------------------------- design table
+  - layout: Bullet Point
+    title: "Design: <factors, n per group>"
+    elements:
+      - type: table
+        file: html_local/01_main_analysis/report_tables/GSE140291.comparisons.xlsx
+        columns: [column, question, numerator, n_numerator, reference, n_reference]
+        rename: {column: contrast, numerator: numerator, n_numerator: "n", reference: reference, n_reference: "n "}
+        box: [0.55, 1.85, 12.2, 4.5]
+        col_widths: [1.1, 5.2, 1.7, 0.6, 1.7, 0.6]
+        font_size: 12
+        row_height: 0.36
+        name: "Table contrasts"
+
+  # 5 ------------------------------------------------------------------------------------------------- one result figure
+  - layout: Bullet Point
+    title: "<Result headline>"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/<figure>.V<YYYYMMDD>.pdf
+        box: [0.55, 1.7, 7.5, 5.1]
+      - type: text
+        box: [8.4, 1.75, 4.4, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - "<what the figure shows, with n per group>"
+
+  # 6 ------------------------------------------------------------------------------------------------- thank you
+  - kind: closing
+    layout: Thank You
+    title: "Thank you"
+    text:
+      - {text: "Questions and feedback:", space_after: 0}
+      - {text: "<analyst name>", space_after: 0}
+      - {text: "Computational Biology, Bioinformatics and Biostatistics STP,", space_after: 0}
+      - {text: "The Francis Crick Institute", space_after: 0}
+    text_box: [2.83, 2.3, 8.0, 1.43]

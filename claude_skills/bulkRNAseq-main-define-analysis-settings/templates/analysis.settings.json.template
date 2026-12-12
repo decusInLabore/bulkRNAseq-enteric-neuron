@@ -1,0 +1,83 @@
+{
+  "project_id": "<project_id>",
+  "record": "analysis settings (skill bulkRNAseq-main-define-analysis-settings); ASK = still to be answered",
+
+  "project": {
+    "species": "<read from the project metadata>",
+    "genome_build": "<read>",
+    "annotation_release": "<read>",
+    "experiment_type": "<read>"
+  },
+  "library": {
+    "paired_end": "<read>",
+    "strandedness": "<read from the pipeline strand check: unstranded | forward | reverse>",
+    "strandedness_note": "<how it was established, or why it is ASK>",
+    "stranded": "<derived from strandedness>",
+    "read_length": "<median raw read length, e.g. 101bp>",
+    "read_length_note": "<how it was established>"
+  },
+  "data": {
+    "quantification_level": "<gene | transcript>",
+    "counts_file": "<the counts table the analysis reads>",
+    "tpm_file": "<the TPM table the analysis reads>"
+  },
+  "analysis_scope": {
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "de_engine": "<engine the analyst confirmed>",
+    "model": "<model formula>",
+    "covariates": [],
+    "comparisons": ["<comp_ ids from the model table>"],
+    "lrt_models": ["<LRT_ ids from the model table>"],
+    "external_dge_results": "none",
+    "external_lrt_results": "none",
+    "external_pca": "none"
+  },
+  "thresholds": {
+    "padj": "<cut-off for calling a gene significant>",
+    "log2fc_for_tables": "<none, or the cut-off applied to the written tables>",
+    "log2fc_for_highlighting": "<cut-off used to highlight genes in figures>"
+  },
+  "exploratory": {
+    "n_top_variable_genes": "<genes feeding PCA and sample heatmaps>",
+    "genes_of_interest": ["<gene symbols>"]
+  },
+  "timecourse": {
+    "design_column": "<design column holding the time axis, or none>",
+    "units": "<hours | days | none>"
+  },
+  "display": {
+    "project_name": "<short name shown in the viewer>",
+    "count_table_headline": "<headline above the count table>",
+    "count_table_sidelabel": "<axis label for the count values>",
+    "heatmap_headline": "<headline above the heatmaps>"
+  },
+  "biologic": {
+    "viewer_requested": "<true | false>",
+    "primDataDB": "<lab database>",
+    "lab_categories_table": "<lab categories table>",
+    "db_user": "<house default>",
+    "db_host": "<house default>",
+    "db_port": "<house default; not the MySQL default port>"
+  },
+  "reporting": {
+    "tissue": "<tissue>",
+    "collection_details": "<how and when it was collected>",
+    "manuscript_title": "<title for the report front page, or ASK>",
+    "manuscript_abstract": "<abstract, or ASK>"
+  },
+  "reproducibility": {
+    "container_engine": "apptainer/singularity",
+    "container_name": "<image name, read from --container>",
+    "container_crick_path": "<.sif the analysis runs in; default the Crick r450.python310 v3 image>",
+    "container_sif_sha256": "<sha256 of the .sif, computed>",
+    "docker_hub_uri": "docker://<docker hub repository of the same image>",
+    "docker_hub_tag": "<tag; default 2026.11>",
+    "docker_hub_digest": "<sha256 digest of the tag, read from Docker Hub>",
+    "docker_hub_url": "https://hub.docker.com/r/<repository>",
+    "docker_label_sif_sha256": "<label uk.ac.crick.babs.sif.sha256 of the tag, read from the image config>",
+    "docker_matches_crick_image": "<true when the two sha256 values agree>",
+    "definition_file_url": "<GitHub URL of the apptainer definition file>",
+    "git_repo_url": "<https URL of the project repository, from git remote origin>"
+  }
+}

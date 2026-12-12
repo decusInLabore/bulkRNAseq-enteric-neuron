@@ -1,0 +1,82 @@
+# <project_id> input data record (skill bulkRNAseq-main-locate-input-data)
+# Written by scripts/capture_nfcore_provenance.py; every analysis chapter reads its file paths from here.
+# A value written as ASK could not be read from the delivery and must be confirmed with the analyst.
+
+project_id: <project_id>
+quantification_level: gene            # gene (default) | transcript
+
+primary_data:                         # confirmed by the analyst, not guessed
+  run_folder: <.../primary_data/<run_id>>
+  run_id: <run_id>
+  fastq: <resolved path>              # demultiplexed FASTQ files
+  fastqc: <resolved path>             # per-FASTQ FastQC reports      -> QC chapter
+  fastq_screen: <resolved path>       # contamination screen          -> QC chapter
+  multiqc: <resolved path>            # run-level MultiQC report      -> QC chapter
+  n_fastq_files: <n>
+
+nfcore_rnaseq:
+  available: true                     # false -> the pipeline still has to be run
+  results_dir: <.../rnaseq-results>
+  params_file: <pipeline_info/params_*.json; the LATEST one when a run was resumed>
+  n_launch_attempts: <n>              # only written when several params files exist (resumed run)
+  launch_attempts_note: "<which attempt the values above come from>"
+  pipeline: nf-core/rnaseq            # from the Workflow block of the versions file
+  pipeline_version: <vX.Y.Z-gHASH>
+  metadata_sources:                   # which files the run metadata below was read from
+    - "<pipeline_info/pipeline_report.txt, if the run was given --email>"
+    - "<launch_dir/pipeline_report_*.html, the Nextflow execution report>"
+    - "<launch_dir/.nextflow.log>"
+  run_name: <nextflow run name>
+  command: "<full nextflow run command>"
+  profile: <profile>
+  revision: <-r value the pipeline was pinned to>
+  started_at: <timestamp>
+  completed_at: <timestamp>
+  duration: <h m s>
+  launch_dir: <dir the run was started in>
+  work_dir: <nextflow work directory; needed for -resume>
+  container_engine: <singularity|docker>
+  user: <who ran it>
+  aligner: <star_rsem|star_salmon|...>
+  pseudo_aligner: <none|salmon>
+  save_align_intermeds: <true|false>  # true is what publishes the BAM files
+  versions:                           # from nf_core_rnaseq_software_mqc_versions.yml
+    nextflow: <v>
+    star: <v>
+    rsem: <v>
+    salmon: <v>
+    samtools: <v>
+    trimgalore: <v>
+    fastqc: <v>
+    multiqc: <v>                      # not in the versions file; read from multiqc_data.json
+  reference:                          # from --fasta / --gtf, the authority for the annotation release
+    fasta: <genome.fa>
+    gtf: <....gtf>
+    species: <species>
+    genome_build: <build>
+    annotation_source: <ensembl|gencode|refseq>
+    annotation_release: <n>
+    prebuilt_index: <index reused instead of being rebuilt, when one was given>
+  samplesheet: <the file --input pointed at>
+  samplesheet_copy: <repo>/design/<project_id>.nfcore_samplesheet.csv
+  samplesheet_n_samples: <n>
+  samplesheet_header: sample,fastq_1,fastq_2,strandedness
+  counts_files:
+    gene: <*.merged.gene_counts.tsv>
+    transcript: <*.merged.transcript_counts.tsv>
+  tpm_files:
+    gene: <*.merged.gene_tpm.tsv>
+    transcript: <*.merged.transcript_tpm.tsv>
+  counts_used: <the counts file this analysis reads>
+  tpm_used: <the TPM file this analysis reads>
+  other_tables:                       # at the chosen quantification level
+    counts_scaled: <*.merged.<level>_counts_scaled.tsv>
+    counts_length_scaled: <*.merged.<level>_counts_length_scaled.tsv>
+    lengths: <*.merged.<level>_lengths.tsv>
+  multiqc_report: <multiqc/<aligner>/multiqc_report.html>
+  bam_files: <available|not available>
+  bam_dir: <folder holding the published BAMs>
+  n_bam_files: <n>
+  bam_per_sample:                     # the BAM flavours published per sample
+    - "<suffix>"
+  bam_index: "*.bai alongside the sorted BAMs"

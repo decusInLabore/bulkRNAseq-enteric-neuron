@@ -1,0 +1,3 @@
+"comparison"	"comparisonID"	"test"	"type"	"model"	"reducedModel"	"normalizeAllSamplesTogether"	"betaPrior"
+"<name1>_vs_<name2>"	"comp_1"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"LRT_<Factor>"	"LRT_<Factor>"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""

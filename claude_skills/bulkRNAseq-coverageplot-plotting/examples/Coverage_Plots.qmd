@@ -1,0 +1,44 @@
+---
+title: "<project_id> - read coverage of selected genes"
+subtitle: "Bulk RNA-seq of <tissue> - <lab>, <scientist>"
+date: today
+---
+
+```{r setup-overview, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "Coverage_Plots.qmd", html_out = HTML_DIR)
+```
+
+## What this module adds
+
+The main analysis counts reads per gene. A gene-level count cannot show *which part* of a gene lost its reads,
+and an allele or isoform change can affect only part of a gene. This module therefore looks at the reads
+base by base along each gene, in the style of a genome browser, and uses them to
+
+1. (optional) check a knockout directly in the sequencing data and estimate its level in every sample,
+2. show a negative control gene (*Gapdh*), and
+3. give a first look at alternative splicing in <n> genes of interest.
+
+```{r overview-allele, results="asis"}
+## optional knockout section: only when coverage_settings.yaml has a `knockout:` block
+ko <- cov_cfg$knockout
+if (!is.null(ko)) {
+cat(sprintf("## The *%s* allele\n\n", ko$gene))
+n_ctrl <- sum(grepl(paste0("^", ko$control_label), dfDesign$sample.group)); n_ko <- nrow(dfDesign) - n_ctrl
+cat(sprintf(paste0(
+  "%s\n\n%s\n\n",
+  "In this report **Control** (n = %d) are the Cre-negative and **KO** (n = %d) the Cre-positive samples. ",
+  "Exon numbers refer to the Ensembl transcript %s."),
+  ko$allele, ko$mechanism, n_ctrl, n_ko, ko$reference_transcript))
+}
+```
+
+## Chapters
+
+- [Read coverage](01_gene_coverage.htm): coverage tracks of the target gene per group and per sample, with the
+  deleted exons marked, and coverage per exon.
+- [Knockout level](02_gene_knockout.htm) (optional): knockout fraction per sample from exon coverage, splice
+  junctions and reporter reads, with *Gapdh* as negative control, and a genotype check of every sample.
+- [Coverage of all genes](03_gene_coverage_survey.htm): coverage figures of all genes of the module in drop-down
+  menus - exon view, whole locus and per sample - for visual inspection of alternative splicing.

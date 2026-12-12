@@ -1,0 +1,52 @@
+{
+  "biologic": {
+    "website": {
+      "site_url": "https://biologic.crick.ac.uk",
+      "experiment_code": "<experiment_code>",
+      "operational_project_id": "<operational.projects.id - NOT an experiment id>",
+      "operational_project_name": "<operational_project_name>",
+      "sibling_experiment": "<sibling_experiment>",
+      "experiment_name": "<experiment_name>",
+      "main_question": "<main_question>",
+      "short_description": "<short_description>",
+      "lab": "<lab>",
+      "lead_scientist": "<lead_scientist>",
+      "public_access": false,
+      "users": [
+        {
+          "email": "<email>",
+          "name": "<name>",
+          "permission": "WRITE|READ"
+        }
+      ],
+      "create_missing_users": "<create_missing_users>",
+      "web_folder": "<web_folder>",
+      "web_url": "<web_url>",
+      "tabs": [
+        "Main_Analysis.html",
+        "MultiQC.html",
+        "GitHub_Analysis_Repo.html"
+      ],
+      "not_tabs": {
+        "Main_Analysis_notebook.html": "published as Main_Analysis_notebook.htm",
+        "index.html": "redirect stub, not published"
+      },
+      "tables": {
+        "design": "<id>_designTable",
+        "main": "<id>_bulk_rna_seq_table",
+        "counts": "<id>_count_table",
+        "pca": "<id>_PCA",
+        "categories": "<id>_cat_reference_db_table"
+      },
+      "count_table_source": "<count_table_source>",
+      "r_access_user": "<r_access_user>",
+      "reference_category_db": "<reference_category_db>",
+      "project_categories": "<project_categories>",
+      "github_tab": {
+        "file": "GitHub_Analysis_Repo.html",
+        "target": "reproducibility.git_repo_url",
+        "form": "meta-refresh redirect page; written by default whenever the settings record has a git_repo_url"
+      }
+    }
+  }
+}

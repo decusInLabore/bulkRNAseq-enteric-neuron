@@ -1,0 +1,15 @@
+"comparison"	"comparisonID"	"test"	"type"	"model"	"reducedModel"	"normalizeAllSamplesTogether"	"betaPrior"
+"ColPos_vs_ColNeg"	"comp_1"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"SiPos_vs_SiNeg"	"comp_2"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"ColPos_vs_SiPos"	"comp_3"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_ColPos_vs_Crick_ColPos"	"comp_4"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_SiPos_vs_Crick_SiPos"	"comp_5"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_ColNeg_vs_Crick_ColNeg"	"comp_6"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_SiNeg_vs_Crick_SiNeg"	"comp_7"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Crick_ColPos_vs_Crick_ColNeg"	"comp_8"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_ColPos_vs_Bern_ColNeg"	"comp_9"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Crick_SiPos_vs_Crick_SiNeg"	"comp_10"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Bern_SiPos_vs_Bern_SiNeg"	"comp_11"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"LRT_Facility"	"LRT_Facility"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""
+"LRT_Tissue"	"LRT_Tissue"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""
+"LRT_Fraction"	"LRT_Fraction"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""

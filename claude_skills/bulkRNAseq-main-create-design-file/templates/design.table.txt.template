@@ -1,0 +1,2 @@
+"sample.group"	"dataseries"	"sampleID"	"original.sample.name"	"sample.id"	"f_<Factor>"	"LRT_<Factor>"	"comp_1"	"dataseries_color"	"sample.group_color"
+"<group>"	"<series>"	"<LIMS id>"	"<submitter name>"	"<biological sample name>"	"<level>"	"<level or empty>"	"1_<name1> | 2_<name2> | empty"	"#RRGGBB"	"#RRGGBB"

@@ -1,0 +1,148 @@
+{
+  "_comment": "Pre-filled from GEO/ENA by bulkRNAseq-prep-create-design-file-from-GEO; every ASK must be answered by the analyst. Input of create_design_files.py (bulkRNAseq-main-create-design-file).",
+  "project": {
+    "lims_id": "GSE140291",
+    "project_id": "GSE140291",
+    "labname": "Pachnis",
+    "scientist": "Yuuki Obata",
+    "analyst": "Stefan Boeing",
+    "organization": "The Francis Crick Institute",
+    "biologic_project_name": "ASK",
+    "biologic_project_id": "ASK",
+    "experiment_title": "Expression analysis of enteric neurons from the mice housed in different animal facilities (the Francis Crick institute and the University of Bern)",
+    "experiment_description": "Neural control of visceral organ function is essential for homeostasis and health. Intestinal peristalsis is critical for digestive physiology and host defence and is often dysregulated in gastrointestinal (GI) disorders. Luminal factors, such as diet and microbiota regulate neurogenic programs of gut motility, but the underlying molecular mechanisms remain unclear. Here we show that the transcription factor Aryl hydrocarbon Receptor (AhR) functions as a biosensor in intestinal neural circuits linking their functional output to the microbial environment of the gut lumen. Using nuclear RNA sequencing of mouse enteric neurons representing distinct intestinal segments and microbiota states, we demonstrate that the intrinsic neural networks of the colon exhibit unique transcriptional profiles controlled by the combined effects of host genetic programmes and microbial colonisation. Microbiota-induced expression of AhR in neurons of the distal gastrointestinal tract enables them to respond to the luminal environment and induce expression of neuron-specific effector mechanisms. Neuron-specific deletion of Ahr or constitutive overexpression of its negative feedback regulator CYP1A1, results in reduced peristaltic activity of the colon, similar to that observed in microbiota-depleted mice. Finally, expression of Ahr in enteric neurons of antibiotic-treated mice partially restores intestinal motility. Taken together, our experiments identify AhR signalling in enteric neurons as a regulatory node that integrates the luminal environment with the physiological output of intestinal neural circuits towards gut homeostasis and health.\n\nThe enteric nervous system (ENS) encompasses the intrinsic neural networks of the gastrointestinal (GI) tract, which regulate most aspects of intestinal physiology, including peristalsis. In addition to host-specific genetic programmes, microbiota and diet have emerged as critical regulators of gut tissue physiology and changes in the microbial composition of the lumen often accompany GI disorders. However the molecular mechanisms by which gut enviromental factors regulate ENS homeostasis remain unknown. In order to address this issue, we used RNA sequencing to identify genes specifically upregulated in mouse colonic neurons in response to microbial colonisation.",
+    "overall_design": "We developed an adeno-associated virus (AAV)-based strategy for isolation and RNA sequencing of enteric neuron nuclei (nRNAseq) representing different intestinal segments and microbiota states. For isolation of neuronal nuclei from the myenteric plexus, mice were injected intravenously with AAV9-CaMKII-EGFPKASH. 5 weeks after intravenous injection of AAV, the longitudinal smooth muscle layer and associated myenteric plexus were peeled off the wall of the smal intestine (SI) and colon and subjected to Dounce homogenization. After filtering the homogenate to remove large debris, samples were centrifuged at 1000 x G for 10 min at 4°C to obtain a pellet containing muscularis externa nuclei. For flow cytometric analysis, doublet discrimination gating was applied to exclude aggregated nuclei, and intact nuclei were determined by subsequent gating on the area and height of DAPI intensity. Both EGFP+ (neuronal) and EGFP- (non-neuronal) nuclear populations were collected directly into 1.5mL tube containing Trizol LS reagent.",
+    "experiment_type": "bulk_rna_seq",
+    "species": "mus_musculus",
+    "genome_build": "ASK",
+    "release": "ASK",
+    "genome_note": "genome/annotation of the RE-analysis is an analyst decision; the original processing is recorded under geo.original_processing",
+    "paired_end": false,
+    "pubmed_id": "32025031",
+    "scientist_candidates_from_geo": [
+      "Yuuki Obata",
+      "Stefan Boeing",
+      "Vassilis Pachnis"
+    ]
+  },
+  "geo": {
+    "series": "GSE140291",
+    "queried_accession": "GSE140293",
+    "superseries": [
+      "GSE140293"
+    ],
+    "bioproject": "PRJNA589102",
+    "sra_study": "SRP229631",
+    "platform": "GPL21103 (Illumina HiSeq 4000 (Mus musculus))",
+    "instrument": "Illumina HiSeq 4000",
+    "status": "Public on Nov 13 2019",
+    "submission_date": "Nov 12 2019",
+    "last_update_date": "Feb 19 2020",
+    "contributors": [
+      "Yuuki Obata",
+      "Stefan Boeing",
+      "Vassilis Pachnis"
+    ],
+    "contact": {
+      "name": "Vassilis Pachnis",
+      "email": "Vassilis.Pachnis@crick.ac.uk",
+      "laboratory": "Pachnis",
+      "department": "Development and Homeostasis of the Nervous System Laboratory",
+      "institute": "The Francis Crick Institute",
+      "country": "United Kingdom"
+    },
+    "constant_characteristics": {
+      "strain": "C57BL/6",
+      "environmental condition": "Specific pathogen-free (SPF)",
+      "molecule subtype": "Nuclear mRNA"
+    },
+    "extract_protocol": [
+      "Nuclear RNA was isolated using PureLink RNA Micro Kit (Invitrogen #12183016) according to the manufacturer’s instructions.",
+      "Double stranded full-length cDNA was generated using the Ovation RNA-Seq System V2 (NuGen Technologies, Inc.). Following quantification on a Qubit 3.0 fluorometer (Thermo Fisher Scientific, Inc.), cDNA was fragmented to 200bp by acoustic shearing using Covaris E220 instrument (Covaris, Inc.) at standard settings. The fragmented cDNA was then normalized to 100ng, which was used for sequencing library preparation using the Ovation Ultralow System V2 1-96 protocol (NuGen Technologies, Inc.). A total of 8 PCR cycles were used for library amplification. The quality and quantity of the final libraries were assessed with TapeStation D1000 Assay (Agilent Technologies, Inc.). The libraries were then normalized to 2.5 nM, pooled and loaded onto a HiSeq4000 (Illumina, Inc.) to generate 75bp single-end reads."
+    ],
+    "original_processing": {
+      "genome_build": "GRCm38",
+      "ensembl_release": "89",
+      "tools": {
+        "STAR": "2.5.2",
+        "RSEM": "1.3.0",
+        "DESeq2": "1.10.1",
+        "R": "3.3.2"
+      },
+      "data_processing": [
+        "The RSEM package (version 1.3.0) in conjunction with the STAR alignment algorithm (version 2.5.2)  was used for the mapping and subsequent gene-level counting of the sequenced reads with respect to Ensembl GRCm38-release-89 transcriptome",
+        "Differential expression analysis was performed with the DESeq2 package (version 1.10.1) within the R programming environment (version 3.3.2)",
+        "Genome_build: GRCm38",
+        "Supplementary_files_format_and_content: Tab delimited text files containing TMM normalised data. Rows represent ensembl gene identifiers and columns represent individual samples."
+      ],
+      "supplementary_files": [
+        "ftp://ftp.ncbi.nlm.nih.gov/geo/series/GSE140nnn/GSE140291/suppl/GSE140291_p254.count.data.txt.gz"
+      ]
+    }
+  },
+  "input_mode": {
+    "start_from": "fastq",
+    "reason": "public data: raw reads from ENA/SRA (PRJNA589102), re-processed in this project",
+    "fastq_dir": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/fastq/by_sample",
+    "quantification_level": "gene",
+    "counts_out": "data/rsem.count.txt",
+    "tpm_out": "data/dfTPM.txt",
+    "rename_rule": "nf-core samplesheet written in the sample.id names; count columns carry them",
+    "order_rule": "columns re-ordered into the design-table row order (= GEO sample order)"
+  },
+  "sequencing": {
+    "source": "ENA filereport PRJNA589102",
+    "n_runs": 32,
+    "library_layout": "SINGLE",
+    "instrument": "Illumina HiSeq 4000",
+    "mean_read_length": 76.0,
+    "reads_min": 18300386,
+    "reads_max": 44502481,
+    "pipeline": "ASK"
+  },
+  "design": {
+    "sample_group_from": "sample.id_strip_replicate",
+    "dataseries_from": "f_Facility",
+    "passthrough_columns": [
+      "GSM",
+      "LIMS.id"
+    ],
+    "factor_order": [
+      "Facility",
+      "Tissue",
+      "Fraction",
+      "SeqRun"
+    ],
+    "lrt_factors": [
+      "Facility",
+      "Tissue",
+      "Fraction"
+    ],
+    "contrast_source": "prior",
+    "seq_run_note": "f_SeqRun = Bern (OBA633A*), Crick_2017 (OBA483A*, rep 4), Crick_2018 (OBA592A*, reps 1-3); recorded, not modelled"
+  },
+  "colors": {
+    "status": "PROVISIONAL - palette needs analyst/scientist confirmation",
+    "source": "project palette chosen at design time: Bern = red/orange family, Crick = blue/purple family; Neuronal (Pos) dark, NonNeuronal (Neg) light; Colon red/blue vs SI orange/purple",
+    "sample_group_color": {
+      "Bern_ColNeg": "#f4a582",
+      "Bern_ColPos": "#b2182b",
+      "Bern_SiNeg": "#fdd0a2",
+      "Bern_SiPos": "#d95f0e",
+      "Crick_ColNeg": "#92c5de",
+      "Crick_ColPos": "#2166ac",
+      "Crick_SiNeg": "#b2abd2",
+      "Crick_SiPos": "#542788"
+    },
+    "dataseries_color": {
+      "Bern": "#b2182b",
+      "Crick": "#2166ac"
+    }
+  },
+  "database": {
+    "primDataDB": "ASK",
+    "experiment_type": "bulk_rna_seq",
+    "calculate_DGE": true,
+    "calculate_LRT": true
+  }
+}

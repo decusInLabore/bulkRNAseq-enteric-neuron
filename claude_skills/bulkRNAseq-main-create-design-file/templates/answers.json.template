@@ -1,0 +1,44 @@
+{
+  "_comment": "Answers collected from the analyst (skill bulkRNAseq-main-create-design-file). Input of create_design_files.py.",
+  "project": {
+    "lims_id": "<GEO series or ASF/LIMS run id, e.g. GSE140291>",
+    "project_id": "<same, used in file names>",
+    "labname": "<lab name as in bioLOGIC, e.g. Pachnis>",
+    "scientist": "<whose experiment this is>",
+    "analyst": "<Computational Biology author>",
+    "biologic_project_name": "<project the experiment belongs to>",
+    "biologic_project_id": "<numeric bioLOGIC project id>",
+    "experiment_title": "<short title>",
+    "experiment_description": "<the scientist's own text, verbatim; becomes the report abstract>",
+    "experiment_type": "bulk_rna_seq",
+    "species": "<e.g. mus_musculus>",
+    "genome_build": "<e.g. GRCm39>",
+    "release": "<e.g. release-105; ASK for GSE140291>",
+    "paired_end": true
+  },
+  "input_mode": {
+    "start_from": "count_matrix | fastq",
+    "counts_source": "<path to the delivered count matrix, if starting from counts>",
+    "tpm_source": "<path to the TPM table>",
+    "quantification_level": "gene",
+    "counts_out": "data/rsem.count.txt",
+    "tpm_out": "data/dfTPM.txt",
+    "rename_rule": "columns renamed from design column 'sampleID' (LIMS) to 'sample.id' (biological name)",
+    "order_rule": "columns re-ordered into the design-table row order"
+  },
+  "design": {
+    "sample_group_from": "sample.id_strip_replicate",
+    "dataseries_from": "<factor column used as the data series, e.g. f_Facility>"
+  },
+  "colors": {
+    "status": "<confirmed | PROVISIONAL - mapping needs analyst confirmation>",
+    "source": "<one line on how the palette was chosen; no paths into other projects>",
+    "sample_group_color": {"<own sample.group>": "#RRGGBB"},
+    "dataseries_color": {"<own dataseries>": "#RRGGBB"}
+  },
+  "database": {
+    "primDataDB": "<bioLOGIC data schema of the lab>",
+    "calculate_DGE": true,
+    "calculate_LRT": true
+  }
+}

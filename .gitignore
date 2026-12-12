@@ -1,0 +1,42 @@
+# GSE140291 (bulkRNAseq-enteric-neuron) repository: code and small records only. Data, rendered reports and caches stay in the project
+# folder outside the repo (data/, workdir/, html_local/, envs/).
+
+# renv: only renv.lock (+ activate.R / settings.json if present) is versioned
+**/renv/library/
+**/renv/staging/
+**/renv/local/
+**/renv/python/
+**/renv/sandbox/
+
+# Quarto caches and rendered output (they hold rendered pages, including the data-access credentials)
+**/_freeze/
+**/.quarto/
+**/_book/
+**/_site/
+*.html
+*.htm
+!claude_skills/**/templates/**/*.html
+!claude_skills/**/reference/**/*.html
+
+# Jupyter / python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Slurm and pipeline logs
+*.out
+*.err
+.nextflow*
+work/
+
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+
+# large binaries
+*.sif
+*.rds
+*.h5ad
+*.bam
+*.fastq.gz

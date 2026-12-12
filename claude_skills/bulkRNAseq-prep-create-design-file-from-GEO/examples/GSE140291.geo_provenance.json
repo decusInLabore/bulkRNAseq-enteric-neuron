@@ -1,0 +1,146 @@
+{
+  "generated": "2026-12-12T16:18:42+00:00",
+  "generator": "bulkRNAseq-prep-create-design-file-from-GEO/scripts/create_design_from_geo.py",
+  "generator_sha256": "d063ffb876b8d1fd5085b8f4bc293992e945b20cef957c524cf96feab0d6c9dd",
+  "main_module_script": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/claude_skills/bulkRNAseq-main-create-design-file/scripts/create_design_files.py",
+  "main_module_script_sha256": "433682e0d17bb87d200d880a449a32e607c6648b9a4c9322b8f348bc9e6fc24b",
+  "series": "GSE140291",
+  "queried": "GSE140293",
+  "sources": [
+    {
+      "what": "GEO family SOFT",
+      "accession": "GSE140293",
+      "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE140nnn/GSE140293/soft/GSE140293_family.soft.gz",
+      "local": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/geo_cache/GSE140293_family.soft.gz",
+      "sha256": "d86540299132730a560379a35bb526e2f52f44da9d7c8507cf5c808ee8490c7f",
+      "retrieved": "2026-12-12T16:18:42+00:00"
+    },
+    {
+      "what": "GEO family SOFT (SubSeries)",
+      "accession": "GSE140291",
+      "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE140nnn/GSE140291/soft/GSE140291_family.soft.gz",
+      "local": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/geo_cache/GSE140291_family.soft.gz",
+      "sha256": "eb1b45f29aa3cbb65187ab937903896bf8e72dab2c99e8dfe7e2e6ebebe317e2",
+      "retrieved": "2026-12-12T16:18:42+00:00"
+    },
+    {
+      "what": "ENA filereport read_run",
+      "accession": "PRJNA589102",
+      "url": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA589102&result=read_run&fields=run_accession,sample_accession,secondary_sample_accession,experiment_accession,study_accession,secondary_study_accession,sample_alias,sample_title,experiment_title,library_layout,library_strategy,library_source,instrument_model,read_count,base_count,fastq_ftp,fastq_md5,fastq_bytes&format=tsv",
+      "local": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/geo_cache/PRJNA589102.ena_filereport.tsv",
+      "sha256": "908743f4b77b93b1b0f25db8ea7649feb235d0829d2448b2c0d78fb9af48faa3",
+      "retrieved": "2026-12-12T16:18:42+00:00",
+      "n_runs": 32
+    }
+  ],
+  "prior_design_file": {
+    "path": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/data/metadata/prior.p254.design.file.txt",
+    "sha256": "b424ac09d68607bf2d24debcc2b74aa9962d5b0f5715f518f8f63e0265730ca1",
+    "key": "sample.id",
+    "match_on": "title",
+    "access": "read-only"
+  },
+  "curation_file": {
+    "path": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.geo_curation.json",
+    "sha256": "1a12e05cf3b08a1793bf5c63296b9db5d613e4ad7bd87407055dafea68baedf7"
+  },
+  "review": {
+    "table": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/design_review_GSE140291.tsv",
+    "contrasts": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/workdir/design_review_GSE140291.contrasts.tsv",
+    "sha256": "6f9de7e3d7e83f57701ad13a5b3f97802e15e8ecb8e3871d0a000d51d4508def",
+    "confirmed": "emit --confirmed at 2026-12-12T16:18:42+00:00"
+  },
+  "column_sources": {
+    "sampleID": "ENA run_accession (one run per GSM), joined by Sample_relation SRA=experiment_accession, fallback sample_alias=GSM",
+    "sample.id": "GEO Sample_title, cleaned with safe_name",
+    "original.sample.name": "GEO Sample_title",
+    "GSM": "GEO ^SAMPLE accession",
+    "sample.group": "main-module rule sample.id_strip_replicate",
+    "dataseries": "f_Facility",
+    "f_Facility": "GEO Sample_characteristics_ch1 'animal facility' mapped {'University of Bern': 'Bern', 'The Francic Crick Institute': 'Crick'}",
+    "f_Tissue": "GEO Sample_characteristics_ch1 'tissue' mapped {'colon': 'Colon', 'small intestine (SI)': 'SI'}",
+    "f_Fraction": "GEO Sample_characteristics_ch1 'cell type' mapped {'neuronal': 'Neuronal', 'non-neuronal': 'NonNeuronal'}",
+    "f_SeqRun": "derived from LIMS.id by rules [['^OBA633A', 'Bern'], ['^OBA483A', 'Crick_2017'], ['^OBA592A', 'Crick_2018']]",
+    "LRT_Facility": "= f_Facility",
+    "LRT_Tissue": "= f_Tissue",
+    "LRT_Fraction": "= f_Fraction",
+    "LIMS.id": "prior design file column 'sampleID' (joined title == prior sample.id)",
+    "lab.sample.name": "prior design file column 'sample.name' (joined title == prior sample.id)",
+    "comp_1": "prior design file column comp_1",
+    "comp_2": "prior design file column comp_2",
+    "comp_3": "prior design file column comp_3",
+    "comp_4": "prior design file column comp_4",
+    "comp_5": "prior design file column comp_5",
+    "comp_6": "prior design file column comp_6",
+    "comp_7": "prior design file column comp_7",
+    "comp_8": "prior design file column comp_8",
+    "comp_9": "prior design file column comp_9",
+    "comp_10": "prior design file column comp_10",
+    "comp_11": "prior design file column comp_11"
+  },
+  "geo_fields_read": [
+    "Series_title",
+    "Series_summary",
+    "Series_overall_design",
+    "Series_pubmed_id",
+    "Series_contributor",
+    "Series_contact_*",
+    "Series_relation",
+    "Series_supplementary_file",
+    "Platform_title",
+    "Sample_title",
+    "Sample_source_name_ch1",
+    "Sample_organism_ch1",
+    "Sample_characteristics_ch1",
+    "Sample_molecule_ch1",
+    "Sample_extract_protocol_ch1",
+    "Sample_data_processing",
+    "Sample_instrument_model",
+    "Sample_library_*",
+    "Sample_relation",
+    "Sample_description"
+  ],
+  "ena_fields_read": [
+    "run_accession",
+    "sample_accession",
+    "secondary_sample_accession",
+    "experiment_accession",
+    "study_accession",
+    "secondary_study_accession",
+    "sample_alias",
+    "sample_title",
+    "experiment_title",
+    "library_layout",
+    "library_strategy",
+    "library_source",
+    "instrument_model",
+    "read_count",
+    "base_count",
+    "fastq_ftp",
+    "fastq_md5",
+    "fastq_bytes"
+  ],
+  "notes": [
+    "ENA sample_title == GEO title for 32/32 samples",
+    "prior: column dataseries_color is not hex (['green']) - not used as a palette",
+    "sample.group partition == factor combination",
+    "sample.group partition == source_name"
+  ],
+  "checks": {
+    "n_samples": 32,
+    "group_sizes": {
+      "Bern_ColNeg": 4,
+      "Bern_ColPos": 4,
+      "Bern_SiNeg": 4,
+      "Bern_SiPos": 4,
+      "Crick_ColNeg": 4,
+      "Crick_ColPos": 4,
+      "Crick_SiNeg": 4,
+      "Crick_SiPos": 4
+    },
+    "ASK_cells": 0,
+    "failures": [],
+    "passed": true
+  },
+  "geo_ena_sample_table": "/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/scripts/bulkRNAseq-enteric-neuron/design/GSE140291.geo_samples.tsv"
+}

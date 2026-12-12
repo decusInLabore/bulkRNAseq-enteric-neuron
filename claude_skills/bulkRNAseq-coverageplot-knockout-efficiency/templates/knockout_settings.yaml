@@ -1,0 +1,17 @@
+# append to analysis/<NN_coverage_plots>/coverage_settings.yaml - switches on the knockout chapter set
+knockout:
+  gene: <GeneSymbol>                              # must also be in genes: (role: knockout)
+  allele: "<allele name (reference, doi)>"
+  mechanism: "<what recombination removes / adds, in one or two sentences, as given by the lab>"
+  reference_transcript: <ENSMUST...>              # transcript whose exon numbering matches the allele description
+  retained_exons: [<i>, ...]                      # exons still in the recombined mRNA (skip alternative first exons)
+  deleted_exons: [<j>, ...]                       # exons removed (skip alternative terminal exons)
+  junction_retained: [<a>, <b>]                   # a junction inside the retained part
+  junction_deleted: [<last retained>, <first deleted>]
+  control_label: <prefix of control sample.group> # e.g. Ctrl (Cre-negative)
+  stratify_by: <design column>                    # controls are matched within this factor (e.g. f_Tissue); a constant column if none
+transgene:                                        # optional: reporter/cassette expressed from the recombined allele
+  name: <eGFP|tdTomato|...>
+  fasta: reference/<name>.fa                      # coding sequence with provenance in the header
+  k: 25
+  reads: unmapped

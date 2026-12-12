@@ -1,0 +1,21 @@
+# nf-core/rnaseq parameters (skill bulkRNAseq-main-run-nf-core-rnaseq)
+# Passed with -params-file so the run is documented by one file instead of a long command line.
+
+input:                "<repo>/design/<project_id>.nfcore_samplesheet.csv"
+outdir:               "rnaseq-results"          # relative to the launch dir
+
+# --- reference: the exact files the analysis is documented against -------------------------
+fasta:                "<.../genome/genome.fa>"
+gtf:                  "<.../annotation/release-<n>/gtf/<Species>.<build>.<n>.gtf>"
+# rsem_index:         "<.../index/rsem_star/release-<n>>"   # prebuilt STAR+RSEM index, if one exists
+# transcript_fasta:   "<.../cdna/....cdna.all.fa.gz>"        # only when RSEM must not derive it from the GTF
+
+# --- alignment / quantification -------------------------------------------------------------
+aligner:              "star_rsem"               # star_salmon | star_rsem | hisat2
+save_align_intermeds: true                      # REQUIRED to publish the BAM files
+save_reference:       true                      # keep a built index for the next run
+skip_preseq:          false
+
+# --- optional -------------------------------------------------------------------------------
+# email:              "<address>"
+# extra_star_align_args: ""

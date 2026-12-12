@@ -1,0 +1,46 @@
+{
+  "_comment": "The analyst's answers for <project_id>, input of scripts/create_analysis_settings.py.",
+  "_comment2": "Only the values a person has to decide; everything readable from the pipeline is filled in by the script.",
+  "_comment3": "Leave a key out to keep the house default; write ASK to show a decision is still open.",
+
+  "analysis_scope": {
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "de_engine": "<DESeq2 | edgeR | limma-voom>",
+    "model": "<~ condition, or the model with covariates>",
+    "covariates": [],
+    "external_dge_results": "none",
+    "external_lrt_results": "none",
+    "external_pca": "none"
+  },
+  "thresholds": {
+    "padj": 0.05,
+    "log2fc_for_tables": "none",
+    "log2fc_for_highlighting": 1
+  },
+  "exploratory": {
+    "n_top_variable_genes": 1000,
+    "genes_of_interest": ["<gene symbol>"]
+  },
+  "timecourse": {
+    "design_column": "none",
+    "units": "none"
+  },
+  "display": {
+    "project_name": "<short name shown in the viewer>",
+    "count_table_headline": "TPM-values for all Samples",
+    "count_table_sidelabel": "TPM",
+    "heatmap_headline": "Heatmap: Row-averaged Expr"
+  },
+  "biologic": {
+    "viewer_requested": "<true | false>",
+    "primDataDB": "<lab database>",
+    "lab_categories_table": "<lab categories table>"
+  },
+  "reporting": {
+    "tissue": "<tissue and how it was collected>",
+    "collection_details": "<timing, treatment schedule, anything the methods section needs>",
+    "manuscript_title": "ASK",
+    "manuscript_abstract": "ASK"
+  }
+}
