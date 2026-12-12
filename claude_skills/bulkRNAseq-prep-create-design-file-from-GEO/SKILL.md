@@ -225,7 +225,7 @@ feeds `bulkRNAseq-main-run-nf-core-rnaseq`; `<id>.geo_provenance.json` feeds `bu
 | prior | project-local copy `data/metadata/prior.p254.design.file.txt` of the 254A in-house design (original read-only in project 254A): LIMS ids, the lab's sample names, comp_1..comp_11 (all complete cells; comp_1-3 8 vs 8, comp_4-11 4 vs 4) |
 | LRT | LRT_Facility, LRT_Tissue, LRT_Fraction |
 | colours | PROVISIONAL: Bern reds/oranges, Crick blues/purples, Pos dark / Neg light, Colon vs SI distinct hues |
-| original processing | STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl 89, DESeq2 1.10.1 (from Sample_data_processing) |
+| original processing | STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree), DESeq2 1.10.1 (from Sample_data_processing) |
 
 Copies of the generated files are in `examples/`.
 

@@ -23,7 +23,8 @@
       "Yuuki Obata",
       "Stefan Boeing",
       "Vassilis Pachnis"
-    ]
+    ],
+    "original_annotation_release_note": "Original processing: STAR 2.5.2 + RSEM 1.3.0 on GRCm38. The paper Methods (Obata et al. 2020, doi:10.1038/s41586-020-1975-8) state Ensembl GRCm38 release-86; the GEO data_processing field states GRCm38-release-89. The sources disagree; quote the paper for the published analysis and flag the GEO discrepancy."
   },
   "geo": {
     "series": "GSE140291",

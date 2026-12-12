@@ -218,7 +218,7 @@ Then show the analyst the reference version, the sample count and the counts fil
 | samplesheet | `design/GSE140291.nfcore_samplesheet.csv`, 32 single-end samples named with `sample.id` |
 
 Until the run exists the record keeps `ASK` for pipeline, reference and tool versions. Record also the original
-processing of the submitters (STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl 89) as provenance for the methods comparison.
+processing of the submitters (STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree)) as provenance for the methods comparison.
 
 ## Gotchas
 

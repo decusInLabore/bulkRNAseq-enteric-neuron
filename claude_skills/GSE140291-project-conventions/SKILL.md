@@ -137,7 +137,7 @@ roots, the home filesystem and generic bind roots) - never another project or an
   Stefan Boeing. Project id / file prefix: **GSE140291**.
 - **Sequencing**: 32 libraries, single-end 76 bp, Illumina HiSeq 4000; one SRR run per sample
   (`SRR10435390` .. `SRR10435421`), 18-44 M reads per run; 38.8 GB of FASTQ on ENA, MD5 checksums from ENA.
-- **Original processing (for the methods comparison only)**: STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release 89,
+- **Original processing (for the methods comparison only)**: STAR 2.5.2 + RSEM 1.3.0, GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree),
   DESeq2 1.10.1. The re-analysis does not inherit these choices; see the open decisions.
 - **Design**: `f_Facility` (Bern / Crick) x `f_Tissue` (Colon / SI) x `f_Fraction` (Neuronal = EGFP+ sorted, `Pos`;
   NonNeuronal = EGFP- , `Neg`); **n = 4 per group, 8 groups, balanced**:
@@ -232,7 +232,7 @@ of them `ASK`).
    `data/fastq/raw/` with sample-named links in `data/fastq/by_sample/` (`bulkRNAseq-prep-GEO-download`).
 2. ~~Contrasts~~ - answered 2026-12-12: `comp_1` .. `comp_11` as decoded above plus `LRT_Facility`, `LRT_Tissue`,
    `LRT_Fraction`; `f_SeqRun` recorded but not in the model; model `~ condition`.
-3. **ASK - Genome and annotation release** for the nf-core/rnaseq re-run (the original used GRCm38 Ensembl 89; the
+3. **ASK - Genome and annotation release** for the nf-core/rnaseq re-run (the original used GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree); the
    BABS reference tree also holds GRCm39 releases). Record the answer in the design yaml and the settings record.
 4. **ASK - Significance thresholds** (padj cut-off, fold-change filter for tables, |log2FC| for highlighting).
 5. **ASK - bioLOGIC**: whether a viewer is wanted; database, lab categories table, viewer short name, bioLOGIC
@@ -313,7 +313,7 @@ review, website, presentation -> `bulkRNAseq-finish-copy-results-to-output-folde
 - **Report every contrast it was asked for**, including the ones with no significant genes; an empty result is a
   result and is reported as such, with the group sizes.
 - **Re-analysis of public data**: where a result can be compared with the publication or the original processing
-  (GRCm38 / Ensembl 89 / DESeq2 1.10.1), say what differs in the processing before comparing numbers.
+  (GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree) / DESeq2 1.10.1), say what differs in the processing before comparing numbers.
 
 ### Numbers and reporting
 

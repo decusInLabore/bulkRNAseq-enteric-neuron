@@ -181,7 +181,7 @@ directory is only deleted on their explicit say-so, and deleting it disables `-r
 | item | value |
 |---|---|
 | species | *Mus musculus* |
-| reference | **ASK** - genome / annotation release not decided (the original analysis used GRCm38, Ensembl 89). Pick from the BABS nf-core reference tree `/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/`, check FASTA + GTF are readable, and prefer a prebuilt `rsem_star` index of the same release |
+| reference | **ASK** - genome / annotation release not decided (the original analysis used GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree)). Pick from the BABS nf-core reference tree `/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/`, check FASTA + GTF are readable, and prefer a prebuilt `rsem_star` index of the same release |
 | samplesheet | `design/GSE140291.nfcore_samplesheet.csv`, 32 samples in design order, names = `sample.id` (`Bern_ColNeg_1` ... `Crick_SiPos_4`), `fastq_1` = `data/fastq/by_sample/<sample.id>.fastq.gz` (resolved to `data/fastq/raw/<SRR>.fastq.gz`), `fastq_2` empty, `strandedness: auto` |
 | input scale | 32 **single-end 76 bp** libraries (HiSeq 4000), 18-44 M reads each, 38.8 GB of FASTQ |
 | params | `design/GSE140291.nfcore_params.yaml`: aligner `star_rsem`, `save_align_intermeds: true`, `save_reference: true` (layout: `templates/nfcore_params.yaml.template`) |
