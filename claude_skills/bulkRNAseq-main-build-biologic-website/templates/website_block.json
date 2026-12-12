@@ -25,7 +25,7 @@
       "tabs": [
         "Main_Analysis.html",
         "MultiQC.html",
-        "GitHub_Analysis_Repo.html"
+        "GitHub_Repo.html"
       ],
       "not_tabs": {
         "Main_Analysis_notebook.html": "published as Main_Analysis_notebook.htm",
@@ -43,7 +43,7 @@
       "reference_category_db": "<reference_category_db>",
       "project_categories": "<project_categories>",
       "github_tab": {
-        "file": "GitHub_Analysis_Repo.html",
+        "file": "GitHub_Repo.html",
         "target": "reproducibility.git_repo_url",
         "form": "meta-refresh redirect page; written by default whenever the settings record has a git_repo_url"
       }

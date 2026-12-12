@@ -1,6 +1,6 @@
 ## biologic_website_driver.R - build / upload / verify the bioLOGIC website of a project (copy to
 ## scripts_slurm/biologic_website_<id>.R; set the GTF of the project's annotation release)
-## (skill bulkRNAseq-main-build-biologic-website). STEP = build | result_table | upload | replace (TABLES=main,...) | report_result_table | verify_r ; run by
+## (skill bulkRNAseq-main-build-biologic-website). STEP = build | result_table | create_project | upload | replace (TABLES=main,...) | report_result_table | verify_r ; run by
 ## run_biologic_website.sh inside the project container on a compute node.
 PROJECT <- Sys.getenv("RN_PROJECT")
 STEP    <- Sys.getenv("STEP", "build")
@@ -25,8 +25,14 @@ if (STEP == "build") {
   bl_result_table(cfg, main = T$gene)          # formatted Excel result table (all genes) for the report
 } else if (STEP == "result_table") {
   bl_result_table(cfg)
+} else if (STEP == "create_project") {
+  bl_create_project(cfg)                        # new operational.projects row (only when the analyst asked for a new project)
+} else if (STEP == "report_modules") {
+  bl_report_modules(cfg)                        # Report text: one intro section per module tab (after web_deploy.py of the module)
 } else if (STEP == "report_result_table") {
   bl_report_result_table(cfg)                   # Report text section linking the workbook (after web_deploy.py)
+} else if (STEP == "upload_data") {
+  bl_run_upload(cfg, stage = "data")             # project categories + five data tables only
 } else if (STEP == "upload") {
   bl_run_upload(cfg)
 } else if (STEP == "replace") {

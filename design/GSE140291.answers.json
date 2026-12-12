@@ -206,7 +206,10 @@
     "users_write": [
       "yuuki.obata@crick.ac.uk",
       "vassilis.pachnis@crick.ac.uk"
-    ]
+    ],
+    "biologic_project_id": 118,
+    "biologic_project_name": "Microbiota and AHR signalling in enteric neurons",
+    "biologic_project_code": "CRKPachnisOTR8499Q"
   },
   "delivery": {
     "outputs_folder": "/nemo/stp/babs/outputs/pachnisv/yuuki.obata/stefan.boeing/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/analysis_report"

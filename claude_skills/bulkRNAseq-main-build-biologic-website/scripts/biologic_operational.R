@@ -186,3 +186,37 @@ bl_report_modules <- function(cfg) {
                           before = "<p><strong>Gene-level views</strong></p>", list_item = li)
   }
 }
+
+
+## ---- new bioLOGIC project (operational.projects row) -----------------------------------------------
+## Only when the analyst asked for a NEW project (settings: biologic.website.operational_project_id = "TO_BE_CREATED",
+## operational_project_name set). Refuses if a project of that name exists; reuses the row this skill created
+## earlier (undo log). project_code follows the app's pattern CRK<lab><3 letters><4 digits><letter> and is unique.
+## Logged with its undo statement; the id is written to <out_dir>/operational_project.json for the settings record.
+bl_create_project <- function(cfg, description = cfg$w$short_description) {
+  w <- cfg$w; nm <- w$operational_project_name
+  prev <- bl_own(cfg, "project_created")
+  if (length(prev)) { id <- prev[[length(prev)]]$project_id; message("project created earlier by this skill: id ", id); return(invisible(id)) }
+  if (!identical(as.character(w$operational_project_id), "TO_BE_CREATED")) stop("operational_project_id is set (", w$operational_project_id, ") - no new project needed")
+  op <- bl_con(cfg, "operational"); on.exit(dbDisconnect(op))
+  q <- function(x) as.character(dbQuoteString(op, as.character(x)))
+  ex <- dbGetQuery(op, sprintf("SELECT id FROM projects WHERE name = %s", q(nm)))
+  if (nrow(ex)) stop("a project named '", nm, "' exists already (id ", ex$id[1], ") - ask the analyst")
+  labk <- gsub("[^A-Za-z]", "", cfg$lab_name)
+  if (!is.null(w$operational_project_code) && nzchar(w$operational_project_code)) {      # code shown to the analyst beforehand
+    code <- w$operational_project_code
+    if (nrow(dbGetQuery(op, sprintf("SELECT id FROM projects WHERE project_code = %s", q(code))))) stop("project_code ", code, " is taken")
+  } else repeat {
+    code <- paste0("CRK", labk, paste(sample(LETTERS, 3, TRUE), collapse = ""), sprintf("%04d", sample(0:9999, 1)), sample(LETTERS, 1))
+    if (!nrow(dbGetQuery(op, sprintf("SELECT id FROM projects WHERE project_code = %s", q(code))))) break
+  }
+  dbExecute(op, sprintf("INSERT INTO projects (name, project_code, description, lab, created_at, updated_at) VALUES (%s, %s, %s, %s, NOW(), NOW())",
+                        q(nm), q(code), q(description), q(w$lab)))
+  id <- dbGetQuery(op, "SELECT LAST_INSERT_ID() id")$id
+  bl_log(cfg, "project_created", project_id = id, name = nm, project_code = code,
+         undo = sprintf("DELETE FROM projects WHERE id = %d", as.integer(id)))
+  rb <- dbGetQuery(op, sprintf("SELECT id, name, project_code, lab FROM projects WHERE id = %d", as.integer(id))); print(rb)
+  writeLines(toJSON(list(id = id, name = nm, project_code = code), auto_unbox = TRUE, pretty = TRUE),
+             file.path(cfg$out_dir, "operational_project.json"))
+  invisible(id)
+}

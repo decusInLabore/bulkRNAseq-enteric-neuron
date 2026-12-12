@@ -72,7 +72,7 @@ lnk <- function(f, txt) sprintf('<a href="report_tables/%s" target="_blank">%s</
 cat("<ul>\n")
 cat(sprintf("<li><b>Excel result table</b>: %s</li>\n", sprintf('<a href="%s" target="_blank">%s</a> - all %s genes, %d columns (sheet %s): every statistic of every comparison (lg2BaseMean, logFC, stat, padj, lg10p), the likelihood-ratio tests (contrast_L_), the per-gene PCA regression (contrast_P_), normalised counts per sample, annotation',
                                                                 rt$link, rt$file, fmt_n(rt$genes), rt$columns, rt$sheet)))
-cat(sprintf("<li>%s</li>\n", lnk(sprintf("%s.multiqc_report.html", PROJECT_ID), "MultiQC report of the nf-core/rnaseq run")))
+cat('<li><a href="MultiQC.html" target="_blank">MultiQC.html</a> - MultiQC report of the nf-core/rnaseq run</li>\n')
 cat(sprintf("<li>%s</li>\n", lnk(sprintf("%s.methods.md", PROJECT_ID), "modular methods text (written by the Methods chapter)")))
 for (f in docs) cat(sprintf("<li>%s</li>\n", lnk(paste0(PROJECT_ID, ".", basename(sub(paste0("^", PROJECT_ID, "\\."), "", basename(f)))), "project record")))
 cat("<li>per-comparison DESeq2, LRT, enrichment and fGSEA tables: the Excel links in the legends of the respective chapters</li>\n</ul>\n")

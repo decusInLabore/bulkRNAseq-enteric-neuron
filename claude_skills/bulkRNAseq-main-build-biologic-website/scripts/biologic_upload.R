@@ -142,7 +142,9 @@ bl_r_access_user <- function(cfg, access_file) {
 
 ## the whole upload: categories -> rebuild category table with their ids -> data tables -> operational rows
 ## -> R account. Refuses to start if the experiment or any of its tables exists already.
-bl_run_upload <- function(cfg) {
+## stage = "data" stops after the five tables (separate analyst approval of the operational writes); a later
+## stage = "all" run reuses the logged categories and tables and continues with the operational rows.
+bl_run_upload <- function(cfg, stage = "all") {
   T0 <- cfg$w$tables; con <- bl_con(cfg, cfg$s$biologic$primDataDB)
   ex <- dbGetQuery(con, sprintf("SHOW TABLES LIKE '%s\\_%%'", cfg$project_id))[[1]]; dbDisconnect(con)
   op <- bl_con(cfg, "operational")
@@ -154,7 +156,8 @@ bl_run_upload <- function(cfg) {
                                   ") - this skill run creates a NEW project; use the replace procedure in SKILL.md")
   T <- bl_build_all(cfg)
   prev <- bl_own(cfg, "project_categories_added")
-  ids <- if (length(prev)) unlist(prev[[length(prev)]]$cat_ids) else bl_add_project_categories(cfg, T$project_sets)
+  ids <- if (length(prev)) unlist(prev[[length(prev)]]$cat_ids) else {
+    ids <- bl_add_project_categories(cfg, T$project_sets); bl_log_category_descriptions(cfg, ids); ids }
   stopifnot(all(names(T$project_sets) %in% names(ids)))
   T <- bl_build_all(cfg, project_cat_ids = ids); bl_write_all(T, cfg)
   sym <- cfg$ids[1]; aln <- cfg$ids[2]
@@ -163,6 +166,7 @@ bl_run_upload <- function(cfg) {
   bl_upload_table(cfg, T$pca, T0$pca, index = "sample_id")
   bl_upload_table(cfg, T$counts, T0$counts, index = c(aln, sym))
   bl_upload_table(cfg, T$categories, T0$categories, index = c("cat_id", "cat_group"))
+  if (identical(stage, "data")) { message("stage data complete: categories + five tables; operational rows not written"); return(invisible(NULL)) }
   eid <- if (length(prev_op)) prev_op[[length(prev_op)]]$experiment_id else bl_set_operational(cfg, T$settings, bl_report_html(cfg, T$gene))
   bl_users_permissions(cfg, eid)
   bl_r_access_user(cfg, file.path(dirname(cfg$out_dir), "project_access", "project_access.txt"))
@@ -199,4 +203,18 @@ bl_replace_tables <- function(cfg, which) {
   for (w in which) bl_upload_table(cfg, dat[[w]], T0[[w]], index = idx[[w]], replace = TRUE, force = TRUE,
                                    fill_na = (w == "main"))
   invisible(T)
+}
+
+## the house function may also write a description row per new category into internal_categories.category_description:
+## record what is there for the new cat_ids (with an undo statement), so the undo log is complete
+bl_log_category_descriptions <- function(cfg, ids) {
+  con <- bl_con(cfg, "internal_categories"); on.exit(dbDisconnect(con))
+  r <- tryCatch(dbGetQuery(con, sprintf("SELECT COUNT(*) n FROM category_description WHERE cat_id IN (%s)",
+                                        paste(sprintf("'%s'", ids), collapse = ","))), error = function(e) NULL)
+  if (is.null(r)) { message("internal_categories.category_description not readable by cat_id - not logged"); return(invisible(NULL)) }
+  message("category description rows for the new sets: ", r$n)
+  if (r$n > 0) bl_log(cfg, "category_descriptions_added", db = "internal_categories", table = "category_description", n = r$n,
+                      undo = sprintf("DELETE FROM `internal_categories`.`category_description` WHERE cat_id IN (%s)",
+                                     paste(sprintf("'%s'", ids), collapse = ",")))
+  invisible(r$n)
 }

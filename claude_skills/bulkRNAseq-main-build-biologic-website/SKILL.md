@@ -27,6 +27,14 @@ can see the experiment.
 
 > **Cluster first (GSE140291 house rule):** run this module's compute as a Slurm job on Crick NEMO (SSH `boeings@login007.nemo.thecrick.org`, key `~/.ssh/id_rsa`, account `u_babs`, partition `ncpu`; `general-hpc-connection-skill`). Runner: `templates/run_biologic_website.sh` (project copy `scripts_slurm/run_biologic_website_GSE140291.sh`). The sandbox / login node only edits files, looks up metadata and submits / polls jobs.
 
+
+> **GitHub button page (mandatory, analyst 2026-12-12).** Every website gets `html/GitHub_Repo.html` - a minimal
+> redirect page (`<meta http-equiv="refresh" content="0; url=<repo URL>" />`) - registered as the last tab
+> `GitHub_Repo` of the web folder, so the site shows a GitHub button that opens the project's repository.
+> `web_deploy.py publish` writes it from `reproducibility.github` / the settings; a project without a repository URL
+> is a stop (ask), not a site without the button. Verify with `check_links.py live` that the page returns HTTP 200
+> and redirects to the repository. Project GSE140291: https://github.com/decusInLabore/bulkRNAseq-enteric-neuron.
+
 ## Trigger
 
 Fire when the user asks to create / publish / upload the project website, to upload the tables to bioLOGIC, to give
@@ -102,7 +110,7 @@ back) -> operational rows in one transaction (`bl_set_operational`) -> users / p
 
 ### 4. Publish (python, on a compute node or the analyst's session)
 `python web_deploy.py --settings ... --src html_local/<book>` - tab pages as `.html`, everything else `.htm` with
-links rewritten, `GitHub_Analysis_Repo.html` redirect when a repository exists, no `index.html`, `site_libs/`,
+links rewritten, `GitHub_Repo.html` redirect when a repository exists, no `index.html`, `site_libs/`,
 `search.json`; an existing folder is renamed `html_bak_<stamp>`; folders 2775, files 664; `verify()` must report
 `tabs_ok`, no nested html, no broken relative link.
 
@@ -291,7 +299,7 @@ category database - exactly the tables the data-access chapter's code block read
 Not yet built for GSE140291 (bioLOGIC viewer: **ASK**). The shape of a finished site, from an earlier project: a
 new experiment in an existing lab project, five tables in the lab database (gene table ~25,000 x ~140, count table,
 category table + project sets), lab users WRITE, read-only account `<id>_da`, tabs Main_Analysis / MultiQC /
-GitHub_Analysis_Repo, every report link HTTP 200, R download verified. Project code goes to
+GitHub_Repo, every report link HTTP 200, R download verified. Project code goes to
 `scripts_slurm/biologic_website_<id>.R` + `run_biologic_website_<id>.sh` (from `templates/`).
 
 ## Replace an existing project

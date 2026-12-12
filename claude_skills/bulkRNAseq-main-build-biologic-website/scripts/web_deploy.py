@@ -10,7 +10,7 @@ Rules of the bioLOGIC web folder (<web_folder> = .../bioLOGIC_external/data/<id>
     biologic.website.tabs are published as .html; any other top-level .html is published as .htm (links rewritten);
   * index.html redirect stubs, site_libs/ and search.json are not published;
   * if the settings record names a code repository (reproducibility.git_repo_url), a redirect page
-    GitHub_Analysis_Repo.html is written, which becomes a "GitHub_Analysis_Repo" tab (house default);
+    GitHub_Repo.html is written, which becomes a "GitHub_Repo" tab (house default);
   * an existing web folder is never overwritten: it is renamed to html_bak_<stamp> first;
   * folders 2775, files 664 (the web server user reads them).
 Several books (main report + analysis modules, e.g. a coverage book) share one web folder: publish each with its
@@ -24,7 +24,7 @@ from pathlib import Path
 
 SKIP = {"index.html", "search.json"}
 SKIP_DIRS = {"site_libs", ".quarto"}
-GITHUB_TAB = "GitHub_Analysis_Repo.html"
+GITHUB_TAB = "GitHub_Repo.html"
 MARKER = ".biologic_web_deploy"   # written into a folder this script created; a re-publish updates it in place
 
 

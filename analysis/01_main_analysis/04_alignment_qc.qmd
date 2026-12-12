@@ -23,9 +23,12 @@ strd <- mqd("multiqc_strand_check_summary_table.txt")
 ord  <- function(d) d[match(sample_ids, d$Sample), ]
 gst <- ord(gst); star <- ord(star); qori <- ord(qori); strd <- ord(strd)
 stopifnot(!anyNA(gst$Sample), !anyNA(star$Sample))
-## copy the run MultiQC report into report_tables/ (a download, not a book page)
-mqc_copy <- sprintf("%s.multiqc_report.html", PROJECT_ID)
-file.copy(file.path(MQC, "multiqc_report.html"), file.path(rn_env$tab_dir, mqc_copy), overwrite = TRUE)
+## the run MultiQC report becomes the top-level page MultiQC.html: the "MultiQC" tab of the bioLOGIC web folder
+## (bulkRNAseq-main-build-biologic-website; a nested .html under report_tables/ is refused by web_deploy.py verify)
+mqc_copy <- "MultiQC.html"
+file.copy(file.path(MQC, "multiqc_report.html"), file.path(HTML_DIR, mqc_copy), overwrite = TRUE)
+old_copy <- file.path(rn_env$tab_dir, sprintf("%s.multiqc_report.html", PROJECT_ID))
+if (file.exists(old_copy)) file.remove(old_copy)
 ```
 
 ## Sequencing and processing facts
@@ -131,4 +134,4 @@ rn_table(sf, "size_factors", sprintf("DESeq2 median-of-ratios size factors of th
 
 The full MultiQC report of the nf-core/rnaseq run (FastQC raw and trimmed, Trim Galore, STAR, RSEM, Qualimap, RSeQC,
 Picard, dupRadar, Preseq, the strand check and the pipeline's own sample clustering) opens as a separate page:
-<a href="report_tables/`r mqc_copy`" target="_blank">`r mqc_copy`</a>.
+<a href="MultiQC.html" target="_blank">MultiQC.html</a> (also the MultiQC tab of the bioLOGIC site).

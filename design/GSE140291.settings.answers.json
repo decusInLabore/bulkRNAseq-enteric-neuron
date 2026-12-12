@@ -49,8 +49,69 @@
     "lab_categories_table": "sc_lab_categories",
     "viewer_short_name": "GSE140291",
     "biologic_project_name": "Microbiota and AHR signalling in enteric neurons",
-    "biologic_project_id": "TO_BE_CREATED",
-    "biologic_project_note": "new operational.projects row created at the website step (bulkRNAseq-main-build-biologic-website); users and permissions confirmed with the analyst at that step"
+    "biologic_project_id": 118,
+    "biologic_project_note": "operational.projects row id 118 (project_code CRKPachnisOTR8499Q) created 2026-12-12 at the website step (bulkRNAseq-main-build-biologic-website, STEP=create_project; undo in workdir/02_biologic_website/operational_db_changes.json)",
+    "website": {
+      "site_url": "https://biologic.crick.ac.uk",
+      "experiment_code": "GSE140291",
+      "operational_project_id": 118,
+      "operational_project_name": "Microbiota and AHR signalling in enteric neurons",
+      "operational_project_code": "CRKPachnisOTR8499Q",
+      "sibling_experiment": "none (new bioLOGIC project created for this experiment)",
+      "experiment_name": "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon",
+      "main_question": "How do the nuclear transcriptomes of myenteric neurons (EGFP+) and non-neuronal cells (EGFP-) of the mouse colon and small intestine differ, and how consistent are they between mice housed at two facilities (Crick, Bern)?",
+      "short_description": "Re-analysis of GEO GSE140291 (Obata et al. 2020, Nature 578:284): nuclear RNA-seq of EGFP+ myenteric neuron and EGFP- non-neuronal nuclei from colon and small intestine of SPF mice at two facilities (32 single-end libraries, n = 4 per group).",
+      "lab": "Pachnis Lab",
+      "lead_scientist": "Yuuki Obata",
+      "public_access": true,
+      "users": [
+        {
+          "email": "yuuki.obata@crick.ac.uk",
+          "name": "Yuuki Obata",
+          "permission": "WRITE"
+        },
+        {
+          "email": "vassilis.pachnis@crick.ac.uk",
+          "name": "Vassilis Pachnis",
+          "permission": "WRITE"
+        }
+      ],
+      "create_missing_users": "SSO row: local_auth 0, no password, not superuser",
+      "web_folder": "/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE140291/html",
+      "web_url": "https://biologic.crick.ac.uk/mdata/GSE140291/html/",
+      "tabs": [
+        "Main_Analysis.html",
+        "Coverage_Plots.html",
+        "MultiQC.html",
+        "GitHub_Repo.html"
+      ],
+      "not_tabs": {
+        "index.html": "redirect stub, not published"
+      },
+      "modules": [
+        {
+          "tab": "Coverage_Plots.html",
+          "title": "Read coverage of selected genes",
+          "intro_html": "The Coverage_Plots tab shows, base by base, where the reads of every library fall along eleven selected genes: four enteric neuron markers (<em>Elavl4</em>, <em>Phox2b</em>, <em>Ret</em>, <em>Snap25</em>), the AHR pathway (<em>Ahr</em>, <em>Cyp1a1</em>, <em>Cyp1b1</em>, <em>Ahrr</em>) and glia / immune markers (<em>Plp1</em>, <em>Sox10</em>, <em>Ptprc</em>). It adds exon, isoform and intronic-read detail to the gene-level counts of the main analysis (nuclear RNA, so intronic reads of nascent transcripts are expected); it is for visual inspection, without a statistical test. Start with the neuronal markers chapter."
+        }
+      ],
+      "tables": {
+        "design": "GSE140291_designTable",
+        "main": "GSE140291_bulk_rna_seq_table",
+        "counts": "GSE140291_count_table",
+        "pca": "GSE140291_PCA",
+        "categories": "GSE140291_cat_reference_db_table"
+      },
+      "count_table_source": "data/rsem.count.txt (RSEM expected counts, gene level, nf-core/rnaseq 3.28.0 star_rsem)",
+      "r_access_user": "GSE140291_da (password in workdir/project_access/project_access.txt, outside the repo)",
+      "reference_category_db": "reference_categories_db_new",
+      "project_categories": "top variable genes, padj < 0.05 per Wald comparison and per LRT; added to reference_categories_db_new.sc_lab_categories as cat_type temp_GSE140291",
+      "github_tab": {
+        "file": "GitHub_Repo.html",
+        "target": "reproducibility.git_repo_url",
+        "form": "meta-refresh redirect page; written by default whenever the settings record has a git_repo_url"
+      }
+    }
   },
   "reporting": {
     "tissue": "Myenteric plexus with attached longitudinal muscle (LMMP) peeled from the colon and the small intestine of adult C57BL/6 SPF mice housed at two animal facilities (The Francis Crick Institute, London; University of Bern)",

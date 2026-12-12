@@ -82,8 +82,9 @@ object and output locations) and the list of skill modules that govern the rest.
 5. ~~bioLOGIC~~ - answered 2026-12-12: website and viewer **wanted**; database (`primDataDB`) `vpl_data`, lab
    categories table `sc_lab_categories` (lives in the category database `reference_categories_db_new`, not in
    `vpl_data`; read-only there), viewer short name **`GSE140291`**, placed in a **new** bioLOGIC project
-   (`operational.projects` row created at the website step, name "Microbiota and AHR signalling in enteric neurons";
-   record its id here once created). Access (analyst, 2026-12-12): **public access** on (data are public on GEO); named lab users
+   (`operational.projects` row created at the website step, name "Microbiota and AHR signalling in enteric neurons":
+   **`operational.projects.id` = 118**, project_code `CRKPachnisOTR8499Q`, lab "Pachnis Lab", created 2026-12-12;
+   undo in `workdir/02_biologic_website/operational_db_changes.json`). Access (analyst, 2026-12-12): **public access** on (data are public on GEO); named lab users
    (Yuuki Obata, Vassilis Pachnis) additionally WRITE; read-only R account for the data-access chapter. DB access: the stored `BIOLOGIC_DASHBOARD`
    credential is rejected for the `babs` DB user (2026-12-12); the analysis jobs use the institute password file
    prescribed by the category-enrichment / website modules.
@@ -207,6 +208,9 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   group) are female-type by Xist / Y-gene expression although the paper states all Crick mice were male. This is
   recorded only in the separate claims-review workbook (`workdir/claims_review/`) and raised with the lab; it is not
   mentioned in the report, the website or the slides unless the analyst decides otherwise.
+- **GitHub button on the bioLOGIC site (analyst, 2026-12-12).** The web folder carries `html/GitHub_Repo.html`, a redirect
+  page shown as the `GitHub_Repo` tab/button, pointing to https://github.com/decusInLabore/bulkRNAseq-enteric-neuron
+  (`bulkRNAseq-main-build-biologic-website`, `web_deploy.py`).
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
@@ -315,6 +319,7 @@ the next project, not to this one.
 - [ ] Heatmaps chapter has the *Neuron and glia heatmaps* section (one neuron + one glia heatmap per gene set).
 - [ ] Result-summary .pptx built, published on bioLOGIC with a download link in the Report section; result Excel
       table downloadable from the Report section of the bioLOGIC site.
+- [ ] bioLOGIC web folder has the GitHub_Repo.html button/tab pointing to the project repository.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
