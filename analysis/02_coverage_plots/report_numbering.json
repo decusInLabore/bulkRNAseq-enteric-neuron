@@ -1,0 +1,22 @@
+{
+  "01_neuronal_markers.qmd": {
+    "figures": 12,
+    "tables": 5
+  },
+  "02_ahr_pathway.qmd": {
+    "figures": 12,
+    "tables": 5
+  },
+  "03_glia_immune_markers.qmd": {
+    "figures": 9,
+    "tables": 4
+  },
+  "04_methods.qmd": {
+    "figures": 0,
+    "tables": 2
+  },
+  "Coverage_Plots.qmd": {
+    "figures": 0,
+    "tables": 1
+  }
+}

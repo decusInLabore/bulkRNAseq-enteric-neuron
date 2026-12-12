@@ -1,0 +1,110 @@
+---
+title: "GSE140291 - read coverage of selected genes"
+subtitle: "Nuclear transcriptome analysis of myenteric neurons in the mouse small intestine and colon - Pachnis lab, Yuuki Obata"
+date: today
+---
+
+```{r setup-overview, results="hide", message=FALSE, warning=FALSE}
+#| file: _common.R
+```
+
+The house helpers of this book are shown here once (folded); every chapter loads the same files.
+
+```{r helpers-report, results="hide", message=FALSE, warning=FALSE}
+#| file: report_helpers.R
+```
+
+```{r helpers-figure-style, results="hide", message=FALSE, warning=FALSE}
+#| file: figure_style.R
+```
+
+```{r helpers-coverage-plotting, results="hide", message=FALSE, warning=FALSE}
+#| file: R/coverage_plotting.R
+```
+
+```{r helpers-coverage-chapter, results="hide", message=FALSE, warning=FALSE}
+#| file: R/coverage_chapter.R
+```
+
+```{r init-overview, results="hide", message=FALSE, warning=FALSE}
+rn_init(chapter = "Coverage_Plots.qmd", html_out = HTML_DIR)
+sf <- read_work("size_factors.tsv")
+run_info <- jsonlite::read_json(file.path(WORK_DIR, "run_info.json"))
+n_genes <- length(cov_cfg$genes)
+```
+
+## What this module adds
+
+The main analysis counts reads per gene. A gene-level count cannot show *where* along a gene the reads fall:
+whether all exons are covered, whether one isoform dominates, or whether reads come from introns (this is
+nuclear RNA, so intronic reads of nascent transcripts are expected). This module draws the reads of
+`r nrow(dfDesign)` libraries base by base along `r n_genes` selected genes, in the style of a genome browser:
+
+1. four enteric **neuron markers** (*Elavl4*, *Phox2b*, *Ret*, *Snap25*), expected in the EGFP+ (Pos) nuclei;
+2. the **AHR pathway**: *Ahr* and its target genes *Cyp1a1*, *Cyp1b1* and *Ahrr*;
+3. two **enteric glia** markers (*Plp1*, *Sox10*) and the leukocyte marker *Ptprc*, expected in the EGFP- (Neg) nuclei.
+
+The figures are for **visual inspection**: no statistical test is made here. The tested gene-level
+differences (padj < 0.05) are in the differential-expression results of the main analysis.
+
+The libraries are **single-end (`r cov_cfg$library$read_length` bp) and unstranded** (NuGEN Ovation RNA-Seq V2 /
+Ultralow V2). The module's counting rules were written for paired-end, strand-specific libraries; here they are
+adapted: the counting unit is the aligned **read**, and reads from **both strands** are counted. A gene that
+overlaps another gene on the opposite strand therefore shows that gene's reads as well.
+
+## How to read the coverage figures
+
+Each grey-framed track is one sample group (`r grp_txt`). The height is the number of `r LIB_UNIT`s covering
+each position, divided by the DESeq2 size factor of the sample, so tracks are comparable between samples and
+on the scale of the normalised counts. Introns (spliced `N` gaps of the alignment) are not counted as covered,
+but unspliced reads that lie in an intron are.
+
+The shading shows how well the replicates of a group agree. At every position the replicate values are sorted:
+the darkest layer reaches the height that *all* replicates of the group reach, and every lighter layer one
+replicate fewer, down to the faintest layer reached by the single highest replicate. A track that is mostly
+dark has consistent replicates; a large pale fringe means one or two samples differ. All group tracks share
+one y axis.
+
+Below the tracks are the Ensembl release-105 transcripts of the gene. The reference transcript (CCDS
+protein-coding transcript with most exons) is drawn first, labelled "(reference; exon numbers)", with its
+exon numbers in blue. Thick boxes are exons of protein-coding transcripts, thin boxes exons of other
+transcripts; `>` / `<` gives the direction of transcription. Transcripts spanning more than three times the
+gene's CCDS transcripts (read-through models) are not drawn and are named in the legend.
+
+Every gene comes in three views, each in a drop-down menu: the **exon view** (exonic regions at full scale,
+introns compressed to the same gap, dotted lines), the **whole locus** at genomic scale (shows intronic and
+unannotated signal), and a **per-sample** exon view with one track per library and free y axes (shape
+comparison independent of the expression level). `r COLOUR_NOTE`
+
+## Size factors
+
+```{r size-factors}
+sft <- data.frame(sample = sf$sample, group = groups[sf$sample], size_factor = round(sf$size_factor, 4),
+                  row.names = NULL)
+rn_table(sft, "coverage_size_factors", paste0(
+  "<b>DESeq2 size factors used to normalise the coverage tracks</b>, one per sample (", grp_txt, "). Source: ",
+  unique(sf$source), ". Input: data/rsem.count.txt (RSEM gene counts of this project's nf-core/rnaseq 3.28.0 run, ",
+  "rounded). The differential-expression comparisons of the main analysis are normalised per comparison ",
+  "(normalizeAllSamplesTogether = FALSE in design/model.table.txt); for the coverage tracks a single all-sample ",
+  "size factor is used so that all eight groups are on one scale."))
+```
+
+```{r size-factor-crosscheck, results="asis"}
+## cross-check against the size factors of the main analysis (DE track), if present
+main_sf_file <- file.path(PROJECT, cov_cfg$normalisation$main_size_factors)
+if (file.exists(main_sf_file)) {
+  msf <- read.delim(main_sf_file, stringsAsFactors = FALSE)
+  d <- max(abs(sf$size_factor - msf$size_factor[match(sf$sample, msf$sample_id)]))
+  cat(sprintf("Cross-check: the main analysis wrote its all-sample DESeq2 size factors to `%s`; over the %d samples the largest absolute difference to the factors used here is %.2g, so the coverage tracks are on the scale of the main analysis' normalised counts.\n\n",
+              cov_cfg$normalisation$main_size_factors, sum(!is.na(match(sf$sample, msf$sample_id))), d))
+}
+```
+
+The size factors range from `r sprintf("%.3f", min(sf$size_factor))` to `r sprintf("%.3f", max(sf$size_factor))`.
+
+## Chapters
+
+- [Enteric neuron markers](01_neuronal_markers.htm): *Elavl4*, *Phox2b*, *Ret*, *Snap25*.
+- [AHR signalling genes](02_ahr_pathway.htm): *Ahr*, *Cyp1a1*, *Cyp1b1*, *Ahrr*.
+- [Glial and immune markers](03_glia_immune_markers.htm): *Plp1*, *Sox10*, *Ptprc*.
+- [Methods and data access](04_methods.htm): counting rules, normalisation, software, output files.

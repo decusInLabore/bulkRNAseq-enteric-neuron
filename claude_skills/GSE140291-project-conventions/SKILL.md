@@ -80,9 +80,12 @@ object and output locations) and the list of skill modules that govern the rest.
    volcano plots (this overrides the `|log2FC| = 1` orientation lines of `general-figure-and-sample-styles-skill`;
    subtitles read `colour: padj < 0.05`). Enrichment gene lists use padj < 0.05 split by sign of log2FC.
 5. ~~bioLOGIC~~ - answered 2026-12-12: website and viewer **wanted**; database (`primDataDB`) `vpl_data`, lab
-   categories table `sc_lab_categories`, viewer short name **`GSE140291`**, placed in a **new** bioLOGIC project
+   categories table `sc_lab_categories` (lives in the category database `reference_categories_db_new`, not in
+   `vpl_data`; read-only there), viewer short name **`GSE140291`**, placed in a **new** bioLOGIC project
    (`operational.projects` row created at the website step, name "Microbiota and AHR signalling in enteric neurons";
-   record its id here once created). Users and permissions: confirm with the analyst at the website step.
+   record its id here once created). Users and permissions: confirm with the analyst at the website step. DB access: the stored `BIOLOGIC_DASHBOARD`
+   credential is rejected for the `babs` DB user (2026-12-12); the analysis jobs use the institute password file
+   prescribed by the category-enrichment / website modules.
 6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
    `general-figure-and-sample-styles-skill`): 8 distinct hues - five Crick template `GROUP_BASE` hues plus ColorBrewer Dark2
    `#D95F02` / `#E7298A` / `#1B9E77`, because the same-hue variants of `group_palette(8)` give colliding sample

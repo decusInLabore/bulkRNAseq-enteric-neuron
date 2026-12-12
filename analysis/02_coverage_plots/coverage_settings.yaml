@@ -1,0 +1,89 @@
+# coverage_settings.yaml - inputs and parameters of the 02_coverage_plots module
+# (skill bulkRNAseq-coverageplot-preprocessing). Paths are relative to the project folder.
+# Library block from design/GSE140291.analysis.settings.json (library): single-end 76 bp, UNSTRANDED
+# (NuGEN Ovation RNA-Seq V2 / Ultralow V2; nf-core strand check unanimous over 32 samples).
+# Unstranded single-end adaptation of the module's paired-end, strand-specific counting rules:
+#   unit = aligned READ (no mate), reads from both strands are counted (no strand filter).
+module: 02_coverage_plots
+bam_dir: workdir/nfcore_rnaseq/rnaseq-results/star_rsem
+bam_suffix: .markdup.sorted.bam          # file = <sample.id><bam_suffix>
+gtf: /flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/annotation/release-105/gtf/Mus_musculus.GRCm39.105.gtf
+genome: GRCm39 (Ensembl release-105)
+library:
+  paired: false
+  strandedness: unstranded               # no strand filter; legends say so
+  strand_mode: null                      # strandMode is a read-pair option; not used for single-end unstranded reads
+  read_length: 76
+  unit: read                             # single-end: one aligned read = one counting unit
+filters:
+  proper_pair: not applicable (single-end)
+  secondary: exclude
+  supplementary: exclude
+  qc_fail: exclude
+  unmapped: exclude
+  duplicates: keep                       # marked by picard MarkDuplicates, not removed (as in the gene-level counts)
+  mapq: no filter                        # primary alignments of multi-mapping reads are kept
+normalisation:
+  # Size factors: the DE track's size_factors.tsv if present; else, if the DE track has written normalised counts (workdir/01_main_analysis/normalised_counts.tsv)
+  # they are recovered from those; otherwise DESeq2::estimateSizeFactors() (median of ratios) is run here on the
+  # rounded raw counts of all 32 samples with design ~ sample.group (design/design.table.txt).
+  method: deseq2_size_factor
+  raw_counts: data/rsem.count.txt
+  main_size_factors: workdir/01_main_analysis/size_factors.tsv   # DE track (preferred when present)
+  normalised_counts: workdir/01_main_analysis/normalised_counts.tsv
+  fallback: deseq2_estimateSizeFactors_all_samples
+flank:
+  min_bp: 1000
+  fraction: 0.05                         # flank = max(min_bp, fraction x gene length) each side
+chapters:                                # book chapters; genes are assigned by `chapter`
+  - id: 01_neuronal_markers
+    title: "Enteric neuron markers"
+  - id: 02_ahr_pathway
+    title: "AHR signalling genes"
+  - id: 03_glia_immune_markers
+    title: "Glial and immune markers"
+genes:                                   # role: neuronal | ahr_pathway | glial | immune
+  - symbol: Elavl4
+    role: neuronal
+    chapter: 01_neuronal_markers
+    note: "HuD, pan-neuronal RNA-binding protein; expected in the EGFP+ (Pos) neuronal nuclei, low in Neg."
+  - symbol: Phox2b
+    role: neuronal
+    chapter: 01_neuronal_markers
+    note: "Paired-like homeobox 2b, transcription factor of all enteric neurons; expected Pos-enriched."
+  - symbol: Ret
+    role: neuronal
+    chapter: 01_neuronal_markers
+    note: "GDNF family receptor tyrosine kinase of enteric neurons; expected Pos-enriched."
+  - symbol: Snap25
+    role: neuronal
+    chapter: 01_neuronal_markers
+    note: "Synaptosome-associated protein 25, synaptic vesicle fusion; expected Pos-enriched."
+  - symbol: Ahr
+    role: ahr_pathway
+    chapter: 02_ahr_pathway
+    note: "Aryl hydrocarbon receptor; reported in the publication as enriched in colonic myenteric neurons."
+  - symbol: Cyp1a1
+    role: ahr_pathway
+    chapter: 02_ahr_pathway
+    note: "Cytochrome P450 1A1, canonical AHR target gene (AHR activity read-out)."
+  - symbol: Cyp1b1
+    role: ahr_pathway
+    chapter: 02_ahr_pathway
+    note: "Cytochrome P450 1B1, AHR target gene (AHR activity read-out)."
+  - symbol: Ahrr
+    role: ahr_pathway
+    chapter: 02_ahr_pathway
+    note: "AHR repressor, AHR target gene and negative-feedback regulator."
+  - symbol: Plp1
+    role: glial
+    chapter: 03_glia_immune_markers
+    note: "Proteolipid protein 1, enteric glia marker; expected in the EGFP- (Neg) non-neuronal nuclei."
+  - symbol: Sox10
+    role: glial
+    chapter: 03_glia_immune_markers
+    note: "SRY-box 10, transcription factor of enteric glia; expected Neg-enriched."
+  - symbol: Ptprc
+    role: immune
+    chapter: 03_glia_immune_markers
+    note: "CD45, pan-leukocyte marker (muscularis macrophages and other immune cells); expected Neg-enriched."

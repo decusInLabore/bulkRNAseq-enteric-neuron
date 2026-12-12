@@ -1,0 +1,105 @@
+---
+title: "Methods and data access"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-methods, results="hide", message=FALSE, warning=FALSE}
+#| file: _common.R
+```
+
+```{r init-methods, results="hide", message=FALSE, warning=FALSE}
+source("report_helpers.R")
+rn_init(chapter = "04_methods.qmd", html_out = HTML_DIR)
+run_info <- jsonlite::read_json(file.path(WORK_DIR, "run_info.json"))
+repro <- settings$reproducibility
+fr <- read_work("fragment_counts.tsv")
+```
+
+## Input data
+
+Alignments are the `*.markdup.sorted.bam` files of this project's nf-core/rnaseq 3.28.0 run
+(STAR alignment, RSEM quantification, picard MarkDuplicates; `workdir/nfcore_rnaseq/rnaseq-results/star_rsem/`),
+`r length(run_info$samples)` single-end libraries aligned to `r cov_cfg$genome`. Gene and transcript models come from
+the GTF of the alignment (`r cov_cfg$gtf`). Size factors come from `data/rsem.count.txt`, the RSEM gene counts of
+the same run in design-table order.
+
+## Counting rules
+
+```{r rules, results="asis"}
+cat(paste0(
+"1. **Unit = aligned ", LIB_UNIT, ".** The libraries are single-end; every primary alignment counts once. Secondary, supplementary, ",
+"QC-fail and unmapped records are excluded; duplicates are **kept** (marked, not removed, as in the gene counts); no MAPQ filter ",
+"(STAR reports one primary alignment per multi-mapping read).\n",
+"2. **Strand.** The libraries are **unstranded** (nf-core strand check unanimous over 32 samples), so no strand filter is applied: reads ",
+"from both strands are counted. This adapts the module rule, written for paired-end, strand-specific libraries (fragment unit, ",
+"gene-strand reads only). The fraction of locus reads on the gene strand is reported as a check (Table below; about 0.5 expected).\n",
+"3. **Coverage** = per base, over the aligned blocks of the read (CIGAR M/=/X; spliced N gaps and deletions not covered). No smoothing, no read extension. ",
+"For the figures the coverage is averaged in about 1,500 windows per view.\n",
+"4. **Normalisation** = division by the DESeq2 size factor of the sample (", unique(read_work("size_factors.tsv")$source), ").\n",
+"5. **Exon bins** = `disjoin()` of all annotated exons of the gene; a read counts once per bin it overlaps with an aligned base.\n",
+"6. **Junctions** = CIGAR N gaps, counted once per read, keyed by the first and last intronic base (`junction_counts.tsv`).\n",
+"7. **Locus** = gene +/- max(", cov_cfg$flank$min_bp, " bp, ", 100 * cov_cfg$flank$fraction, "% of the gene length); ",
+"transcripts spanning more than 3x the median span of the gene's CCDS transcripts are not drawn (`cov_focus()`).\n"))
+```
+
+```{r strand-check}
+sc <- do.call(rbind, lapply(split(fr, fr$gene), function(d) data.frame(
+  gene = d$gene[1], reads_locus_median = stats::median(d$n_locus), reads_locus_min = min(d$n_locus),
+  reads_locus_max = max(d$n_locus), fraction_gene_strand_median = round(stats::median(d$fraction_gene_strand), 3),
+  fraction_gene_strand_min = round(min(d$fraction_gene_strand), 3), fraction_gene_strand_max = round(max(d$fraction_gene_strand), 3))))
+sc <- sc[match(vapply(cov_cfg$genes, `[[`, "", "symbol"), sc$gene), ]; rownames(sc) <- NULL
+rn_table(sc, "coverage_strand_check", paste0(
+  "<b>Reads per locus and fraction on the gene strand</b> over the ", length(unique(fr$sample)), " samples. For an unstranded ",
+  "library about half of the reads of a gene map to each strand; values near 0.5 confirm that no strand filter should be used. ",
+  "Low read numbers make the fraction noisy."))
+```
+
+## Software and reproducibility
+
+```{r software, results="asis"}
+cat(sprintf(paste0(
+  "<div class=\"report-note\"><b>Container:</b> %s (%s), Docker Hub <a href=\"%s\" target=\"_blank\">%s:%s</a> ",
+  "(digest %s), definition file <a href=\"%s\" target=\"_blank\">here</a>, sif sha256 %s. ",
+  "<b>Code:</b> <a href=\"https://github.com/decusInLabore/bulkRNAseq-enteric-neuron\" target=\"_blank\">decusInLabore/bulkRNAseq-enteric-neuron</a>, ",
+  "folder analysis/02_coverage_plots (module renv: renv.lock, packages linked from the shared renv cache, Bioconductor 3.22).</div>\n\n"),
+  repro$container_name, repro$container_crick_path, repro$docker_hub_url, sub("^docker://", "", repro$docker_hub_uri),
+  repro$docker_hub_tag, repro$docker_hub_digest, repro$definition_file_url, repro$container_sif_sha256))
+cat(sprintf(paste0("Coverage preprocessing: %s, Rsamtools %s, GenomicAlignments %s, rtracklayer %s, DESeq2 %s; ",
+                   "run %s (Slurm job %s) in %s.\n\n"),
+            run_info$R, run_info$Rsamtools, run_info$GenomicAlignments, run_info$rtracklayer, run_info$DESeq2,
+            run_info$date, run_info$slurm_job, run_info$image))
+img <- Sys.getenv("SINGULARITY_CONTAINER", Sys.getenv("APPTAINER_CONTAINER", ""))
+cat(sprintf("Render note: this report was rendered with %s, ggplot2 %s, patchwork %s%s.\n",
+            R.version.string, packageVersion("ggplot2"), packageVersion("patchwork"),
+            if (nzchar(img)) sprintf(", inside the container image %s", img) else " (no container detected)"))
+```
+
+The figure design (group tracks with replicate shading, transcript track, exon and locus views) re-implements
+the lab's wiggleplotr template in ggplot2 + patchwork (skill `bulkRNAseq-coverageplot-plotting`).
+
+## Data access
+
+The coverage data are not part of the bioLOGIC viewer database; they are files in the project folder.
+The figures (pdf) and tables (xlsx) of this book are linked from every legend.
+
+```{r data-files}
+files <- c("size_factors.tsv", "gene_models.rds", "fragment_counts.tsv", "exon_bin_counts.tsv", "junction_counts.tsv",
+           "run_info.json", file.path("coverage", paste0(vapply(cov_cfg$genes, `[[`, "", "symbol"), ".coverage.rds")))
+desc <- c("DESeq2 size factor per sample", "GTF records of the genes (genes, exons)", "reads per locus, on the gene strand, used, normalised",
+          "exon-bin read counts (raw and normalised) per gene and sample", "splice-junction read counts per gene and sample",
+          "genes, samples, package versions, container, Slurm job", rep("per-base raw coverage (Rle per sample), locus, exons, bins, size factors", length(cov_cfg$genes)))
+dfa <- data.frame(file = file.path("workdir", MODULE, files), content = desc,
+                  size_kb = round(file.size(file.path(WORK_DIR, files)) / 1024, 1))
+rn_table(dfa, "coverage_output_files", paste0(
+  "<b>Output files of the coverage preprocessing</b>, relative to the project folder ", PROJECT, ". ",
+  "Re-create them with <code>sbatch scripts_slurm/run_coverage_preprocessing_GSE140291.sh</code> (repo folder)."))
+```
+
+```{r load-example, eval=FALSE}
+## Load the coverage of one gene in R (inside the project container, module library on R_LIBS_USER)
+obj <- readRDS(file.path(PROJECT, "workdir/02_coverage_plots/coverage/Ahr.coverage.rds"))
+obj$locus                      # GRanges of the region
+cv <- obj$coverage[["Crick_ColPos_1"]] / obj$size_factors[["Crick_ColPos_1"]]   # normalised per-base coverage (Rle)
+```

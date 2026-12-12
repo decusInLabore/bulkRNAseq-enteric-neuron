@@ -1,0 +1,71 @@
+---
+title: "Enteric neuron markers"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-01_neuronal_markers, results="hide", message=FALSE, warning=FALSE}
+#| file: _common.R
+```
+
+```{r helpers-01_neuronal_markers, results="hide", message=FALSE, warning=FALSE}
+#| file: R/coverage_chapter.R
+```
+
+```{r init-01_neuronal_markers, results="hide", message=FALSE, warning=FALSE}
+source("report_helpers.R")
+rn_init(chapter = "01_neuronal_markers.qmd", html_out = HTML_DIR)
+CHAPTER_ID <- "01_neuronal_markers"
+prep <- chapter_prep(CHAPTER_ID)
+```
+
+This chapter shows the read coverage of four enteric neuron genes - *Elavl4* (HuD), *Phox2b*, *Ret* and *Snap25*. They are expected in the EGFP+ (Pos) nuclei of the myenteric neurons and low in the EGFP- (Neg) nuclei, so they check the sorting of the nuclei in every sample. The figures are read as described on the [overview page](Coverage_Plots.html#how-to-read-the-coverage-figures):
+one track per sample group (`r grp_txt`), coverage divided by the all-sample DESeq2 size factor, and shading
+that shows how many replicates of a group reach each level. `r STRAND_TXT`
+
+### Genes and read depth
+
+```{r genes-01_neuronal_markers}
+chapter_gene_table(prep, sprintf("%s_genes", CHAPTER_ID), "Enteric neuron markers")
+```
+
+```{r summary-01_neuronal_markers, results="asis"}
+## EGFP+ (Pos) versus EGFP- (Neg) per tissue and facility, from the locus read counts of the table above
+fr <- read_work("fragment_counts.tsv")
+for (p in prep) {
+  f <- fr[fr$gene == p$g$symbol, ]; f$group <- groups[f$sample]
+  gm <- tapply(f$n_used_normalised, f$group, mean)
+  pairs <- c("Crick_Col", "Crick_Si", "Bern_Col", "Bern_Si")
+  r <- vapply(pairs, function(s) gm[[paste0(s, "Pos")]] / max(gm[[paste0(s, "Neg")]], 1e-9), 0)
+  cat(sprintf("- *%s*: mean normalised %ss in the locus, Pos / Neg ratio %s.\n", p$g$symbol, LIB_UNIT,
+              paste(sprintf("%s %.2f", pairs, r), collapse = "; ")))
+}
+```
+
+These ratios are descriptive (locus counts incl. introns, means of n = 4); the tested gene-level
+differences are in the differential-expression results of the main analysis (padj < 0.05).
+
+### Exon view
+
+```{r exons-01_neuronal_markers, results="asis", fig.show="hide"}
+cat(chapter_dropdown(prep, "exons", CHAPTER_ID))
+```
+
+### Whole-locus view
+
+```{r locus-01_neuronal_markers, results="asis", fig.show="hide"}
+cat(chapter_dropdown(prep, "locus", CHAPTER_ID))
+```
+
+### Per-sample exon view
+
+```{r samples-01_neuronal_markers, results="asis", fig.show="hide"}
+cat(chapter_dropdown(prep, "samples", CHAPTER_ID))
+```
+
+### Coverage per exon bin
+
+```{r bins-01_neuronal_markers}
+chapter_bin_tables(prep, CHAPTER_ID)
+```

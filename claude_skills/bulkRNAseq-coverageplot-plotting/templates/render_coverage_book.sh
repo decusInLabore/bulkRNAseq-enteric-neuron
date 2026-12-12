@@ -14,7 +14,9 @@ BOOK=$PROJECT/scripts/__REPO__/analysis/__MODULE__
 LIB=$BOOK/renv/library/R-4.5/x86_64-pc-linux-gnu
 QHOME=$PROJECT/workdir/quarto_home
 mkdir -p "$QHOME" "$PROJECT/workdir/tmp"
-CHAPTERS=${CHAPTERS:-$(cd "$BOOK" && ls Coverage_Plots.qmd [0-9][0-9]_*.qmd | tr "\n" " ")}
+# execute in sidebar order (main page first): `ls` sorts digits before "C", which ran the chapters before the
+# main page and duplicated table numbers on a first render
+CHAPTERS=${CHAPTERS:-"Coverage_Plots.qmd $(cd "$BOOK" && ls [0-9][0-9]_*.qmd | tr "\n" " ")"}
 module purge; ml Singularity/3.6.4
 singularity exec --cleanenv -B /nemo -B /camp -B /flask \
   --env HOME="$QHOME",R_LIBS_USER="$LIB",XDG_CACHE_HOME="$QHOME/.cache",TMPDIR="$PROJECT/workdir/tmp",RN_PROJECT="$PROJECT" \
