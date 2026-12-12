@@ -14,8 +14,8 @@
     "overall_design": "We developed an adeno-associated virus (AAV)-based strategy for isolation and RNA sequencing of enteric neuron nuclei (nRNAseq) representing different intestinal segments and microbiota states. For isolation of neuronal nuclei from the myenteric plexus, mice were injected intravenously with AAV9-CaMKII-EGFPKASH. 5 weeks after intravenous injection of AAV, the longitudinal smooth muscle layer and associated myenteric plexus were peeled off the wall of the smal intestine (SI) and colon and subjected to Dounce homogenization. After filtering the homogenate to remove large debris, samples were centrifuged at 1000 x G for 10 min at 4°C to obtain a pellet containing muscularis externa nuclei. For flow cytometric analysis, doublet discrimination gating was applied to exclude aggregated nuclei, and intact nuclei were determined by subsequent gating on the area and height of DAPI intensity. Both EGFP+ (neuronal) and EGFP- (non-neuronal) nuclear populations were collected directly into 1.5mL tube containing Trizol LS reagent.",
     "experiment_type": "bulk_rna_seq",
     "species": "mus_musculus",
-    "genome_build": "ASK",
-    "release": "ASK",
+    "genome_build": "GRCm39",
+    "release": "release-105",
     "genome_note": "genome/annotation of the RE-analysis is an analyst decision; the original processing is recorded under geo.original_processing",
     "paired_end": false,
     "pubmed_id": "32025031",
@@ -24,7 +24,8 @@
       "Stefan Boeing",
       "Vassilis Pachnis"
     ],
-    "original_annotation_release_note": "Original processing: STAR 2.5.2 + RSEM 1.3.0 on GRCm38. The paper Methods (Obata et al. 2020, doi:10.1038/s41586-020-1975-8) state Ensembl GRCm38 release-86; the GEO data_processing field states GRCm38-release-89. The sources disagree; quote the paper for the published analysis and flag the GEO discrepancy."
+    "original_annotation_release_note": "Original processing: STAR 2.5.2 + RSEM 1.3.0 on GRCm38. The paper Methods (Obata et al. 2020, doi:10.1038/s41586-020-1975-8) state Ensembl GRCm38 release-86; the GEO data_processing field states GRCm38-release-89. The sources disagree; quote the paper for the published analysis and flag the GEO discrepancy.",
+    "reference_note": "Decided 2026-12-12 by the analyst: modern reference instead of the original GRCm38; GRCm39 Ensembl release-105 is the newest release in the BABS nf-core reference tree and has a prebuilt rsem_star index."
   },
   "geo": {
     "series": "GSE140291",

@@ -232,8 +232,12 @@ of them `ASK`).
    `data/fastq/raw/` with sample-named links in `data/fastq/by_sample/` (`bulkRNAseq-prep-GEO-download`).
 2. ~~Contrasts~~ - answered 2026-12-12: `comp_1` .. `comp_11` as decoded above plus `LRT_Facility`, `LRT_Tissue`,
    `LRT_Fraction`; `f_SeqRun` recorded but not in the model; model `~ condition`.
-3. **ASK - Genome and annotation release** for the nf-core/rnaseq re-run (the original used GRCm38 Ensembl release-86 per the paper Methods (GEO data_processing says release-89; sources disagree); the
-   BABS reference tree also holds GRCm39 releases). Record the answer in the design yaml and the settings record.
+3. ~~Genome and annotation release~~ - answered 2026-12-12: use a modern reference, Ensembl *Mus musculus*
+   **GRCm39, annotation release-105** (`Mus_musculus.GRCm39.105.gtf`), the newest release in the BABS nf-core
+   reference tree (`/flask/reference/Genomics/babs_nfcore/genomes/mus_musculus/ensembl/GRCm39/`), with prebuilt `index/rsem_star/release-105`. The original analysis used GRCm38
+   (Ensembl release-86 per the paper Methods; GEO data_processing says release-89); gene-level results are
+   therefore compared to the publication by Ensembl gene id / symbol, not 1:1. A newer Ensembl release would need
+   its own FASTA/GTF download and index build as a Slurm job (ask first).
 4. **ASK - Significance thresholds** (padj cut-off, fold-change filter for tables, |log2FC| for highlighting).
 5. **ASK - bioLOGIC**: whether a viewer is wanted; database, lab categories table, viewer short name, bioLOGIC
    project id (`operational.projects`).

@@ -11,7 +11,7 @@ Project folder `/nemo/stp/babs/working/boeings/projects/pachnisv/yuuki.obata/693
 Content = project rules (plan first, confirm the plan with the analyst) + the bulk RNA-seq base approach for this
 project (32 samples, Facility x Tissue x Fraction, n = 4; contrasts `comp_1`..`comp_11` + `LRT_Facility`,
 `LRT_Tissue`, `LRT_Fraction`; `f_SeqRun` recorded, not modelled; naming `sample.id` = GEO title, `sampleID` = SRR run;
-output paths with the GSE140291 prefix) + the module list in run order + the decisions still open (`ASK`: genome
+output paths with the GSE140291 prefix) + the module list in run order + the decisions still open (`ASK`: genome answered 2026-12-12 as GRCm39 release-105;
 release, DE thresholds, bioLOGIC, colours, delivery folder, manuscript details). Rules: `SKILL.md`.
 
 | file | purpose |

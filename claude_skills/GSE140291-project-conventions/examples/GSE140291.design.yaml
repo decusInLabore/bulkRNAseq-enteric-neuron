@@ -11,7 +11,7 @@ project:
   accession: GSE140291                 # GEO series / ASF run id
   experiment_type: bulk_rna_seq
   species: mus_musculus              # check against the sequencing metadata
-  genome_build: ASK
+  genome_build: GRCm39  # Ensembl release-105, decided 2026-12-12
   ensembl_release: ASK
 
 documentation:
