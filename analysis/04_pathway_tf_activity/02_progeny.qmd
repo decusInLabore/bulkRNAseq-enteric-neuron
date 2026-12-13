@@ -1,0 +1,218 @@
+---
+title: "Signalling-pathway activity (PROGENy)"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-prg, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+source("R/progeny_plots.R")
+rn_init(chapter = "02_progeny.qmd", html_out = HTML_DIR)
+PRG <- file.path(WORK_DIR, "progeny")
+rd <- function(f) read.delim(file.path(PRG, f), stringsAsFactors = FALSE, check.names = FALSE, quote = "")
+par_prg <- jsonlite::read_json(file.path(PRG, "progeny_parameters.json"), simplifyVector = TRUE)
+lc   <- rd("progeny_contrast_activity_long.tsv")
+lsm  <- rd("progeny_sample_activity_long.tsv")
+sig  <- rd("progeny_contrast_significance_summary.tsv")
+agr  <- rd("progeny_method_agreement.tsv")
+top  <- rd("progeny_top_pathways_key_comparisons.tsv")
+fp   <- rd("progeny_footprint_genes_top_pathways.tsv")
+inlg <- rd("progeny_input_log.tsv")
+cov  <- read_work("resources/resource_coverage.tsv"); cov <- cov[cov$resource == "progeny", ]
+wide_mlm <- read.delim(file.path(PRG, "progeny_sample_mlm_score.wide.tsv"), check.names = FALSE, row.names = 1)
+stopifnot(setequal(unique(lc$pathway), PROGENY_PATHWAYS), setequal(unique(lc$comparisonID), comps),
+          setequal(unique(lsm$sample.id), sample_ids))
+P <- par_prg$padj_threshold
+long_plot <- transform(lc, statistic = method, condition = comparisonID, source = pathway)
+draw_hm <- function(h) function() ComplexHeatmap::draw(h, heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+grp_n <- table(dfDesign$sample.group)
+n_of <- function(cid) { g <- unique(dfDesign[[cid]][nzchar(dfDesign[[cid]]) & !is.na(dfDesign[[cid]])])
+  paste(sprintf("%s n = %d", sub("^[0-9]+_", "", g), vapply(g, function(x) sum(dfDesign[[cid]] == x, na.rm = TRUE), 1L)), collapse = ", ") }
+ag_all_c <- agr[agr$level == "contrast" & grepl("^ALL", agr$input), ]
+ag_all_s <- agr[agr$level == "sample" & grepl("^ALL", agr$input), ]
+strongest <- function(cid, k = 3) { a <- lc[lc$method == "mlm" & lc$comparisonID == cid, ]
+  a <- a[order(-abs(a$score)), ][seq_len(k), ]
+  paste(sprintf("%s (score %+.2f, padj %.2g%s)", a$pathway, a$score, a$padj, ifelse(a$padj < P, "", ", n.s.")), collapse = "; ") }
+```
+
+## What PROGENy measures
+
+PROGENy scores **`r length(PROGENY_PATHWAYS)` signalling pathways** (`r paste(PROGENY_PATHWAYS, collapse = ", ")`)
+from the expression of their **footprint genes**: the `r par_prg$resource$top` genes per pathway that respond most
+consistently, with a signed weight, when the pathway is perturbed (Schubert et al. 2018). The footprint is *not* the
+pathway's members: a kinase or receptor of the pathway is usually not among its footprint genes, and the score says
+nothing about the abundance or phosphorylation of pathway proteins. The weights were learned from **human** perturbation
+experiments; the mouse resource is the OmniPath orthology translation (`r par_prg$resource$call`), cached once by the
+fetch job (md5 `r par_prg$resource$md5`).
+
+Scores come from a **multivariate linear model (mlm, primary)**: all `r length(PROGENY_PATHWAYS)` pathways are fitted
+together, so a gene that is in the footprint of two pathways (e.g. EGFR and MAPK share many) is not counted twice.
+A **univariate linear model (ulm)**, one pathway at a time, is the check; both scores are t-values of the fitted weight.
+P-values are adjusted (Benjamini-Hochberg) **within each comparison or sample and method**; **padj < `r P`** is the only
+threshold - no score or fold-change cut-off. A pathway is scored only with at least `r par_prg$minsize` footprint genes
+in the input; all `r nrow(cov)` pathways pass in the `r format(inlg$n_genes[inlg$input == "vst_centred"], big.mark = ",")`-gene
+expressed universe (`r min(cov$n_in_universe)` - `r max(cov$n_in_universe)` of 500 footprint genes expressed; Table `r rn_env$tab0 + rn_env$ntab + 1`).
+
+```{r tab-prg-coverage}
+rn_table(cov[, c("source", "n_targets", "n_in_annotation", "n_in_universe", "n_pos", "n_neg", "frac_in_universe", "passes_minsize")],
+         "progeny_footprint_coverage", sprintf(
+  "PROGENy footprint coverage (mouse, top %d genes per pathway). n_in_annotation: symbol exists in the Ensembl GRCm39 release-105 annotation of the counts; n_in_universe: expressed (in the DE fit after its count filter); n_pos / n_neg: footprint genes with positive / negative weight. Every pathway passes the minsize of %d.",
+  par_prg$resource$top, par_prg$minsize))
+```
+
+**Inputs.** Comparison level: the DESeq2 Wald statistic (`stat`) of the `r length(comps)` comparisons, every tested gene,
+no pre-filter (`r min(inlg$n_genes[inlg$input != "vst_centred"])` - `r max(inlg$n_genes[inlg$input != "vst_centred"])`
+genes per comparison after collapsing duplicated symbols to the most expressed gene_id). A positive score for `A_vs_B`
+means the footprint genes move as they do when the pathway is stimulated, i.e. **higher inferred activity in A**.
+Sample level: VST of the `r length(sample_ids)` samples centred per gene; a sample score is relative to the average
+sample of the whole design. No likelihood-ratio tests are used here.
+
+## Comparisons
+
+```{r prg-summary-numbers, include=FALSE}
+n_sig_tot <- sum(sig$n_sig_mlm); n_comp_any <- sum(sig$n_sig_mlm > 0)
+```
+
+Across the `r length(comps)` comparisons, mlm gives `r n_sig_tot` significant pathway scores (padj < `r P`) in
+`r n_comp_any` comparisons (Table `r rn_env$tab0 + rn_env$ntab + 1`; ulm: `r sum(sig$n_sig_ulm)`). Strongest inferred activities
+(mlm, by |score|):
+
+- **comp_1 `r names(comps)[comps == "comp_1"]`** (neurons vs non-neuronal, colon): `r strongest("comp_1")`.
+- **comp_3 `r names(comps)[comps == "comp_3"]`** (colon vs small-intestine neurons): `r strongest("comp_3")`.
+- **comp_4 `r names(comps)[comps == "comp_4"]`** (Bern vs Crick, colon neurons): `r strongest("comp_4")`.
+- **comp_5 `r names(comps)[comps == "comp_5"]`** (Bern vs Crick, small-intestine neurons): `r strongest("comp_5")`.
+
+```{r tab-prg-sig}
+rn_table(sig, "progeny_significance_by_comparison", sprintf(
+  "Significant PROGENy pathways per comparison (mlm primary, ulm check; padj < %s, BH within comparison and method, 14 pathways each). higher / lower: inferred activity in the first group of the comparison name relative to the second. Lists give pathway (score), strongest first. Group sizes: n = 4 per facility group; pooled comparisons (comp_1 - comp_3) n = 8 per side.", P))
+```
+
+```{r fig-prg-heatmap-mlm, results="asis"}
+cl_ <- paste(sprintf("%s %s (%s)", comps, names(comps), vapply(comps, n_of, "")), collapse = "; ")
+rn_save_plot(draw_hm(prg_contrast_heatmap(long_plot, comps, "mlm", P)), "progeny_contrast_heatmap_mlm", width = 8, height = 8)
+cat(rn_figure("progeny_contrast_heatmap_mlm", sprintf(
+  "PROGENy pathway activity per comparison, mlm score (t-value; red: higher inferred activity in the first group, blue: lower). * padj < %s (BH within comparison). Input: DESeq2 Wald statistic of each comparison, model ~ condition. Pathways clustered (Euclidean, complete linkage); comparisons in model order: %s.", P, cl_)))
+```
+
+```{r fig-prg-heatmap-ulm, results="asis"}
+rn_save_plot(draw_hm(prg_contrast_heatmap(long_plot, comps, "ulm", P)), "progeny_contrast_heatmap_ulm", width = 8, height = 8)
+cat(rn_figure("progeny_contrast_heatmap_ulm", sprintf(
+  "As the previous figure with the check method ulm (one pathway at a time; footprint genes shared between pathways count for each). * padj < %s.", P)))
+```
+
+### Per comparison
+
+```{r fig-prg-bars, results="asis"}
+items <- lapply(comps, function(cid) {
+  nm <- names(comps)[comps == cid]; b <- paste0("progeny_bar_", cid)
+  rn_save_plot(prg_bar(long_plot, cid, nm, padj_cut = P), b, width = 7.5, height = 5)
+  list(label = paste(cid, nm), base = b, text = sprintf(
+    "PROGENy pathway activity in %s %s (%s; DESeq2 Wald statistic, model ~ condition). Bars: mlm score, coloured when padj < %s (red: higher inferred activity in the first group, blue: lower; grey: not significant); open diamonds: ulm score of the same pathway.",
+    cid, nm, n_of(cid), P))
+})
+cat(rn_dropdown_figures("prg_bars", items, prompt = "Select comparison:"))
+```
+
+```{r tab-prg-long}
+show <- lc; show$significant <- ifelse(show$significant, "yes", "no")
+rn_dropdown_tables("prg_tabs", lapply(comps, function(cid) list(
+  label = paste(cid, names(comps)[comps == cid]), base = paste0("progeny_activity_", cid),
+  df = show[show$comparisonID == cid, ], text = sprintf(
+    "PROGENy activity scores of %s %s, both methods (mlm primary, ulm check): score (t-value), p_value, padj (BH within comparison and method), n_targets_used (footprint genes in the input). The full long table of all comparisons is %s.",
+    cid, names(comps)[comps == cid], "workdir/04_pathway_tf_activity/progeny/progeny_contrast_activity_long.tsv"))),
+  prompt = "Select comparison:")
+```
+
+### Agreement of mlm and ulm
+
+```{r prg-agree-numbers, include=FALSE}
+agc <- agr[agr$level == "contrast" & !grepl("^ALL", agr$input), ]
+```
+
+Over all `r length(comps)` comparisons, the two methods give the same sign for `r ag_all_c$sign_agree` of
+`r ag_all_c$n_pathways` pathway scores (median Spearman rho per comparison `r sprintf("%.2f", ag_all_c$spearman_rho)`,
+range `r sprintf("%.2f", min(agc$spearman_rho))` - `r sprintf("%.2f", max(agc$spearman_rho))`).
+`r ag_all_c$n_sig_both_same_sign` pathway scores are significant with both methods and the same sign,
+`r ag_all_c$n_sig_both_opposite_sign` with opposite signs, `r ag_all_c$n_sig_mlm_only` with mlm only and
+`r ag_all_c$n_sig_ulm_only` with ulm only (Table `r rn_env$tab0 + rn_env$ntab + 1`). Disagreement is expected where footprints overlap
+(EGFR / MAPK, TNFa / NFkB): ulm credits the shared genes to both pathways, mlm to the one that explains them better.
+At sample level the signs agree for `r ag_all_s$sign_agree` of `r ag_all_s$n_pathways` scores.
+
+```{r tab-prg-agree}
+rn_table(agr, "progeny_method_agreement", sprintf(
+  "Agreement of mlm (primary) and ulm (check) per comparison and per sample: Spearman / Pearson correlation of the 14 pathway scores, number of pathways with the same sign, significant (padj < %s) with each method, with both (same / opposite sign) or with one only. ALL rows: sums, correlations as medians.", P))
+```
+
+### Footprint genes behind the strongest pathways
+
+For the key comparisons (`r paste(unique(top$comparisonID), collapse = ", ")`) the `r par_prg$n_top_pathways_per_key_comparison`
+pathways with the largest significant |mlm score| (or the largest |score| if fewer are significant) are shown gene by gene:
+PROGENy weight against the DESeq2 Wald statistic. Genes in the upper-right and lower-left quadrants raise the score,
+the others lower it. A score carried by a handful of genes, or by genes that are markers of one cell type in the
+comparison, should be read with that in mind.
+
+```{r fig-prg-footprint, results="asis"}
+items <- lapply(seq_len(nrow(top)), function(i) {
+  b <- sprintf("progeny_footprint_%s_%s", top$comparisonID[i], top$pathway[i])
+  rn_save_plot(prg_footprint_scatter(fp, top$comparisonID[i], top$comparison[i], top$pathway[i],
+                                     score = top$score[i], padj = top$padj[i]), b, width = 7, height = 6)
+  list(label = sprintf("%s %s: %s", top$comparisonID[i], top$comparison[i], top$pathway[i]), base = b, text = sprintf(
+    "%s footprint genes in %s %s (%s): PROGENy weight (x) vs DESeq2 Wald statistic (y). Red: weight x stat > 0 (raises the score), blue: lowers it; the %d largest contributions are labelled. mlm score %.2f, padj %.2g%s.",
+    top$pathway[i], top$comparisonID[i], top$comparison[i], n_of(top$comparisonID[i]), 12, top$score[i], top$padj[i],
+    ifelse(top$padj[i] < P, "", " (not significant)")))
+})
+cat(rn_dropdown_figures("prg_fp", items, prompt = "Select comparison and pathway:"))
+```
+
+```{r tab-prg-fp}
+rn_table(fp, "progeny_footprint_genes", "Footprint genes of the pathways shown above: PROGENy weight, DESeq2 Wald statistic and their product (contribution), ranked by |contribution| within each comparison and pathway.", max_rows = 500)
+```
+
+## Samples
+
+Sample scores use the gene-centred VST of each sample (mlm). The heatmaps show the scores z-scaled per pathway across
+the samples shown: all `r length(sample_ids)` samples, and separately the 16 neuronal (EGFP+) and the 16 glia /
+non-neuronal (EGFP-) samples, each with its own z-scaling (project rule for sample heatmaps). Group differences are
+judged from the comparison-level scores above, not from these per-sample p-values.
+
+```{r fig-prg-samples, results="asis"}
+subsets <- list(all = sample_ids, neuron = dfDesign$sample.id[dfDesign$f_Fraction == "Neuronal"],
+                glia = dfDesign$sample.id[dfDesign$f_Fraction == "NonNeuronal"])
+lab <- c(all = sprintf("all %d samples", length(sample_ids)), neuron = "the 16 neuronal (EGFP+) samples",
+         glia = "the 16 glia / non-neuronal (EGFP-) samples")
+for (k in names(subsets)) {
+  b <- paste0("progeny_sample_heatmap_", k)
+  rn_save_plot(draw_hm(prg_sample_heatmap(wide_mlm, dfColors, subsets[[k]], "mlm")), b,
+               width = if (k == "all") 12 else 8, height = 5.5)
+  cat(rn_figure(b, sprintf(
+    "PROGENy pathway activity per sample (mlm score on VST centred per gene across all 32 samples), z-scaled per pathway across %s (blue below, red above that pathway's mean over these samples). Columns in design order, split by sample group (n = 4 each); pathways clustered. %s",
+    lab[[k]], COLOUR_NOTE)))
+}
+```
+
+```{r tab-prg-samples}
+rn_table(lsm, "progeny_sample_activity", sprintf(
+  "PROGENy activity per sample, both methods: score (t-value), p_value and padj (BH within sample and method; padj < %s). Scores are relative to the average sample of the design.", P), max_rows = 1000)
+```
+
+## How to read these scores
+
+1. **Footprint, not membership.** A score reflects the transcriptional consequences downstream of a pathway, learned
+   in other cell types; it is not the expression of the pathway's components, and a pathway can score without any change
+   in its receptors or kinases.
+2. **Human-derived footprints mapped to mouse.** Weights come from human perturbation data, translated by orthology;
+   mouse-specific responses and genes without a one-to-one orthologue are missing.
+3. **Nuclear RNA.** The libraries are nuclear transcriptomes: they weight nascent and intron-retaining transcripts, so
+   the footprint of fast primary-response genes (e.g. immediate-early MAPK / TNFa / NFkB targets) can look stronger
+   than in whole-cell RNA, and dissociation / sorting stress can contribute to it.
+4. **Cell-type composition.** Neuron vs non-neuronal comparisons (comp_1, comp_2, comp_8 - comp_11) compare different
+   cell populations; pathway scores there largely restate identity (e.g. footprint genes that are glial, immune,
+   smooth-muscle or fibroblast markers) rather than signalling inside one cell type. The footprint scatter shows which.
+5. **Hypoxia, p53, Trail, Estrogen, Androgen in post-mitotic neurons.** Footprints of proliferation, DNA-damage or
+   hormone responses were learned largely in cancer cell lines; in post-mitotic neurons they mainly report the shared
+   target genes (stress, metabolic and cell-cycle-independent genes). Treat them as hypotheses, not as evidence of
+   hypoxia or DNA damage.
+6. **Facility comparisons** (comp_4 - comp_7) contrast mice of two facilities (housing, microbiota, sequencing run
+   nested in facility); a pathway score there names a transcriptional programme that differs, not its cause.

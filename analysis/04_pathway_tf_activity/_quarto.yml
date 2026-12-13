@@ -6,6 +6,8 @@ project:
   output-dir: ../../../../html_local/04_pathway_tf_activity
   render:
     - Pathway_TF_Activity.qmd
+    - 02_progeny.qmd
+    - 03_tf_activity.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -50,3 +52,11 @@ website:
         contents:
           - file: Pathway_TF_Activity.qmd
             text: "Module overview and resources"
+      - section: "Signalling pathways"
+        contents:
+          - file: 02_progeny.qmd
+            text: "PROGENy pathway activity"
+      - section: "Transcription factors"
+        contents:
+          - file: 03_tf_activity.qmd
+            text: "CollecTRI / DoRothEA TF activity"

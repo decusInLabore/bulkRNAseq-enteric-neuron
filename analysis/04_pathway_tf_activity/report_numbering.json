@@ -1,0 +1,10 @@
+{
+  "02_progeny.qmd": {
+    "figures": 24,
+    "tables": 16
+  },
+  "03_tf_activity.qmd": {
+    "figures": 38,
+    "tables": 19
+  }
+}

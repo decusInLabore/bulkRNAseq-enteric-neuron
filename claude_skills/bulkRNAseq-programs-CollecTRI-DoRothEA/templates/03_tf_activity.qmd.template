@@ -1,0 +1,425 @@
+---
+title: "Transcription-factor activity (CollecTRI, DoRothEA)"
+format:
+  html:
+    output-ext: htm
+---
+<!-- 03_tf_activity.qmd.template - TF activity chapter (skill bulkRNAseq-programs-CollecTRI-DoRothEA).
+     Copy into analysis/<book>/<nn>_tf_activity.qmd, replace the @@...@@ placeholders, add the chapter to _quarto.yml
+     (render list + sidebar), keep rn_init(chapter = ...) equal to the file name. Reads workdir/<book>/tf_activity/
+     (Slurm job run_tf_activity.sh); computes nothing heavy. Project-specific text (facility / fraction paragraphs,
+     Ahr accession sentence, caveats) must be checked against the project's own numbers before rendering. -->
+
+```{r setup-tf, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+source("R/tf_activity_helpers.R")
+rn_init(chapter = "03_tf_activity.qmd", html_out = HTML_DIR)
+TFD <- file.path(WORK_DIR, "tf_activity")
+rd  <- function(f) read.delim(file.path(TFD, f), stringsAsFactors = FALSE, check.names = FALSE, quote = "")
+par_tf <- jsonlite::read_json(file.path(TFD, "tf_activity_parameters.json"), simplifyVector = TRUE)
+P      <- par_tf$padj
+lc     <- rd("collectri_contrast_ulm_long.tsv")      # CollecTRI, comparisons
+ld     <- rd("dorothea_contrast_ulm_long.tsv")       # DoRothEA, comparisons
+ls_c   <- rd("collectri_sample_ulm_long.tsv")        # CollecTRI, samples
+sigc   <- rd("significant_tf_counts.tsv")
+agr    <- rd("collectri_vs_dorothea_contrast.tsv")
+agr_s  <- rd("collectri_vs_dorothea_sample.tsv")
+pairs  <- rd("collectri_vs_dorothea_contrast_pairs.tsv")
+own    <- rd("collectri_tf_own_expression_contrast.tsv")
+own_s  <- rd("collectri_tf_own_expression_sample.tsv")
+tt     <- rd("collectri_target_tables.tsv")
+tsel   <- rd("collectri_target_plot_selection.tsv")
+prep   <- rd("regulon_preparation_log.tsv")
+trans  <- rd("uniprot_translations.tsv")
+rcov   <- rd("regulon_coverage.tsv")
+inlg   <- rd("input_gene_log.tsv")
+oi     <- if (file.exists(file.path(TFD, "tfs_of_interest_status.tsv"))) rd("tfs_of_interest_status.tsv") else NULL
+shm    <- rd("collectri_tfs_sample_heatmap.tsv")$source
+sig_any <- rd("collectri_tfs_significant_any_comparison.tsv")$source
+sc_wide <- as.matrix(read.delim(file.path(TFD, "collectri_contrast_ulm_score_wide.tsv"), check.names = FALSE, row.names = 1))
+pc_wide <- as.matrix(read.delim(file.path(TFD, "collectri_contrast_ulm_padj_wide.tsv"), check.names = FALSE, row.names = 1))
+ss_wide <- as.matrix(read.delim(file.path(TFD, "collectri_sample_ulm_score_wide.tsv"), check.names = FALSE, row.names = 1))
+net_c  <- rd("collectri_mouse_network_used.tsv")
+sm_all <- dcp_stat_matrix(file.path(DE_WORK, "dge"), PROJECT_ID, comps)$mat     # the same input the job used
+## non-target genes of a TF in a comparison (weight 0 in ulm) and a check that lm over all genes reproduces the ulm score
+bg_stat <- function(cid, tf) { x <- sm_all[is.finite(sm_all[, cid]), cid]; x[!names(x) %in% net_c$target[net_c$source == tf]] }
+ulm_check <- function(cid, tf, score) { x <- sm_all[is.finite(sm_all[, cid]), cid]; n <- net_c[net_c$source == tf, ]
+  w <- ifelse(names(x) %in% n$target, n$mor[match(names(x), n$target)], 0)
+  t <- summary(stats::lm(x ~ w))$coefficients["w", "t value"]
+  if (abs(t - score) > 0.01 * max(1, abs(score))) stop(sprintf("ulm check failed for %s / %s: lm t %.3f vs score %.3f", tf, cid, t, score)); t }
+umap_prov <- jsonlite::read_json(file.path(RES_DIR, "ensembl_uniprot_provenance.json"), simplifyVector = TRUE)
+stopifnot(setequal(unique(lc$condition), comps), setequal(colnames(ss_wide), sample_ids),
+          all(sig_any %in% rownames(sc_wide)))
+sc_wide <- sc_wide[, comps]; pc_wide <- pc_wide[, comps]; ss_wide <- ss_wide[, sample_ids]
+
+## bioLOGIC gene view (viewer short name from the settings record); links always shown
+VIEWER <- if (!is.null(settings$biologic$website$site_url)) sub("/$", "", settings$biologic$website$site_url) else "https://biologic.crick.ac.uk"
+VIEWER_NAME <- settings$biologic$viewer_short_name
+ann_sym <- unique(data.table::fread(file.path(DATA_DIR, "rsem.count.txt"), select = "gene_name", showProgress = FALSE)$gene_name)
+gurl  <- function(s) tf_gene_url(s, VIEWER, VIEWER_NAME, ann_sym)
+glink <- function(s) { u <- gurl(s); ifelse(is.na(u), htmltools::htmlEscape(s), sprintf('<a href="%s" target="_blank">%s</a>', u, htmltools::htmlEscape(s))) }
+linked <- function(df, col = "source") { x <- df; x[[col]] <- glink(df[[col]]); x }       # shown table
+with_url <- function(df, col = "source") { df$url_gene_view <- gurl(df[[col]]); df }        # Excel download
+
+## comparison names, group sizes
+cname <- setNames(names(comps), comps)
+n_of <- function(cid) { g <- unique(dfDesign[[cid]][nzchar(dfDesign[[cid]]) & !is.na(dfDesign[[cid]])]); g <- sort(g)
+  sprintf("%s (n = %d) vs %s (n = %d)", sub("^1_", "", g[1]), sum(dfDesign[[cid]] == g[1], na.rm = TRUE),
+          sub("^2_", "", g[2]), sum(dfDesign[[cid]] == g[2], na.rm = TRUE)) }
+num_ref <- function(cid) { g <- sort(unique(dfDesign[[cid]][nzchar(dfDesign[[cid]]) & !is.na(dfDesign[[cid]])])); sub("^[12]_", "", g) }
+draw_hm <- function(h) function() ComplexHeatmap::draw(h, heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+top_txt <- function(cid, k = 5, dir = c("higher", "lower")) { dir <- match.arg(dir)
+  a <- lc[lc$condition == cid & lc$direction == dir, ]; a <- utils::head(a[order(-abs(a$score)), ], k)
+  if (!nrow(a)) return("none")
+  paste(sprintf("%s (%+.1f, padj %.1e)", a$source, a$score, a$padj), collapse = ", ") }
+sigc_c <- sigc[sigc$level == "contrast" & sigc$resource == "CollecTRI", ]; sigc_c <- sigc_c[match(comps, sigc_c$condition), ]
+sigd_c <- sigc[sigc$level == "contrast" & sigc$resource == "DoRothEA", ]; sigd_c <- sigd_c[match(comps, sigd_c$condition), ]
+n_scored_c <- c(collectri = length(unique(lc$source)), dorothea = length(unique(ld$source)))   # from the tables
+pl <- prep[prep$resource == "collectri", ]; pd <- prep[prep$resource == "dorothea", ]
+KEY_COMPS <- c(@@KEY_COMPS@@)     # comparisons described in the text (project choice), e.g. "comp_1", "comp_3"
+TF1 <- if (length(par_tf$tfs_of_interest)) par_tf$tfs_of_interest[1] else "@@TF_OF_INTEREST@@"   # TF of interest (runner TFS_OF_INTEREST)
+FRACTION_COL <- "@@FRACTION_COL@@"; NEURON_LEVEL <- "@@NEURON_LEVEL@@"; GLIA_LEVEL <- "@@GLIA_LEVEL@@"   # subset heatmaps
+```
+
+## What TF activity inference measures
+
+A transcription factor (TF) **regulon** is the set of genes a TF is known to regulate, each with a **mode of regulation**
+(`mor`): **+1** = the TF *activates* the target, **-1** = the TF *represses* (inhibits) it. TF activity is inferred from
+how the targets move together, taking the sign into account: a TF scores *higher* in `A_vs_B` when its activated targets
+go up and its repressed targets go down in A. This is a **footprint** score. It is **not the expression of the TF**: a TF
+can score high with an unchanged transcript (activity set by ligands, phosphorylation, localisation or co-factors), and
+a score can come from another regulator that shares the targets. The own-mRNA check below makes this visible per TF.
+
+Two collections of signed regulons are used through decoupleR (`r par_tf$software$decoupleR`), both as **`r par_tf$organism`**
+orthology translations by OmnipathR of human resources:
+
+1. **CollecTRI** (primary) - a large curated collection of signed TF-target interactions (Müller-Dott et al. 2023);
+2. **DoRothEA**, confidence levels `r paste(par_tf$dorothea_levels, collapse = ", ")` (robustness check) - a smaller,
+   older collection ranked by evidence (Garcia-Alonso et al. 2019).
+
+Scores come from a **univariate linear model (ulm)**: for each TF, the input values of all genes are regressed on the
+TF's signed `mor` weights (non-targets 0); the score is the t-value of the slope. A TF is scored only with at least
+**`r par_tf$minsize`** targets in the input. P-values are adjusted (Benjamini-Hochberg) **within each comparison or
+sample**; **padj < `r P`** is the only threshold - no score or fold-change cut-off.
+
+**Inputs.** Comparisons: the DESeq2 Wald statistic (`stat`) of the `r length(comps)` Wald comparisons, every tested gene,
+no pre-filter (`r format(min(inlg$n_genes[inlg$input != "vst"]), big.mark = ",")` - `r format(max(inlg$n_genes[inlg$input != "vst"]), big.mark = ",")`
+genes per comparison). A positive score for `A_vs_B` = **higher inferred activity in A**. Samples: the VST of the
+`r length(sample_ids)` samples centred per gene; a sample score is relative to the average sample of the whole design.
+No likelihood-ratio tests are used.
+
+## Regulons used
+
+**UniProt accessions translated to gene symbols.** The OmnipathR orthology translation leaves part of the mouse regulons
+as UniProt accessions instead of gene symbols - among them **Ahr**, whose CollecTRI regulon is listed under the TrEMBL
+accession Q3U5D9. Before scoring, accessions are translated with the UniProt cross-references of the **same Ensembl
+release as the counts** (`r umap_prov$file`, Ensembl release `r umap_prov$ensembl_release`, md5 `r umap_prov$md5`),
+where the accession points to exactly one gene symbol; edges whose source or target stays unmapped (ambiguous or not in
+the release) are dropped (analyst decision, 2026-12-13). CollecTRI: `r pl$source_mapped` of `r pl$source_accessions`
+accession-named TFs and `r pl$target_mapped` of `r pl$target_accessions` accession-named targets translated,
+`r format(pl$edges_dropped_unmapped, big.mark = ",")` of `r format(pl$edges_in, big.mark = ",")` edges dropped; DoRothEA:
+`r pd$source_mapped` of `r pd$source_accessions` TFs, `r pd$target_mapped` of `r pd$target_accessions` targets,
+`r format(pd$edges_dropped_unmapped, big.mark = ",")` of `r format(pd$edges_in, big.mark = ",")` edges dropped
+(Table `r rn_env$tab0 + rn_env$ntab + 1`).
+
+```{r tab-tf-prep}
+rn_table(prep, "tf_regulon_preparation", sprintf(
+  "Preparation of the cached mouse regulons. Accession columns: UniProt accessions among TFs (source) and targets, translated (mapped: one gene symbol in Ensembl release %s), ambiguous (several symbols) or unmapped (not in the release). edges_dropped_unmapped: edges whose TF or target stayed an accession. Then duplicated TF-target pairs are collapsed (same sign: mean mor) and pairs with conflicting signs dropped; sources_out: TFs in the network used.",
+  umap_prov$ensembl_release))
+```
+
+```{r tab-tf-coverage}
+cv <- rcov[order(rcov$resource, -rcov$n_in_universe), ]
+rn_table(linked(cv), "tf_regulon_coverage", sprintf(
+  "Target coverage per TF after the accession translation. n_in_annotation: target symbol exists in the Ensembl GRCm39 release-105 annotation of the counts; n_in_universe: expressed (one of the %s genes of the DE fit); n_pos / n_neg: activated / repressed targets (mor +1 / -1). passes_minsize: at least %d expressed targets; other TFs are not scored. TF names link to the bioLOGIC gene view (complexes such as AP1 / NFKB have no gene view).",
+  format(par_tf$n_universe, big.mark = ","), par_tf$minsize), escape = FALSE, xlsx_df = with_url(cv))
+```
+
+`r n_scored_c[["collectri"]]` CollecTRI and `r n_scored_c[["dorothea"]]` DoRothEA TFs pass the minsize in at least one
+comparison (per comparison: CollecTRI `r min(sigc_c$n_tfs_scored)` - `r max(sigc_c$n_tfs_scored)`, DoRothEA
+`r min(sigd_c$n_tfs_scored)` - `r max(sigd_c$n_tfs_scored)`).
+
+## Significant TFs per comparison
+
+```{r tf-sig-numbers, include=FALSE}
+st <- data.frame(comparisonID = comps, comparison = names(comps), groups = vapply(comps, n_of, ""),
+                 CollecTRI_scored = sigc_c$n_tfs_scored, CollecTRI_significant = sigc_c$n_significant,
+                 CollecTRI_higher = sigc_c$n_higher, CollecTRI_lower = sigc_c$n_lower,
+                 DoRothEA_scored = sigd_c$n_tfs_scored, DoRothEA_significant = sigd_c$n_significant, stringsAsFactors = FALSE)
+```
+
+CollecTRI gives `r sum(st$CollecTRI_significant)` significant TF scores (padj < `r P`) across the `r length(comps)`
+comparisons; `r length(sig_any)` TFs are significant in at least one comparison (Table `r rn_env$tab0 + rn_env$ntab + 1`).
+The number of significant TFs follows the size of the expression differences: largest for the neuron vs non-neuronal
+comparisons (comp_1, comp_2, comp_8 - comp_11), smallest between the facilities.
+
+```{r tab-tf-sig}
+rn_table(st, "tf_significant_counts", sprintf(
+  "TFs with padj < %s (BH within each comparison) per comparison, CollecTRI (primary) and DoRothEA A-C (check), ulm on the DESeq2 Wald statistic. higher / lower: higher / lower inferred activity in the first group of the comparison name. scored: TFs with at least %d targets among the comparison's tested genes.",
+  P, par_tf$minsize))
+```
+
+```{r tab-tf-long}
+items <- lapply(comps, function(cid) {
+  d <- lc[lc$condition == cid, c("source", "score", "p_value", "padj", "n_targets_used", "direction")]
+  d <- d[order(d$padj, -abs(d$score)), ]
+  list(label = sprintf("%s: %s", cid, cname[cid]), df = linked(d), xlsx_df = with_url(d), base = sprintf("tf_collectri_%s", cid),
+       text = sprintf("CollecTRI TF activity, %s (%s; %s), ulm on the DESeq2 Wald statistic; all scored TFs, sorted by padj (BH within the comparison). score > 0: higher inferred activity in %s. n_targets_used: regulon targets among the tested genes. TF names link to the bioLOGIC gene view.",
+                      cid, cname[cid], n_of(cid), num_ref(cid)[1]))
+})
+rn_dropdown_tables("tf_long_tabs", unname(items), prompt = "Select comparison:", escape = FALSE)
+```
+
+### Top TFs per comparison
+
+```{r fig-tf-bars, results="asis"}
+fitems <- lapply(comps, function(cid) {
+  d <- lc[lc$condition == cid, ]; nr <- num_ref(cid); base <- sprintf("tf_bar_%s", cid)
+  rn_save_plot(tf_barplot(d, 25, title = sprintf("%s: %s", cid, cname[cid]), padj_cut = P, num = nr[1], ref = nr[2]),
+               base, width = 7, height = 6.5)
+  list(label = sprintf("%s: %s", cid, cname[cid]), base = base,
+       text = sprintf("Top 25 TFs by |score|, %s (%s), CollecTRI ulm on the DESeq2 Wald statistic. Red / blue: padj < %s, higher / lower inferred activity in %s; grey: not significant. Inferred from target-gene expression, not the TF's own expression.",
+                      cname[cid], n_of(cid), P, nr[1]))
+})
+cat(rn_dropdown_figures("tf_bar_menu", unname(fitems), prompt = "Select comparison:"))
+```
+
+### Comparisons x TFs heatmap
+
+```{r fig-tf-heatmap, results="asis"}
+hm <- tf_contrast_heatmap(sc_wide[sig_any, ], pc_wide[sig_any, ], P, name = "CollecTRI score",
+                          column_labels = sprintf("%s %s", comps, names(comps)), column_title = NULL)
+rn_save_plot(draw_hm(hm), "tf_contrast_heatmap", width = 8, height = max(6, 0.075 * length(sig_any) + 3))
+cat(rn_figure("tf_contrast_heatmap", sprintf(
+  "CollecTRI scores (ulm) of the %d TFs significant (padj < %s) in at least one comparison, all %d comparisons (columns, model order; not clustered). Rows clustered (Euclidean, complete). Colour: score, capped at the 99th percentile of |score|; * padj < %s. Scores are t-values: comparisons with more replicates or larger changes give larger scores.",
+  length(sig_any), P, length(comps), P)))
+```
+
+## Key comparisons
+
+```{r key-comps, results="asis", echo=FALSE}
+KEY <- intersect(KEY_COMPS, comps)
+ks <- function(cid) sigc_c$n_significant[sigc_c$condition == cid]
+for (cid in KEY) { nr <- num_ref(cid)
+  cat(sprintf("- **%s %s** (%s; %d significant TFs). Higher inferred activity in %s: %s. Lower: %s.\n",
+              cid, cname[cid], n_of(cid), ks(cid), nr[1], top_txt(cid, 6, "higher"), top_txt(cid, 6, "lower"))) }
+cat("\n(score = ulm t-value, CollecTRI; padj BH within the comparison; up to 6 TFs per direction by |score|.)\n")
+```
+
+```{r obs-numbers, include=FALSE}
+fr <- st[grepl("Pos_vs_.*Neg$", st$comparison), ]          # neuron (EGFP+) vs non-neuronal (EGFP-) comparisons
+fac <- st[grepl("^Bern_.*_vs_Crick_", st$comparison), ]    # facility comparisons
+```
+
+**Direction of the neuron vs non-neuronal scores.** In the `r nrow(fr)` comparisons of neuronal (EGFP+) against
+non-neuronal (EGFP-) nuclei, most significant TFs have *lower* inferred activity in neurons
+(`r sum(fr$CollecTRI_lower)` lower vs `r sum(fr$CollecTRI_higher)` higher TF-comparison pairs in total). This reflects
+the content of the collections as much as the biology: CollecTRI regulons are dominated by immune, inflammatory,
+stromal and proliferation targets (Jun / AP1, Rela / Nfkb1, Spi1, Ets1, Srf, Cebpb), which are expressed in the
+non-neuronal fraction, while neuron-specific transcriptional programmes are sparsely curated. Read the neuron-high TFs
+as the informative minority, and the neuron-low list as a description of the non-neuronal fraction.
+
+**Facility comparisons.** CollecTRI finds `r sum(fac$CollecTRI_significant)` significant TF scores in the
+`r nrow(fac)` facility comparisons (`r paste(sprintf("%s: %d", fac$comparisonID, fac$CollecTRI_significant), collapse = ", ")`),
+DoRothEA A-C `r sum(fac$DoRothEA_significant)` (`r paste(sprintf("%s: %d", fac$comparisonID, fac$DoRothEA_significant), collapse = ", ")`).
+The DoRothEA facility signal is carried by TFs with GC-rich binding motifs (e.g. Znf263, Tfap2c, Egr1, Maz, Ctcf, higher in
+Bern) whose B / C-level regulons are largely motif- and ChIP-derived, and CollecTRI does not reproduce it; a library-level
+difference between the facilities (for example GC content) is a possible explanation that this analysis cannot test.
+
+### Regulon target plots of the top TFs
+
+Each panel shows what ulm fits for one TF: the Wald statistic (y) of its repressed targets (x = -1), of all other
+tested genes (x = 0, grey violin and box; weight 0 in the model) and of its activated targets (x = +1). The line is the
+least-squares fit over **all** genes - the ulm model itself; the chapter checks that its t-value reproduces the ulm score.
+A TF scores negative when its activated targets lie below the background and / or its repressed targets above it.
+Shown: the `r par_tf$n_top_targets` significant TFs with the largest |score| per comparison.
+
+For the strongest neuron-low TFs of the neuron vs non-neuronal comparisons (Jun, Rela, Nfkb1, Spi1, Ets1, Srf in comp_1),
+the *repressed* targets are also lower in neurons: the score is carried by the regulon as a whole (largely stromal,
+extracellular-matrix and immune genes such as Col1a2, Fn1, Tnc) being lower than the gene background, not by the
+sign pattern. These scores describe the non-neuronal fraction rather than a TF-specific programme.
+
+```{r fig-tf-targets, results="asis"}
+titems <- list()
+for (cid in comps) {
+  s <- tsel[tsel$condition == cid & tsel$why == "top significant", "source"]
+  if (!length(s)) next
+  ps <- lapply(s, function(tf) { d <- tt[tt$condition == cid & tt$source == tf, ]; a <- lc[lc$condition == cid & lc$source == tf, ]
+    ulm_check(cid, tf, a$score)
+    tf_target_scatter(d, bg_stat(cid, tf), title = tf, subtitle = sprintf("score %+.1f, padj %.1e, %d targets", a$score, a$padj, nrow(d)), padj_cut = P, n_labels = 8) +
+      ggplot2::theme(legend.position = "none", plot.title = ggplot2::element_text(size = 11)) })
+  base <- sprintf("tf_targets_%s", cid)
+  rn_save_plot(patchwork::wrap_plots(ps, ncol = 3), base, width = 12, height = 4 * ceiling(length(ps) / 3))
+  titems[[cid]] <- list(label = sprintf("%s: %s", cid, cname[cid]), base = base, text = sprintf(
+    "Regulon targets of the top %d significant TFs (by |score|), %s (%s), CollecTRI. y: DESeq2 Wald statistic; x: weight in the ulm model - repressed targets (-1, jittered), all non-target genes (0, grey violin + box), activated targets (+1, jittered); line: least-squares fit over all genes (= ulm; its t-value is the score). Red / blue: target padj < %s up / down; grey: n.s. Labelled: largest |mor x stat|.",
+    length(s), cname[cid], n_of(cid), P))
+}
+cat(rn_dropdown_figures("tf_target_menu", unname(titems), prompt = "Select comparison:"))
+```
+
+## TF of interest: `r TF1`
+
+```{r tfoi-prep, include=FALSE}
+has_t <- TF1 %in% lc$source
+tfa <- if (has_t) lc[lc$source == TF1, ] else NULL
+if (has_t) { tfa <- tfa[match(comps, tfa$condition), ]; tfa_own <- own[own$source == TF1, ]; tfa_own <- tfa_own[match(comps, tfa_own$condition), ] }
+tfa_d <- if (TF1 %in% ld$source) ld[ld$source == TF1, ] else NULL
+if (!is.null(tfa_d)) tfa_d <- tfa_d[match(comps, tfa_d$condition), ]
+```
+
+```{r tfoi-text, results="asis", echo=FALSE}
+if (!has_t) {
+  cat(sprintf("%s is not scored by CollecTRI in this data set (not in the regulon after the accession translation, or fewer than %d expressed targets).\n", TF1, par_tf$minsize))
+} else {
+  o <- oi[oi$tf == TF1 & oi$resource == "collectri", ]
+  via <- if (!is.na(o$in_raw_via_accession)) sprintf("is in CollecTRI only under the UniProt accession %s (translated to %s)", o$in_raw_via_accession, TF1) else "is in CollecTRI under its symbol"
+  opp <- tfa_own$condition[tfa_own$flag_opposite_own_change]
+  cat(sprintf("**%s** %s, with %d targets (%d expressed). Its inferred activity is significant (padj < %s) in %d of %d comparisons (Table %d, Figure %d). DoRothEA A-C %s. %s\n\n",
+              glink(TF1), via, o$n_targets_network, o$n_targets_in_universe, P, sum(tfa$significant), length(comps),
+              rn_env$tab0 + rn_env$ntab + 1, rn_env$fig0 + rn_env$nfig + 1,
+              if (is.null(tfa_d)) sprintf("does not score %s", TF1) else sprintf("scores %s with %d - %d targets and finds it significant in %d comparisons", TF1, min(tfa_d$n_targets_used, na.rm = TRUE), max(tfa_d$n_targets_used, na.rm = TRUE), sum(tfa_d$significant)),
+              if (length(opp)) sprintf("In %s the %s gene itself changes significantly in the *opposite* direction to its inferred activity - the footprint is not a read-out of %s mRNA.", paste(opp, collapse = ", "), TF1, TF1) else ""))
+}
+```
+
+```{r tab-tfoi}
+if (has_t) {
+  at <- data.frame(comparisonID = comps, comparison = names(comps), groups = vapply(comps, n_of, ""),
+                   CollecTRI_score = tfa$score, CollecTRI_padj = tfa$padj, CollecTRI_targets = tfa$n_targets_used,
+                   DoRothEA_score = if (is.null(tfa_d)) NA else tfa_d$score, DoRothEA_padj = if (is.null(tfa_d)) NA else tfa_d$padj,
+                   DoRothEA_targets = if (is.null(tfa_d)) NA else tfa_d$n_targets_used,
+                   own_mRNA_log2FC = tfa_own$tf_log2FC, own_mRNA_padj = tfa_own$tf_padj, stringsAsFactors = FALSE)
+  rn_table(at, sprintf("tf_%s_activity", TF1), sprintf(
+    "Inferred %s activity per comparison: CollecTRI and DoRothEA A-C, ulm on the DESeq2 Wald statistic, padj BH within each comparison and resource. own_mRNA: the DE result of the %s gene itself in the same comparison (shrunken log2FC, padj) - the inferred activity is a footprint of its targets, not its expression.", TF1, TF1))
+}
+```
+
+```{r fig-tfoi, results="asis"}
+if (has_t) {
+  ps <- lapply(comps, function(cid) { d <- tt[tt$condition == cid & tt$source == TF1, ]; a <- tfa[tfa$condition == cid, ]
+    ulm_check(cid, TF1, a$score)
+    tf_target_scatter(d, bg_stat(cid, TF1), title = sprintf("%s %s", cid, cname[cid]), subtitle = sprintf("%s score %+.2f, padj %.2g, %d targets", TF1, a$score, a$padj, nrow(d)), padj_cut = P, n_labels = 8) +
+      ggplot2::theme(legend.position = "none", plot.title = ggplot2::element_text(size = 10)) })
+  base <- sprintf("tf_targets_%s", TF1)
+  rn_save_plot(patchwork::wrap_plots(ps, ncol = 3), base, width = 12, height = 4 * ceiling(length(ps) / 3))
+  cat(rn_figure(base, sprintf(
+    "%s regulon (CollecTRI) in every comparison. y: DESeq2 Wald statistic; x: weight in the ulm model - repressed targets (-1, jittered), all non-target genes (0, grey violin + box), activated targets (+1, jittered); line: least-squares fit over all genes (= ulm; its t-value is the score). Red / blue: target padj < %s up / down; grey: n.s. Labelled: largest |mor x stat|. Group sizes per comparison in Table %d.", TF1, P, rn_env$tab0 + rn_env$ntab)))
+}
+```
+
+## TF own-expression check
+
+Inferred activity is not TF expression. For every scored TF and comparison, the DE result of the TF's own gene is placed
+next to its activity score (Table `r rn_env$tab0 + rn_env$ntab + 1`). Two situations are flagged for significant TF
+scores: the TF gene is **not expressed** (not among the genes tested in that comparison, or the source is a complex /
+not a gene symbol), and the TF's own mRNA changed significantly **in the opposite direction** to its inferred activity.
+Neither invalidates the score - activity is often set post-translationally, a paralogue can share the targets, and
+negative feedback can lower a TF's transcript while its targets rise - but a TF named in the text should be checked here.
+
+```{r tab-own-summary}
+os <- own %>% dplyr::group_by(condition) %>%
+  dplyr::summarise(n_significant = sum(significant), sig_tf_expressed = sum(significant & tf_expression == "expressed"),
+                   flag_not_expressed = sum(flag_not_expressed), own_mRNA_same_direction = sum(activity_vs_own_mRNA == "same", na.rm = TRUE),
+                   flag_opposite_own_change = sum(flag_opposite_own_change), .groups = "drop") %>% as.data.frame()
+os <- os[match(comps, os$condition), ]; os$comparison <- names(comps)
+os <- os[, c("condition", "comparison", setdiff(names(os), c("condition", "comparison")))]
+rn_table(os, "tf_own_expression_summary", sprintf(
+  "Own-expression check of the significant CollecTRI TFs (padj < %s) per comparison. flag_not_expressed: TF gene not tested in the comparison (filtered as not expressed) or source not a gene symbol (complex); own_mRNA_same_direction / flag_opposite_own_change: TF's own mRNA significant (padj < %s) in the same / the opposite direction to its inferred activity.", P, P))
+```
+
+```{r tab-own}
+of <- own[own$significant, ]; of <- of[order(match(of$condition, comps), of$padj), ]
+of$flag <- ifelse(of$flag_not_expressed, "TF not expressed / not a gene", ifelse(of$flag_opposite_own_change, "own mRNA opposite", ""))
+of <- of[, c("condition", "source", "score", "padj", "tf_expression", "tf_baseMean", "tf_log2FC", "tf_padj", "tf_own_change", "activity_vs_own_mRNA", "flag")]
+rn_table(linked(of), "tf_own_expression", sprintf(
+  "All significant CollecTRI TF scores (padj < %s) with the DE result of the TF's own gene in the same comparison (baseMean, shrunken log2FC, padj; NA: not tested). tf_own_change: up / down at padj < %s, else n.s. TF names link to the bioLOGIC gene view. The full table of all scored TFs is in workdir/04_pathway_tf_activity/tf_activity/collectri_tf_own_expression_contrast.tsv.", P, P),
+  escape = FALSE, xlsx_df = with_url(of), max_rows = 500)
+```
+
+## Sample level
+
+Sample scores (CollecTRI, ulm on the gene-centred VST) show which samples drive a comparison-level result. The heatmaps
+show the `r length(shm)` TFs with the largest variance of sample scores among the `r length(sig_any)` TFs significant in
+at least one comparison, as rows z-scored per TF. Following the project rule for sample heatmaps, the neuron (EGFP+) and
+the glia / non-neuronal (EGFP-) samples are also shown separately, each with its own z-scores and clustering.
+
+```{r fig-tf-samples, results="asis"}
+neu <- dfDesign$sample.id[dfDesign[[FRACTION_COL]] == NEURON_LEVEL]; gli <- dfDesign$sample.id[dfDesign[[FRACTION_COL]] == GLIA_LEVEL]
+sets <- list(all = list(s = sample_ids, lab = sprintf("all %d samples", length(sample_ids))),
+             neuron = list(s = neu, lab = sprintf("neurons (EGFP+, %d samples)", length(neu))),
+             glia = list(s = gli, lab = sprintf("glia / non-neuronal (EGFP-, %d samples)", length(gli))))
+for (k in names(sets)) {
+  h <- tf_sample_heatmap(ss_wide, shm, sets[[k]]$s, dfColors, column_title = NULL)
+  rn_save_plot(draw_hm(h), sprintf("tf_sample_heatmap_%s", k), width = 10, height = max(6, 0.11 * length(shm) + 3))
+  cat(rn_figure(sprintf("tf_sample_heatmap_%s", k), sprintf(
+    "CollecTRI sample scores (ulm on VST centred per gene across all 32 samples) of the %d TFs with the largest sample-score variance among the TFs significant in >= 1 comparison; %s, rows z-scored within these samples, rows clustered, columns grouped by sample group (n = 4 per group). %s",
+    length(shm), sets[[k]]$lab, COLOUR_NOTE)))
+}
+```
+
+```{r tab-own-samples}
+oss <- own_s[order(own_s$spearman_padj), ]
+rn_table(linked(oss), "tf_own_expression_samples", sprintf(
+  "Sample level: Spearman correlation across the %d samples between each TF's CollecTRI sample score and the gene-centred VST of the TF's own gene (BH over TFs). Positive rho: activity and own transcript track together; around zero or negative: the footprint is not explained by the TF's own mRNA. tf_expressed FALSE: TF gene not in the expressed universe or not a gene symbol.", length(sample_ids)),
+  escape = FALSE, xlsx_df = with_url(oss))
+```
+
+## Robustness: CollecTRI vs DoRothEA
+
+DoRothEA A-C is scored with the same method, inputs and minsize. For the TFs scored by both, the agreement per
+comparison is the Spearman correlation of the scores and the share of CollecTRI-significant TFs that DoRothEA also calls
+significant in the same direction (Table `r rn_env$tab0 + rn_env$ntab + 1`). Median Spearman rho across comparisons:
+`r sprintf("%.2f", median(agr$spearman_rho))` (range `r sprintf("%.2f", min(agr$spearman_rho))` -
+`r sprintf("%.2f", max(agr$spearman_rho))`, `r min(agr$n_shared_tfs)` - `r max(agr$n_shared_tfs)` shared TFs);
+significant in both with opposite direction: `r sum(agr$both_sig_opposite)` TF-comparison pairs in total.
+Low agreement in a comparison with few significant TFs mostly reflects noise around zero; a TF significant in CollecTRI
+only rests on CollecTRI-specific interactions and should be read with that in mind.
+
+```{r tab-agree}
+ag <- agr; ag$comparison <- names(comps)[match(ag$condition, comps)]
+ag <- ag[, c("condition", "comparison", setdiff(names(ag), c("condition", "comparison", "label")))]
+rn_table(ag, "tf_collectri_vs_dorothea", sprintf(
+  "CollecTRI vs DoRothEA A-C per comparison (ulm on the DESeq2 Wald statistic; TFs scored by both). spearman_rho / _p: correlation of the scores; frac_same_sign: share of shared TFs with the same score sign; n_sig_*_shared: significant (padj < %s) among the shared TFs; both_sig_same_direction / both_sig_opposite; sig_*_only; frac_collectri_sig_confirmed: share of the CollecTRI-significant shared TFs significant in DoRothEA in the same direction. Sample level (per sample, median rho %.2f): workdir/04_pathway_tf_activity/tf_activity/collectri_vs_dorothea_sample.tsv.",
+  P, median(agr_s$spearman_rho)))
+```
+
+```{r fig-agree, results="asis"}
+aitems <- lapply(comps, function(cid) {
+  m <- pairs[pairs$condition == cid, ]; a <- agr[agr$condition == cid, ]; base <- sprintf("tf_collectri_vs_dorothea_%s", cid)
+  rn_save_plot(tf_resource_scatter(m, title = sprintf("%s: %s", cid, cname[cid]),
+                                   subtitle = sprintf("%d shared TFs, Spearman rho %.2f", nrow(m), a$spearman_rho), padj_cut = P),
+               base, width = 7.5, height = 6)
+  list(label = sprintf("%s: %s", cid, cname[cid]), base = base, text = sprintf(
+    "CollecTRI (x) vs DoRothEA A-C (y) scores of the TFs scored by both, %s (%s), ulm on the DESeq2 Wald statistic. Colour: significance (padj < %s) in both resources (same / opposite direction), in one only, or neither. Labelled: largest |score| sum.",
+    cname[cid], n_of(cid), P))
+})
+cat(rn_dropdown_figures("tf_agree_menu", unname(aitems), prompt = "Select comparison:"))
+```
+
+## Caveats
+
+- **Curated collections are biased.** CollecTRI and DoRothEA are assembled from the literature and from ChIP / motif
+  evidence, mostly in human cell lines, cancer, immune and liver cells. Well-studied TFs (Tp53, Myc, Stat3, Nfkb) have large
+  regulons; neuron- and glia-specific TFs are sparsely covered or absent. A missing or small regulon is not evidence of
+  low activity, and a large regulon makes a TF easier to call significant.
+- **Mouse regulons are translated from human.** Mouse-specific regulation is absent; one-to-many orthologues and the
+  UniProt accessions left by the translation were handled as above (translated via Ensembl release
+  `r umap_prov$ensembl_release`, unmapped edges dropped, duplicates collapsed).
+- **Nuclear RNA.** These libraries are nuclear transcriptomes: intronic, nascent reads weigh more than in whole-cell
+  RNA-seq. This is closer to transcription itself (helpful for a footprint), but the gene statistics differ from
+  cytoplasmic mRNA levels, and long genes gain reads.
+- **Shared targets.** TFs of one family (Fos / Jun / AP1, the Klf, Sox or Nr families) share targets; their scores are not
+  independent, and the ulm score of one may reflect another. Read family members together.
+- **Inferred, not measured.** Every score is labelled with resource and method; statements read "inferred activity of X is
+  higher in A", never "X is activated". The own-expression check shows when the TF transcript and the footprint disagree.
+
+## Outputs
+
+All tables are in `workdir/04_pathway_tf_activity/tf_activity/` (Slurm job `r par_tf$slurm_job`, runner
+`scripts_slurm/tf_activity_GSE140291.sh`): `collectri|dorothea_contrast|sample_ulm_long.tsv` (all scores),
+`*_ulm_score_wide.tsv` / `*_ulm_padj_wide.tsv` (TF x comparison / sample), `significant_tf_counts.tsv`,
+`collectri_vs_dorothea_contrast.tsv` / `_sample.tsv` / `_contrast_pairs.tsv`, `collectri_tf_own_expression_contrast.tsv` /
+`_sample.tsv`, `collectri_target_tables.tsv`, `tfs_of_interest_status.tsv`, `regulon_preparation_log.tsv`,
+`uniprot_translations.tsv`, `regulon_coverage.tsv`, `*_network_used.tsv`, `tf_activity_parameters.json`,
+`tf_activity_sessionInfo.txt`.

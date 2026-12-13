@@ -34,6 +34,15 @@ method and multiple-testing policy; one way of saying what an activity score mea
 > `cleanup_omnipath_cache_<project_id>.sh`). The sandbox / login node
 > only edits files, submits and polls jobs, and reads results back.
 
+
+> **Mouse regulons may still carry UniProt accessions (found 2026-12-13).** OmnipathR's mouse translation of
+> CollecTRI / DoRothEA leaves some sources and targets as UniProt accessions instead of gene symbols (here CollecTRI
+> 228/1114 sources, DoRothEA 77/399; Ahr only as `Q3U5D9`). The cached resource and `resource_coverage.tsv` describe
+> the untranslated networks. `bulkRNAseq-programs-CollecTRI-DoRothEA` translates them with the Ensembl xref table of
+> the counts' annotation release (unique mappings only, raw cache untouched) and writes its own `regulon_coverage.tsv`;
+> report that table, not the raw coverage, for TF numbers. Check every new resource for accession-named entries
+> and ask the analyst before translating. PROGENy has no accession entries.
+
 ## Trigger
 
 Fire when a pathway or TF activity analysis is planned or run on bulk RNA-seq results, when the decoupleR

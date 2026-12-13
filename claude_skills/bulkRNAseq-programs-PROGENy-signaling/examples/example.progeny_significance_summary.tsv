@@ -1,0 +1,12 @@
+comparisonID	comparison	n_pathways_scored	n_sig_mlm	n_sig_mlm_higher	n_sig_mlm_lower	n_sig_ulm	sig_pathways_mlm	sig_pathways_ulm
+comp_1	ColPos_vs_ColNeg	14	7	0	7	9	TGFb (-5.02); Androgen (-4.26); Trail (-3.68); JAK-STAT (-3.66); Hypoxia (-2.77); WNT (-2.73); TNFa (-2.36)	NFkB (-7.29); TNFa (-7.17); JAK-STAT (-5.45); TGFb (-5.32); Androgen (-4.69); Trail (-4.13); Hypoxia (-3.13); WNT (-2.56); EGFR (-2.25)
+comp_2	SiPos_vs_SiNeg	14	3	0	3	6	TGFb (-4.74); JAK-STAT (-3.24); Androgen (-2.83)	TGFb (-4.94); NFkB (-4.92); TNFa (-4.74); JAK-STAT (-4.48); Androgen (-3.17); Trail (-2.62)
+comp_3	ColPos_vs_SiPos	14	0	0	0	2	none	JAK-STAT (-3.68); NFkB (-3.54)
+comp_4	Bern_ColPos_vs_Crick_ColPos	14	3	2	1	3	PI3K (-3.74); EGFR (+3.72); p53 (+3.68)	p53 (+4.11); PI3K (-3.33); EGFR (+2.70)
+comp_5	Bern_SiPos_vs_Crick_SiPos	14	1	1	0	1	p53 (+3.64)	p53 (+3.83)
+comp_6	Bern_ColNeg_vs_Crick_ColNeg	14	3	2	1	3	PI3K (-3.12); p53 (+2.64); TGFb (+2.61)	PI3K (-3.46); TGFb (+2.60); p53 (+2.58)
+comp_7	Bern_SiNeg_vs_Crick_SiNeg	14	2	0	2	4	EGFR (-2.87); Trail (-2.71)	NFkB (-3.68); TNFa (-3.41); EGFR (-3.00); Trail (-2.78)
+comp_8	Crick_ColPos_vs_Crick_ColNeg	14	6	0	6	8	TGFb (-4.55); Androgen (-4.16); Trail (-3.86); JAK-STAT (-3.75); Hypoxia (-2.96); EGFR (-2.50)	NFkB (-7.33); TNFa (-7.06); JAK-STAT (-5.60); TGFb (-4.87); Androgen (-4.52); Trail (-4.34); Hypoxia (-3.37); EGFR (-3.02)
+comp_9	Bern_ColPos_vs_Bern_ColNeg	14	4	0	4	8	TGFb (-4.36); WNT (-3.02); Trail (-2.84); Androgen (-2.83)	TNFa (-5.79); NFkB (-5.79); TGFb (-4.59); JAK-STAT (-3.58); Trail (-3.21); Androgen (-3.20); WNT (-2.89); Hypoxia (-2.23)
+comp_10	Crick_SiPos_vs_Crick_SiNeg	14	5	0	5	7	TGFb (-4.60); Trail (-3.20); JAK-STAT (-3.18); Androgen (-3.15); Hypoxia (-3.00)	NFkB (-6.00); TNFa (-5.16); JAK-STAT (-4.98); TGFb (-4.87); Trail (-3.58); Androgen (-3.58); Hypoxia (-3.31)
+comp_11	Bern_SiPos_vs_Bern_SiNeg	14	1	0	1	5	TGFb (-3.47)	TGFb (-3.56); TNFa (-3.15); NFkB (-3.06); JAK-STAT (-2.90); Androgen (-2.41)

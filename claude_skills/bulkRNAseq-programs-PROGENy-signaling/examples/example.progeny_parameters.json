@@ -1,0 +1,52 @@
+{
+  "written": "2026-12-13T01:56:05+0000",
+  "slurm_job": "66488789",
+  "resource": {
+    "file": "progeny_mouse_top500.tsv",
+    "md5": "0eba3864d2f14894bdaac2031106b6d2",
+    "call": "decoupleR::get_progeny(organism = 'mouse', top = 500)",
+    "organism": "mouse",
+    "top": 500,
+    "clean_log": {
+      "edges_in": 7000,
+      "dropped_missing": 0,
+      "duplicated_pairs_collapsed": 0,
+      "duplicated_pairs_sign_conflict_dropped": 0,
+      "edges_out": 7000,
+      "sources_out": 14
+    }
+  },
+  "methods": {
+    "primary": "mlm",
+    "check": "ulm"
+  },
+  "minsize": 5,
+  "padj_threshold": 0.05,
+  "multiple_testing": "BH within each input column (comparison or sample) and method",
+  "inputs": {
+    "contrast": "DESeq2 Wald statistic (stat), all tested genes, no pre-filter",
+    "comparisons": {
+      "ColPos_vs_ColNeg": "comp_1",
+      "SiPos_vs_SiNeg": "comp_2",
+      "ColPos_vs_SiPos": "comp_3",
+      "Bern_ColPos_vs_Crick_ColPos": "comp_4",
+      "Bern_SiPos_vs_Crick_SiPos": "comp_5",
+      "Bern_ColNeg_vs_Crick_ColNeg": "comp_6",
+      "Bern_SiNeg_vs_Crick_SiNeg": "comp_7",
+      "Crick_ColPos_vs_Crick_ColNeg": "comp_8",
+      "Bern_ColPos_vs_Bern_ColNeg": "comp_9",
+      "Crick_SiPos_vs_Crick_SiNeg": "comp_10",
+      "Bern_SiPos_vs_Bern_SiNeg": "comp_11"
+    },
+    "sample": "VST centred per gene (row mean subtracted), all samples",
+    "n_samples": 32,
+    "duplicate_symbols": "highest baseMean / VST mean kept"
+  },
+  "key_comparisons": ["comp_1", "comp_3", "comp_4", "comp_5"],
+  "n_top_pathways_per_key_comparison": 2,
+  "software": {
+    "R": "R version 4.5.0 (2025-04-11)",
+    "decoupleR": "2.16.0"
+  },
+  "runtime_s": 213.1
+}
