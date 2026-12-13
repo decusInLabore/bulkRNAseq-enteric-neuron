@@ -151,6 +151,9 @@ It writes `GSE140291.design.yaml` and `GSE140291.samples.csv`; values it cannot 
 -> `bulkRNAseq-main-define-analysis-settings` -> `bulkRNAseq-main-deseq2-analysis` -> enrichment, report book, pathway / TF activity book (`bulkRNAseq-programs-decoupler`),
 review (`bulkRNAseq-main-result-reasoning`) -> literature context (`bulkRNAseq-main-analysis-contextualization`), website,
 presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
+The orchestration modules give the full step list per book: `bulkRNAseq-main-create-Main-Analysis-report`,
+`bulkRNAseq-coverageplot-create-CoveragePlot-report`, `bulkRNAseq-programs-create-Pathway-TF-Activity-report`;
+project set-up and transfer: `general-create-project-conventions`.
 
 ### Analysis sections
 
@@ -363,6 +366,10 @@ listed in run order:
 
 | module | repo path | governs |
 |---|---|---|
+| `general-create-project-conventions` | `claude_skills/general-create-project-conventions/` | orchestration of the `general-*` set-up modules and the contents a project-conventions skill must have (this file follows it); use when transferring the project |
+| `bulkRNAseq-main-create-Main-Analysis-report` | `claude_skills/bulkRNAseq-main-create-Main-Analysis-report/` | orchestration of the main book `analysis/01_main_analysis/`: steps, runners, chapter-to-module map, order constraints, transfer checklist |
+| `bulkRNAseq-coverageplot-create-CoveragePlot-report` | `claude_skills/bulkRNAseq-coverageplot-create-CoveragePlot-report/` | orchestration of the coverage book `analysis/02_coverage_plots/` |
+| `bulkRNAseq-programs-create-Pathway-TF-Activity-report` | `claude_skills/bulkRNAseq-programs-create-Pathway-TF-Activity-report/` | orchestration of the pathway / TF activity book `analysis/04_pathway_tf_activity/` |
 | `bulkRNAseq-prep-GEO-download` | `claude_skills/bulkRNAseq-prep-GEO-download/` | **runs first**: FASTQ of the GEO series from ENA/SRA into `data/fastq/raw/`, MD5 verification, sample-named links in `data/fastq/by_sample/`, download manifest |
 | `bulkRNAseq-prep-create-design-file-from-GEO` | `claude_skills/bulkRNAseq-prep-create-design-file-from-GEO/` | builds the base design sheet and the answers file from the GEO / ENA metadata (factors, `comp_*`, `LRT_*`, provenance ids) **before** `bulkRNAseq-main-create-design-file` |
 | `bulkRNAseq-main-create-design-file` | `claude_skills/bulkRNAseq-main-create-design-file/` | the design table, the DESeq2 model table and the project metadata JSON in `design/`; sample order, sample groups and colours; the count-matrix start (copy, rename run ids to sample names, re-order, save as `data/rsem.count.txt` / `data/dfTPM.txt`) |

@@ -6,11 +6,16 @@ Crick and Bern; 32 single-end libraries; Pachnis lab, Yuuki Obata). Each folder 
 `SKILL.md` (the rules), a `README.md` (one-screen summary) and, where useful, `scripts/`, `templates/` and `examples/`.
 
 Load **`GSE140291-project-conventions` first in every conversation**; it lists the rest and their precedence.
-The table lists the modules in run order (the two `prep-` modules first).
+The table lists the modules in run order (the two `prep-` modules first), after the four orchestration modules
+(`*-create-*`), which summarise how the other modules are combined into each report and how to transfer it.
 
 | module | load when | governs |
 |---|---|---|
 | `GSE140291-project-conventions` | start of every conversation | house rules: plan first and confirm with the analyst, the design and contrasts (`comp_1`..`comp_11`, `LRT_Facility` / `LRT_Tissue` / `LRT_Fraction`), sample naming, fixed output paths, the module list, the open decisions |
+| `general-create-project-conventions` | starting a project or transferring an analysis to a new one | orchestration: chains the `general-*` modules (folder, HPC, environment, style, process map), porting + neutralising modules, connection details out of the repo, and what the `<id>-project-conventions` skill must state (house-rule checklist) |
+| `bulkRNAseq-main-create-Main-Analysis-report` | planning, rebuilding or transferring the main analysis book | orchestration: analyst decisions, data/design -> analysis -> book -> publication/delivery steps with module and Slurm runner each, chapter-to-module map of `01_main_analysis`, order constraints, transfer checklist |
+| `bulkRNAseq-coverageplot-create-CoveragePlot-report` | planning, rebuilding or transferring the coverage book | orchestration: coverage preprocessing -> plotting -> render/check -> tab/live check/delivery with runners, library-type adaptation, transfer checklist |
+| `bulkRNAseq-programs-create-Pathway-TF-Activity-report` | planning, rebuilding or transferring the pathway / TF activity book | orchestration: decoupler -> PROGENy + CollecTRI/DoRothEA -> methods/downloads chapters -> render, notebook, check -> tab, live check, delivery -> OmniPath cleanup, with runners, order constraints, transfer checklist, gotchas |
 | `bulkRNAseq-prep-GEO-download` | **first**, for a public GEO series: before anything reads FASTQ | FASTQ of the GEO series from ENA / SRA into `data/fastq/raw/` (one file per SRR run), MD5 verification against ENA, sample-named links in `data/fastq/by_sample/`, download manifest |
 | `bulkRNAseq-prep-create-design-file-from-GEO` | **second**, after the download and before `bulkRNAseq-main-create-design-file` | builds the base design sheet and the answers file from the GEO / ENA metadata: `sample.id` = GEO title, `sampleID` = SRR run, provenance ids, `f_*` factors, `LRT_*` models and `comp_*` contrasts |
 | `bulkRNAseq-main-create-design-file` | after the input data are located, and whenever comparisons, samples or colours change | collects lab, scientist, bioLOGIC project + id, title and description; builds `design/design.table.txt`, `design/model.table.txt` and `design/<id>.metadata.json`; keeps the sample order of the sheet; prepares the count matrix when the analysis starts from counts |
