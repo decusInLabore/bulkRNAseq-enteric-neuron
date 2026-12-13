@@ -148,7 +148,7 @@ It writes `GSE140291.design.yaml` and `GSE140291.samples.csv`; values it cannot 
 
 `bulkRNAseq-prep-GEO-download` (FASTQ) -> `bulkRNAseq-prep-create-design-file-from-GEO` (base sheet + answers) ->
 `bulkRNAseq-main-create-design-file` -> `bulkRNAseq-main-run-nf-core-rnaseq` -> `bulkRNAseq-main-locate-input-data`
--> `bulkRNAseq-main-define-analysis-settings` -> `bulkRNAseq-main-deseq2-analysis` -> enrichment, report book,
+-> `bulkRNAseq-main-define-analysis-settings` -> `bulkRNAseq-main-deseq2-analysis` -> enrichment, report book, pathway / TF activity book (`bulkRNAseq-programs-decoupler`),
 review (`bulkRNAseq-main-result-reasoning`) -> literature context (`bulkRNAseq-main-analysis-contextualization`), website,
 presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
 
@@ -221,6 +221,11 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   analyst" message when the local config is missing. An internal-only handover note lives at
   `envs/local_connections/INTERNAL_HANDOVER.md` (mode 600; never tracked, never copied to `html_local/`, the website,
   the delivery folder or an artifact). Scrubbed going forward on 2026-12-13 without history rewrite.
+- **Clean up large OmniPath downloads (analyst, 2026-12-13).** Analyses that download from OmniPath (decoupleR
+  PROGENy / CollecTRI / DoRothEA, `bulkRNAseq-programs-decoupler`) redirect the OmnipathR cache into
+  `workdir/<book>/omnipath_cache/` and, once the analysis module is complete (book rendered, check_report PASSED,
+  published), delete the large raw downloads with the module's `cleanup_omnipath_cache.sh` Slurm job (logged; only
+  inside that cache dir). The small filtered resource tables + provenance the book used are kept for reproducibility.
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
@@ -330,6 +335,7 @@ the next project, not to this one.
 - [ ] Result-summary .pptx built, published on bioLOGIC with a download link in the Report section; result Excel
       table downloadable from the Report section of the bioLOGIC site.
 - [ ] bioLOGIC web folder has the GitHub_Repo.html button/tab pointing to the project repository.
+- [ ] Large OmniPath downloads removed by the cleanup step after the module is complete (resource tables kept).
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
@@ -366,6 +372,7 @@ listed in run order:
 | `bulkRNAseq-main-deseq2-analysis` | `claude_skills/bulkRNAseq-main-deseq2-analysis/` | DESeq2 called directly: per-comparison Wald fits, likelihood-ratio tests, shrunken fold changes, variance stabilisation, PCA and per-gene PC regression, in the viewer column contract |
 | `bulkRNAseq-main-pca-variance-attribution` | `claude_skills/bulkRNAseq-main-pca-variance-attribution/` | which design factor (incl. the unmodelled `f_SeqRun`) explains each principal component |
 | `bulkRNAseq-main-category-enrichment` | `claude_skills/bulkRNAseq-main-category-enrichment/` | gene category enrichment against the viewer's category database: project GMT, hypergeometric tests, fGSEA, clickable category links |
+| `bulkRNAseq-programs-decoupler` | `claude_skills/bulkRNAseq-programs-decoupler/` | **after the DE analysis, own book** `analysis/04_pathway_tf_activity/` (workdir `workdir/04_pathway_tf_activity/`): shared decoupleR infrastructure - mouse PROGENy (top 500) / CollecTRI / DoRothEA A-C fetched once as a Slurm job and cached with provenance (no sandbox / login-node fallback: ask the analyst if nodes lack internet), GRCm39 r105 symbol matching, expressed universe + minsize 5, Wald `stat` of comp_1..comp_11 and gene-centred VST inputs (no LRTs), ulm (TFs) / mlm + ulm (PROGENy), BH within each column, padj < 0.05 only; runners `scripts_slurm/setup_renv_programs_GSE140291.sh`, `scripts_slurm/fetch_programs_resources_GSE140291.sh` |
 | `bulkRNAseq-main-analysis-report-book` | `claude_skills/bulkRNAseq-main-analysis-report-book/` | the Quarto book and the mirrored Jupyter notebook: chapter set, numbered legends, container and kernel setup, Slurm renders and post-render checks |
 | `bulkRNAseq-main-methods-summary` | `claude_skills/bulkRNAseq-main-methods-summary/` | the methods chapter, incl. software and reproducibility |
 | `bulkRNAseq-main-result-reasoning` | `claude_skills/bulkRNAseq-main-result-reasoning/` | the closing review chapter, written last and only from numbers already in checked tables |
