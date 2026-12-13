@@ -106,10 +106,10 @@ def pre(a):
     return 0 if res["ok"] else 1
 
 
-def status(u):
+def status(u, timeout=30):
     try:
         req = urllib.request.Request(u, method="GET")
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return u, r.status, r.geturl()
     except urllib.error.HTTPError as e:
         return u, e.code, ""
@@ -123,8 +123,14 @@ def live(a):
     L += [w["web_url"] + t for t in w["tabs"]] + [f'{w["site_url"]}/{s["project_id"]}/report']
     with cf.ThreadPoolExecutor(a.workers) as ex:
         R = list(ex.map(status, sorted(set(L))))
+    # a heavily loaded viewer can time out under parallel requests: retry timeouts / connection errors (-1) once,
+    # one at a time with a longer timeout, and record how many needed it
+    retry = [u for u, c, _ in R if c == -1]
+    if retry:
+        again = {u: status(u, timeout=90) for u in retry}
+        R = [again.get(u, (u, c, f)) for u, c, f in R]
     codes = collections.Counter(c for _, c, _ in R)
-    res = {"n": len(R), "codes": {str(k): v for k, v in codes.items()},
+    res = {"n": len(R), "codes": {str(k): v for k, v in codes.items()}, "retried_after_timeout": len(retry),
            "not_200": [{"url": u, "code": c, "final": f} for u, c, f in R if c != 200][:100]}
     json.dump(res, open(os.path.join(a.out or ".", "live_check.json"), "w"), indent=1)
     print(json.dumps({k: res[k] for k in ("n", "codes")}, indent=1))

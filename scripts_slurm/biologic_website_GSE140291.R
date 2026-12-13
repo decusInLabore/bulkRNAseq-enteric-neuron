@@ -41,6 +41,12 @@ if (STEP == "build") {
   bl_create_project(cfg)                        # new operational.projects row (only when the analyst asked for a new project)
 } else if (STEP == "report_modules") {
   bl_report_modules(cfg)                        # Report text: one intro section per module tab (after web_deploy.py of the module)
+} else if (STEP == "report_presentation") {
+  source(file.path(REPO, "claude_skills", "bulkRNAseq-publish-powerpoint-presentation-on-biologic", "scripts", "biologic_presentation_section.R"))
+  bl_report_presentation(cfg)                   # Report section: Slideshow + pptx/pdf download (after publish_presentation.py)
+} else if (STEP == "report_filesystem") {
+  source(file.path(REPO, "claude_skills", "bulkRNAseq-finish-copy-results-to-output-folder", "scripts", "biologic_filesystem_section.R"))
+  bl_report_filesystem(cfg, PROJECT)            # Report section: lab-side path of the delivered report (after copy_results_to_output.py)
 } else if (STEP == "report_result_table") {
   bl_report_result_table(cfg)                   # Report text section linking the workbook (after web_deploy.py)
 } else if (STEP == "upload_data") {

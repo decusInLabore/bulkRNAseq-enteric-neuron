@@ -91,6 +91,9 @@ def publish(settings_path, src, dry_run=False):
     keys = sorted(rename, key=len, reverse=True)       # "./index.html" before "index.html"
     pat = re.compile('(?<=["\'/])(' + "|".join(re.escape(k.lstrip("./")) for k in keys) + ')(?=["\'#?])') if rename else None
     flat = {k.lstrip("./"): v for k, v in rename.items()}
+    # books link each other as ../<sibling book>/<page> in html_local/; the web folder is flat, so the prefix goes
+    sib = sorted(d.name for d in src.parent.iterdir() if d.is_dir() and d != src)
+    sibpat = re.compile(r"(?<=[\"'])\.\./(" + "|".join(re.escape(s) for s in sib) + r")/") if sib else None
     for p in src.iterdir():
         if p.name in SKIP or p.name in SKIP_DIRS:
             continue
@@ -101,6 +104,7 @@ def publish(settings_path, src, dry_run=False):
             continue
         if p.suffix in (".html", ".htm") and pat:
             t = p.read_text(errors="replace")
+            if sibpat: t = sibpat.sub("", t)
             (web / name).write_text(pat.sub(lambda m: flat[m.group(0)], t))
         else:
             shutil.copy2(p, web / name)

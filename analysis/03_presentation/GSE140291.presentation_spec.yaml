@@ -1,0 +1,364 @@
+# GSE140291 result-summary deck (skill bulkRNAseq-powerpoint-presentation). Ghost deck approved by the analyst 2026-12-12.
+# Only results already in html_local/ (rendered books) and workdir tables are used. MA before volcano. No inferred-sex content.
+# Correction to the approved ghost deck: slide 7 range is 4,023-10,091 genes (comp_9 4,023), not 6,685-10,091.
+project_dir: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis
+template: presentations/template/Crick_PowerPoint_Template.potx
+metadata_json: scripts/bulkRNAseq-enteric-neuron/design/GSE140291.metadata.json
+output: presentations/GSE140291.result.summary.pptx
+work_dir: workdir/03_presentation/figures_downsized
+dpi: 150
+footer: "GSE140291 · Myenteric neuron nuclear transcriptome · bulk RNA-seq result summary"
+
+checks:
+  - {id: pc1_var, file: workdir/01_main_analysis/pca_variance.tsv, query: "PC == 'PC1'", column: percent_variance, expect: 70.4, tol: 0.05}
+  - {id: pc2_var, file: workdir/01_main_analysis/pca_variance.tsv, query: "PC == 'PC2'", column: percent_variance, expect: 7.7, tol: 0.05}
+  - {id: pc1_fraction_r2, file: workdir/01_main_analysis/pca_variance_attribution.tsv, query: "mode == 'independent_all_factors' and PC == 'PC1' and factor == 'f_Fraction'", column: r2_alone, expect: 0.93, tol: 0.005}
+  - {id: pc2_tissue_r2, file: workdir/01_main_analysis/pca_variance_attribution.tsv, query: "mode == 'independent_all_factors' and PC == 'PC2' and factor == 'f_Tissue'", column: r2_alone, expect: 0.59, tol: 0.005}
+  - {id: neuro_ok, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'neuronal'", column: as_expected, agg: sum, expect: 24}
+  - {id: neuro_n, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'neuronal'", column: as_expected, agg: count, expect: 24}
+  - {id: glia_ok, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'glial'", column: as_expected, agg: sum, expect: 9}
+  - {id: glia_n, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'glial'", column: as_expected, agg: count, expect: 12}
+  - {id: imm_ok, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'immune'", column: as_expected, agg: sum, expect: 4}
+  - {id: imm_n, file: html_local/01_main_analysis/report_tables/summary_positive_controls.xlsx, query: "`class` == 'immune'", column: as_expected, agg: count, expect: 6}
+  - {id: sig_comp1, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_1'", column: significant, expect: 8352}
+  - {id: sig_comp2, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_2'", column: significant, expect: 6685}
+  - {id: sig_comp3, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_3'", column: significant, expect: 1363}
+  - {id: up_comp3, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_3'", column: up, expect: 517}
+  - {id: down_comp3, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_3'", column: down, expect: 846}
+  - {id: sig_comp4, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_4'", column: significant, expect: 1294}
+  - {id: sig_comp5_min, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID in ['comp_4','comp_5','comp_6','comp_7']", column: significant, agg: min, expect: 761}
+  - {id: sig_comp7_max, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID in ['comp_4','comp_5','comp_6','comp_7']", column: significant, agg: max, expect: 2259}
+  - {id: frac_min, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID in ['comp_1','comp_2','comp_8','comp_9','comp_10','comp_11']", column: significant, agg: min, expect: 4023}
+  - {id: frac_max, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID in ['comp_1','comp_2','comp_8','comp_9','comp_10','comp_11']", column: significant, agg: max, expect: 10091}
+  - {id: lrt_fac, file: html_local/01_main_analysis/report_tables/lrt_summary.xlsx, query: "comparisonID == 'LRT_Facility'", column: significant, expect: 6013}
+  - {id: lrt_tis, file: html_local/01_main_analysis/report_tables/lrt_summary.xlsx, query: "comparisonID == 'LRT_Tissue'", column: significant, expect: 622}
+  - {id: lrt_frac, file: html_local/01_main_analysis/report_tables/lrt_summary.xlsx, query: "comparisonID == 'LRT_Fraction'", column: significant, expect: 10285}
+  - {id: ahr_lfc3, file: html_local/01_main_analysis/report_tables/review_effectors.xlsx, query: "gene == 'Ahr'", column: log2FC_comp_3, expect: 2.75, tol: 0.005}
+  - {id: ahr_padj3, file: html_local/01_main_analysis/report_tables/review_effectors.xlsx, query: "gene == 'Ahr'", column: padj_comp_3, expect: 6.3e-10, tol: 0.05e-10}
+  - {id: ahr_lfc4, file: html_local/01_main_analysis/report_tables/review_effectors.xlsx, query: "gene == 'Ahr'", column: log2FC_comp_4, expect: 0.97, tol: 0.005}
+  - {id: ahr_padj4, file: html_local/01_main_analysis/report_tables/review_effectors.xlsx, query: "gene == 'Ahr'", column: padj_comp_4, expect: 0.043, tol: 0.0005}
+  - {id: bern_libs, file: scripts/bulkRNAseq-enteric-neuron/design/design.table.txt, query: "f_Facility == 'Bern'", column: sampleID, agg: count, expect: 16}
+  - {id: bern_runs, file: scripts/bulkRNAseq-enteric-neuron/design/design.table.txt, query: "f_Facility == 'Bern'", column: f_SeqRun, agg: nunique, expect: 1}
+  - {id: crick_runs, file: scripts/bulkRNAseq-enteric-neuron/design/design.table.txt, query: "f_Facility == 'Crick'", column: f_SeqRun, agg: nunique, expect: 2}
+  - {id: cons_n, file: html_local/01_main_analysis/report_tables/review_consistent_facility_genes.xlsx, column: gene_id, agg: count, expect: 64}
+  - {id: cons_up, file: html_local/01_main_analysis/report_tables/review_consistent_facility_genes.xlsx, query: "mean_log2FC > 0", column: gene_id, agg: count, expect: 54}
+  - {id: cons_down, file: html_local/01_main_analysis/report_tables/review_consistent_facility_genes.xlsx, query: "mean_log2FC < 0", column: gene_id, agg: count, expect: 10}
+  - {id: cons_pred, file: html_local/01_main_analysis/report_tables/review_consistent_facility_genes.xlsx, query: "predicted_or_noncoding_name == True", column: gene_id, agg: count, expect: 25}
+
+  - {id: sig_comp5, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_5'", column: significant, expect: 761}
+  - {id: sig_comp6, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_6'", column: significant, expect: 2082}
+  - {id: sig_comp7, file: html_local/01_main_analysis/report_tables/dge_summary.xlsx, query: "comparisonID == 'comp_7'", column: significant, expect: 2259}
+  - {id: n_genes, file: html_local/01_main_analysis/report_tables/lrt_summary.xlsx, query: "comparisonID == 'LRT_Facility'", column: genes_in_fit, expect: 39337}
+
+slides:
+  # 1 cover
+  - kind: cover
+    layout: Title Slide
+    title: "{experiment_title}"
+    title_size: 36
+    subtitle_size: 16
+    subtitle:
+      - "Project {project_id} · bulk RNA-seq result summary · {organization}"
+      - "Lab: {labname} · Scientist: {scientist} · Computational Biology: {analyst}"
+    notes: "Cover fields read from the metadata JSON (experiment_title, project_id, labname, scientist, analyst)."
+
+  # 2 overview - the answer first
+  - layout: Bullet Point
+    title: "Overview: cell fraction and tissue reproduce the published picture; the facility effect is confounded with the sequencing run"
+    title_size: 24
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.8, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - {text: "**Cell fraction is the main axis.** PC1 carries 70.4% of the variance and follows Fraction (r² = 0.93).", space_after: 10}
+          - {text: "**The controls behave.** Neuronal markers are higher in EGFP+ nuclei in 24 of 24 tests; glial and leukocyte markers lower in 13 of 18 (padj < 0.05).", space_after: 10}
+          - {text: "**Colonic and small-intestinal neurons differ in 1,363 genes.** Ahr is higher in colonic neurons (log2FC 2.75, padj 6.3e-10), as reported by Obata et al. 2020.", space_after: 10}
+          - "**Bern vs Crick: 761 to 2,259 genes per fraction and tissue** - but all 16 Bern libraries come from one sequencing run, so facility and run cannot be separated."
+      - type: text
+        box: [8.8, 1.75, 4.0, 5.0]
+        size: 15
+        items:
+          - {text: "**Contents**", space_after: 10}
+          - "1  Objectives and approach"
+          - "2  Cell fraction"
+          - "3  Tissue: colon vs small intestine"
+          - "4  Facility: Bern vs Crick"
+          - "5  Summary, next steps, resources"
+    notes: "Answer first (Minto). Numbers asserted against dge_summary, pca_variance(_attribution), summary_positive_controls, review_effectors, design table."
+
+  # 3 objectives - SCQA
+  - layout: Bullet Point
+    title: "Objectives: what the 32 libraries of GSE140291 can and cannot answer"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 12.2, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - {text: "**Situation.** Nuclear RNA-seq of myenteric neurons (EGFP+, 'Pos') and non-neuronal nuclei (EGFP-, 'Neg') from colon and small intestine of specific-pathogen-free mice housed at two facilities, Crick and Bern (Obata et al. 2020, Nature 578:284).", space_after: 10}
+          - {text: "**Complication.** The series holds SPF mice only - no germ-free or antibiotic arm - so microbial colonisation itself cannot be tested; Bern and Crick libraries were sequenced in different runs.", space_after: 10}
+          - {text: "**Questions.** (1) How do neuronal and non-neuronal nuclei differ? (2) How do colonic and small-intestinal neurons differ? (3) How far does the facility shift each cell fraction?", space_after: 10}
+          - "**Approach.** All 32 single-end libraries re-processed from FASTQ (nf-core/rnaseq 3.28.0, Ensembl GRCm39 release-105); DESeq2 ~ condition, 11 Wald comparisons and 3 likelihood-ratio tests (n = 4 per group); padj < 0.05 is the only threshold."
+
+  # 4 schematic
+  - layout: Bullet Point
+    title: "Approach: from public FASTQ to differential expression, enrichment and the bioLOGIC viewer"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 5.2, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - {text: "**Input**: GEO GSE140291, 32 single-end 76 bp libraries re-downloaded from ENA (MD5-verified).", space_after: 8}
+          - {text: "**Processing**: nf-core/rnaseq 3.28.0 - Trim Galore, STAR (GRCm39 release-105), RSEM gene counts, MultiQC.", space_after: 8}
+          - {text: "**Statistics**: DESeq2, model ~ condition; comp_1-comp_11 (Wald), LRT for Facility, Tissue, Fraction; padj < 0.05, no fold-change cut-off.", space_after: 8}
+          - {text: "**Exploration**: PCA with variance attribution per design factor (incl. the unmodelled sequencing run), heatmaps, hypergeometric enrichment and GSEA.", space_after: 8}
+          - "**Outputs**: report book, coverage book, Excel result table, bioLOGIC viewer GSE140291."
+      - type: figure
+        file: workdir/03_presentation/process_map/_process_map/process_map.png
+        svg: workdir/03_presentation/process_map/_process_map/process_map.svg
+        box: [6.0, 1.6, 6.85, 5.25]
+    notes: "Process map from the main book's spec (steps actually run; dotted spurs = options considered), rebuilt for the slide with --max-len 30."
+
+  # 5 PCA
+  - layout: Bullet Point
+    title: "Cell fraction explains 70% of the variance; tissue is the second axis"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/pca_PC1_PC2.png
+        box: [0.4, 1.65, 6.2, 4.7]
+        caption: "PCA of the variance-stabilised counts of all 32 libraries (n = 4 per group), PC1 vs PC2."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/pca_attribution_independent.png
+        box: [6.75, 1.65, 6.2, 4.7]
+        caption: "Variance of each PC explained by each design factor alone (r²); sequencing run included although not modelled."
+      - type: text
+        box: [0.55, 6.35, 12.2, 0.5]
+        size: 13
+        items:
+          - "PC1 (70.4%) follows Fraction (r² = 0.93); PC2 (7.7%) follows Tissue (r² = 0.59)."
+
+  # 6 positive controls
+  - layout: Bullet Point
+    title: "Neuronal markers are higher in EGFP+ nuclei in 24 of 24 tests"
+    elements:
+      - type: table
+        box: [0.55, 1.85, 6.4, 1.5]
+        font_size: 13
+        row_height: 0.42
+        col_widths: [1.4, 2.6, 1.2, 1.2]
+        data:
+          - [class, genes, tests, "as expected"]
+          - [neuronal (up), "Elavl4, Phox2b, Ret, Snap25", 24, 24]
+          - [glial (down), "Plp1, Sox10", 12, 9]
+          - [leukocyte (down), "Ptprc", 6, 4]
+        caption: "Marker genes in the six neuronal-vs-non-neuronal comparisons (comp_1, comp_2: n = 8 vs 8; comp_8-comp_11: n = 4 vs 4), DESeq2 Wald test, padj < 0.05. Source: summary_positive_controls.xlsx."
+        name: "Table positive controls"
+      - type: text
+        box: [0.55, 4.4, 6.4, 2.3]
+        size: 14
+        bullet: true
+        items:
+          - "The EGFP+ nuclei carry the enteric-neuron programme in every facility and tissue."
+          - "Glial and leukocyte markers are lower in EGFP+ nuclei in 13 of 18 tests; the remaining tests do not reach padj < 0.05."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/hm_genes_of_interest.png
+        box: [7.2, 1.65, 5.7, 5.15]
+        caption: "Genes of interest across all 32 libraries (row z-scores of variance-stabilised counts)."
+
+  # 7 fraction DE
+  - layout: Bullet Point
+    title: "Neuronal and non-neuronal nuclei differ in 4,023 to 10,091 genes per comparison"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/dge_MA_comp_1.png
+        box: [0.35, 1.65, 4.25, 4.3]
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/dge_volcano_comp_1.png
+        box: [4.65, 1.65, 4.25, 4.3]
+      - type: text
+        box: [0.35, 6.0, 8.6, 0.8]
+        size: 10
+        items:
+          - "comp_1 ColPos (n = 8) vs ColNeg (n = 8), DESeq2 Wald test; MA plot (left) and volcano plot (right); colour: padj < 0.05."
+      - type: table
+        file: html_local/01_main_analysis/report_tables/dge_summary.xlsx
+        query: "comparisonID in ['comp_1','comp_2','comp_8','comp_9','comp_10','comp_11']"
+        columns: [comparison, n_numerator, significant, up, down]
+        rename: {n_numerator: "n", significant: "sig."}
+        box: [8.95, 1.8, 4.2, 3.0]
+        col_widths: [2.55, 0.3, 0.65, 0.65, 0.65]
+        font_size: 9
+        row_height: 0.4
+        caption: "sig. = genes at padj < 0.05 (up = higher in the Pos group); n per group."
+        name: "Table fraction comparisons"
+
+  # 8 tissue DE
+  - layout: Bullet Point
+    title: "Colonic and small-intestinal neurons differ in 1,363 genes"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/dge_MA_comp_3.png
+        box: [0.4, 1.65, 5.6, 4.5]
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/dge_volcano_comp_3.png
+        box: [6.1, 1.65, 5.6, 4.5]
+      - type: text
+        box: [0.4, 6.2, 12.4, 0.65]
+        size: 12
+        items:
+          - "comp_3 ColPos (n = 8) vs SiPos (n = 8), both facilities pooled, DESeq2 Wald test; MA plot (left), volcano plot (right); colour: padj < 0.05. 517 genes higher in colonic, 846 higher in small-intestinal neurons; LRT_Tissue finds 622 genes."
+
+  # 9 Ahr
+  - layout: Bullet Point
+    title: "Ahr is higher in colonic than in small-intestinal neurons (log2FC 2.75, padj 6.3e-10)"
+    elements:
+      - type: table
+        file: html_local/01_main_analysis/report_tables/review_effectors.xlsx
+        columns: [gene, log2FC_comp_3, padj_comp_3, log2FC_comp_8, padj_comp_8, log2FC_comp_9, padj_comp_9]
+        rename: {log2FC_comp_3: "log2FC comp_3", padj_comp_3: "padj comp_3", log2FC_comp_8: "log2FC comp_8", padj_comp_8: "padj comp_8", log2FC_comp_9: "log2FC comp_9", padj_comp_9: "padj comp_9"}
+        box: [0.4, 1.8, 6.9, 2.9]
+        col_widths: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        font_size: 10
+        digits: 3
+        row_height: 0.4
+        caption: "comp_3 ColPos vs SiPos (n = 8 vs 8); comp_8 Crick ColPos vs ColNeg, comp_9 Bern ColPos vs ColNeg (n = 4 vs 4); DESeq2 Wald test. NA = not tested (filtered, too few counts). Genes named by the publication."
+        name: "Table effectors"
+      - type: text
+        box: [0.4, 5.25, 6.9, 1.6]
+        size: 13
+        bullet: true
+        items:
+          - "The colon-over-SI difference of Ahr in neurons is reproduced from the raw data with a current genome build."
+          - "Cyp1a1, the AHR readout of the publication, is close to the detection limit in every library and is not tested here."
+      - type: figure
+        file: html_local/02_coverage_plots/report_figures/02_ahr_pathway_ahr_per_sample.png
+        box: [7.5, 1.65, 5.4, 5.15]
+        caption: "Read coverage along Ahr per library (size-factor normalised; visual inspection, no test). Coverage book."
+
+  # 10 facility counts
+  - layout: Bullet Point
+    title: "Bern vs Crick: 761 to 2,259 genes per fraction and tissue, 6,013 by LRT"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/dge_counts.png
+        box: [0.4, 1.65, 7.4, 5.15]
+        caption: "Genes at padj < 0.05 per comparison (up / down), DESeq2 Wald tests; facility comparisons comp_4-comp_7 with n = 4 vs 4."
+      - type: table
+        file: html_local/01_main_analysis/report_tables/dge_summary.xlsx
+        query: "comparisonID in ['comp_4','comp_5','comp_6','comp_7']"
+        columns: [comparison, significant, up, down]
+        rename: {significant: "sig."}
+        box: [8.1, 1.8, 4.8, 2.0]
+        col_widths: [2.9, 0.7, 0.6, 0.6]
+        font_size: 10
+        row_height: 0.4
+        caption: "sig. = genes at padj < 0.05; up = higher in Bern."
+        name: "Table facility comparisons"
+      - type: text
+        box: [8.1, 4.4, 4.8, 2.4]
+        size: 13
+        bullet: true
+        items:
+          - "Non-neuronal nuclei show more facility genes than neurons in both tissues."
+          - "LRT_Facility (16 vs 16) finds 6,013 genes; LRT_Tissue 622; LRT_Fraction 10,285."
+
+  # 11 run confound
+  - layout: Bullet Point
+    title: "The facility effect cannot be separated from the sequencing run"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/review_facility_score_by_run.png
+        box: [0.4, 1.65, 7.4, 5.15]
+        caption: "Per-library facility score in comp_4-comp_7 (genes at padj < 0.05, z-scored, signed by Bern/Crick fold change), coloured by sequencing run. Genes were selected on the same libraries, so Bern/Crick separation is expected by construction."
+      - type: text
+        box: [8.1, 1.8, 4.8, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - {text: "All 16 Bern libraries come from one sequencing run; the Crick libraries come from two other runs.", space_after: 8}
+          - {text: "Facility (animals, microbiota, diet, handling) and run (library batch, flow cell, depth) are therefore aliased in every Bern-vs-Crick test.", space_after: 8}
+          - {text: "The Crick libraries of the smaller Crick run sit with the other Crick libraries: a Crick run artefact is unlikely.", space_after: 8}
+          - "A Bern-run effect cannot be tested with these data."
+
+  # 12 consistent facility genes
+  - layout: Bullet Point
+    title: "Only 64 genes change the same way in all four facility comparisons - mostly predicted or non-coding loci"
+    title_size: 24
+    elements:
+      - type: table
+        file: html_local/01_main_analysis/report_tables/review_consistent_facility_genes.xlsx
+        columns: [gene_name, log2FC_comp_4, log2FC_comp_5, log2FC_comp_6, log2FC_comp_7, mean_log2FC]
+        rename: {gene_name: gene, log2FC_comp_4: "comp_4", log2FC_comp_5: "comp_5", log2FC_comp_6: "comp_6", log2FC_comp_7: "comp_7", mean_log2FC: "mean"}
+        head: 8
+        box: [0.4, 1.8, 7.4, 3.6]
+        col_widths: [2.2, 1, 1, 1, 1, 1]
+        font_size: 10
+        row_height: 0.38
+        caption: "log2 fold change Bern over Crick, all four comparisons at padj < 0.05 (comp_4/5 neurons colon/SI, comp_6/7 non-neuronal colon/SI; n = 4 vs 4); first 8 of 64 rows, sorted by mean log2FC."
+        name: "Table consistent facility genes"
+      - type: text
+        box: [8.1, 1.8, 4.8, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - {text: "64 genes: 54 higher and 10 lower in Bern; 25 carry a predicted-gene, RIKEN, microRNA/7SK or Ensembl-only name.", space_after: 8}
+          - {text: "A change identical in every cell fraction points to a systemic source - genetic background of the two colonies or a technical run difference - at least as much as to a neuronal response to the microbiota.", space_after: 8}
+          - "Fraction-specific facility genes are the better candidates for an environmental response, but carry the run confound too."
+
+  # 13 summary
+  - layout: Bullet Point
+    title: "Summary"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 12.2, 5.0]
+        size: 16
+        bullet: true
+        items:
+          - {text: "**Fraction**: PC1 (70.4%) follows Fraction; neuronal and non-neuronal nuclei differ in 4,023 to 10,091 genes per comparison; neuronal markers behave in 24 of 24 tests.", space_after: 10}
+          - {text: "**Tissue**: colonic and small-intestinal neurons differ in 1,363 genes; Ahr is higher in colonic neurons (log2FC 2.75, padj 6.3e-10), as in the publication.", space_after: 10}
+          - {text: "**Facility**: 761 to 2,259 genes per fraction and tissue (LRT 6,013), aliased with the sequencing run; the 64 fraction-independent genes are mostly predicted or non-coding loci.", space_after: 10}
+          - "**Not testable here**: the effect of microbial colonisation itself (no germ-free arm in this series)."
+
+  # 14 next steps
+  - layout: Bullet Point
+    title: "Next steps: five questions the review leaves open"
+    elements:
+      - type: table
+        file: html_local/01_main_analysis/report_tables/review_next_steps.xlsx
+        columns: [question, test, priority, on_disk]
+        rename: {on_disk: "data on disk"}
+        box: [0.4, 1.75, 12.5, 4.9]
+        col_widths: [3.6, 5.6, 1.5, 1.8]
+        font_size: 10
+        row_height: 0.85
+        name: "Table next steps"
+
+  # 15 resources
+  - layout: Bullet Point
+    title: "Resources"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 12.2, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - {text: "**bioLOGIC viewer GSE140291** (public): https://biologic.crick.ac.uk/GSE140291 - gene views, scatterplots with gene-set highlight, heatmaps, Report tab.", space_after: 8}
+          - {text: "**Report book**: https://biologic.crick.ac.uk/mdata/GSE140291/html/Main_Analysis.html (methods, all figures, R download block).", space_after: 8}
+          - {text: "**Coverage book**: https://biologic.crick.ac.uk/mdata/GSE140291/html/Coverage_Plots.html", space_after: 8}
+          - {text: "**Excel result table** (all 39,337 genes): GSE140291.result.table.xlsx in the Report section of the bioLOGIC site.", space_after: 8}
+          - {text: "**Code and records**: https://github.com/decusInLabore/bulkRNAseq-enteric-neuron", space_after: 8}
+          - "**Delivery folder**: /nemo/stp/babs/outputs/pachnisv/yuuki.obata/stefan.boeing/693_bulkRNASeq_enteric_neurons_Crick_vs_Bern_reanalysis/analysis_report"
+
+  # 16 closing
+  - kind: closing
+    layout: Thank You
+    title: "Thank you"
+    text:
+      - {text: "Questions and feedback:", space_after: 0}
+      - {text: "Stefan Boeing", space_after: 0}
+      - {text: "Computational Biology, Bioinformatics and Biostatistics STP,", space_after: 0}
+      - {text: "The Francis Crick Institute", space_after: 0}
+    text_box: [2.83, 2.3, 8.0, 1.43]

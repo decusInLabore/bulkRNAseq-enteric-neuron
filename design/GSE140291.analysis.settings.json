@@ -156,7 +156,17 @@
         "file": "GitHub_Repo.html",
         "target": "reproducibility.git_repo_url",
         "form": "meta-refresh redirect page; written by default whenever the settings record has a git_repo_url"
-      }
+      },
+      "presentation": {
+        "title": "Result summary presentation",
+        "pptx": "GSE140291.result.summary.pptx",
+        "pdf": "GSE140291.result.summary.pdf",
+        "folder": "report_presentations",
+        "slides_folder": "slides",
+        "n_slides": 16,
+        "source": "presentations/GSE140291.result.summary.pptx, built from the rendered books (bulkRNAseq-powerpoint-presentation); spec analysis/03_presentation/GSE140291.presentation_spec.yaml"
+      },
+      "operational_experiment_id": 415
     }
   },
   "reporting": {
