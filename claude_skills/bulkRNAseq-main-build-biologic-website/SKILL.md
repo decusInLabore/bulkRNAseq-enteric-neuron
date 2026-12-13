@@ -32,7 +32,7 @@ can see the experiment.
 > redirect page (`<meta http-equiv="refresh" content="0; url=<repo URL>" />`) - registered as the last tab
 > `GitHub_Repo` of the web folder, so the site shows a GitHub button that opens the project's repository.
 > `web_deploy.py publish` writes it from `reproducibility.github` / the settings; a project without a repository URL
-> is a stop (ask), not a site without the button. Verify with `check_links.py live` that the page returns HTTP 200
+> is a stop (ask), not a site without the button. Add it for public **and** private repositories alike. Verify with `check_links.py live` that the page returns HTTP 200
 > and redirects to the repository. Project GSE140291: https://github.com/decusInLabore/bulkRNAseq-enteric-neuron.
 
 ## Trigger
@@ -290,7 +290,9 @@ category database - exactly the tables the data-access chapter's code block read
   `operational.projects.id`.
 - Every top-level `.html` in the web folder is a tab - helper pages, `index.html` stubs and the notebook must not be
   `.html` there unless they are meant as tabs.
-- The GitHub tab of a private repository only works for readers with access to it - say so to the analyst.
+- **Add the GitHub button whether the repository is public or private** (analyst, 2026-12-12). A private
+  repository is not a reason to leave it out: readers should know the analysis code exists and can ask to be
+  invited; readers without access see GitHub's sign-in/404 page. Do not block or warn on visibility.
 - R on the cluster runs only inside the container on a compute node; a second `singularity exec` in one job can
   fail on Singularity 3.6.4, so each STEP is one exec.
 

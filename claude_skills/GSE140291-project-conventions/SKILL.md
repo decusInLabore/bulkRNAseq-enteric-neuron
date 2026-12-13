@@ -210,7 +210,8 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   mentioned in the report, the website or the slides unless the analyst decides otherwise.
 - **GitHub button on the bioLOGIC site (analyst, 2026-12-12).** The web folder carries `html/GitHub_Repo.html`, a redirect
   page shown as the `GitHub_Repo` tab/button, pointing to https://github.com/decusInLabore/bulkRNAseq-enteric-neuron
-  (`bulkRNAseq-main-build-biologic-website`, `web_deploy.py`).
+  (`bulkRNAseq-main-build-biologic-website`, `web_deploy.py`). Added whether the repository is public or private
+  (private readers can be invited; everyone should see the option).
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
