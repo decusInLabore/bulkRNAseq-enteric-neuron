@@ -62,13 +62,20 @@ ids <- id_map[[settings$project$species]]
 if (is.null(ids)) ids <- c("gene_name", "ENS")
 goi <- settings$exploratory$genes_of_interest[1]
 
+## Database host and port are internal details kept out of the repository: resolved at render time from the
+## untracked local config (bl_connection(), bulkRNAseq-main-build-biologic-website); the render stops with
+## instructions (ask the analyst) when the config is missing. Only host and port are shown, never the BABS password.
+source(file.path(PROJECT, "scripts", REPO_NAME, "claude_skills", "bulkRNAseq-main-build-biologic-website",
+                 "scripts", "biologic_connection.R"))
+bl_conn_info <- bl_connection(settings, PROJECT)
+
 code <- c(
   "## The access variables for this project. Paste them in as they are.",
   sprintf('username <- "%s"', acc$username[1]),
   sprintf('pass     <- "%s"', acc$pass[1]),
-  sprintf('host     <- "%s"', settings$biologic$db_host),
+  sprintf('host     <- "%s"', bl_conn_info$db_host),
   sprintf('db       <- "%s"', settings$biologic$primDataDB),
-  sprintf('port     <- %s',   settings$biologic$db_port),
+  sprintf('port     <- %s',   bl_conn_info$db_port),
   "",
   "## The tables this project holds.",
   sprintf('designTB <- "%s_designTable"',       PROJECT_ID),

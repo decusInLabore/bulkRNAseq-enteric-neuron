@@ -86,8 +86,8 @@ object and output locations) and the list of skill modules that govern the rest.
    **`operational.projects.id` = 118**, project_code `CRKPachnisOTR8499Q`, lab "Pachnis Lab", created 2026-12-12;
    undo in `workdir/02_biologic_website/operational_db_changes.json`). Access (analyst, 2026-12-12): **public access** on (data are public on GEO); named lab users
    (Yuuki Obata, Vassilis Pachnis) additionally WRITE; read-only R account for the data-access chapter. DB access: the stored `BIOLOGIC_DASHBOARD`
-   credential is rejected for the `babs` DB user (2026-12-12); the analysis jobs use the institute password file
-   prescribed by the category-enrichment / website modules.
+   credential is rejected for the house DB user (2026-12-12); the analysis jobs resolve host, port, DB user and the
+   password file with `bl_connection()` from the untracked local config (see *Internal connection details* below).
 6. ~~Colours~~ - answered 2026-12-12 (choice delegated to the analysis, following
    `general-figure-and-sample-styles-skill`): 8 distinct hues - five Crick template `GROUP_BASE` hues plus ColorBrewer Dark2
    `#D95F02` / `#E7298A` / `#1B9E77`, because the same-hue variants of `group_palette(8)` give colliding sample
@@ -212,6 +212,15 @@ presentation -> `bulkRNAseq-finish-copy-results-to-output-folder`.
   page shown as the `GitHub_Repo` tab/button, pointing to https://github.com/decusInLabore/bulkRNAseq-enteric-neuron
   (`bulkRNAseq-main-build-biologic-website`, `web_deploy.py`). Added whether the repository is public or private
   (private readers can be invited; everyone should see the option).
+- **Internal connection details (analyst instruction, 2026-12-13).** Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code.
+  The repository is public (decusInLabore/bulkRNAseq-enteric-neuron): `design/GSE140291.analysis.settings.json` holds
+  `"LOCAL_CONFIG"` for `db_host` / `db_port` / `db_user` and `"local_config": "envs/local_connections/biologic_db.local.json"`
+  (project-relative, outside the repository, mode 600, folder 700). Every connecting script resolves them with one
+  resolver - R `bl_connection()` (`bulkRNAseq-main-build-biologic-website/scripts/biologic_connection.R`, copy in
+  `bulkRNAseq-main-category-enrichment/scripts/`), python `biologic_connection.py` - which stops with an "ask the
+  analyst" message when the local config is missing. An internal-only handover note lives at
+  `envs/local_connections/INTERNAL_HANDOVER.md` (mode 600; never tracked, never copied to `html_local/`, the website,
+  the delivery folder or an artifact). Scrubbed going forward on 2026-12-13 without history rewrite.
 - **No old results (analyst instruction, 2026-12-12).** Every number, table and figure of this project is computed
   here from the downloaded FASTQ (`data/fastq/`) through this project's own nf-core run and analysis code. Results of
   earlier projects on these samples (the in-house 254A RSEM / DESeq2 / GSEA outputs, the outputs folders of projects
@@ -324,6 +333,7 @@ the next project, not to this one.
 - [ ] No old results: every input traces back to `data/fastq/` and this project's nf-core run, never to earlier
       projects' outputs or GEO supplementary tables.
 - [ ] No reference to another project left in the repo (the two grep checks above).
+- [ ] No internal connection details (DB host, port, DB user, password-file path) in any tracked file: settings carry `LOCAL_CONFIG` + `local_config`; every connecting script resolves them with `bl_connection()`; `git grep` for the host / port / password folder returns nothing. Missing local config -> ask the analyst.
 - [ ] Literature statements only under the LITERATURE RULES of `bulkRNAseq-main-analysis-contextualization`
       (verified quotes, DOI/PMID, flagged PDFs listed); `verify_literature.py` PASSED.
 

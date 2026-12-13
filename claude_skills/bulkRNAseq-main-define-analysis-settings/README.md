@@ -27,3 +27,6 @@ python scripts/create_analysis_settings.py --project-id <ID> \
 ```
 
 Anything neither readable nor answered is written `ASK`, and the script lists what is still open.
+
+Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code. The record stores `"LOCAL_CONFIG"` for `db_host` / `db_port` / `db_user` plus
+`"local_config": "envs/local_connections/biologic_db.local.json"`; see `bulkRNAseq-main-build-biologic-website/README.md`.

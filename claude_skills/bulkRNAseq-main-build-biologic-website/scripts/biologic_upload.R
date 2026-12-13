@@ -1,14 +1,22 @@
 ## biologic_upload.R - upload the tables built by biologic_tables.R, add the project categories to the lab
 ## categories table, write the operational rows and create the read-only R-download account
 ## (skill bulkRNAseq-main-build-biologic-website). Every change is appended to <out_dir>/operational_db_changes.json
-## (undo record). The database password is read from the house file and never printed.
+## (undo record). Connection details come from bl_connection() (biologic_connection.R: untracked local config,
+## never stored in the repository); the database password is read from the file it names and never printed.
 suppressMessages({library(DBI); library(RMySQL); library(jsonlite); library(data.table)})
 
-BL_PWD_FILE <- "/nemo/stp/babs/working/boeings/Projects/reference_data/pwd_folder/babs.txt"
-bl_pwd <- function() as.vector(read.delim(BL_PWD_FILE, header = FALSE, sep = "\t", stringsAsFactors = FALSE)[1, 1])
+if (!exists("bl_connection")) {   # the drivers source biologic_connection.R first; fall back to the sibling file
+  .bl_here <- tryCatch(dirname(sys.frame(1)$ofile), error = function(e) NULL)
+  if (!is.null(.bl_here) && file.exists(file.path(.bl_here, "biologic_connection.R"))) source(file.path(.bl_here, "biologic_connection.R"))
+  if (!exists("bl_connection")) stop("source biologic_connection.R (same folder) before biologic_upload.R")
+}
+## resolved connection of this run (explicit settings values, else the untracked local config, else stop)
+bl_conn <- function(cfg) {
+  if (is.null(cfg$conn)) bl_connection(cfg$s, Sys.getenv("RN_PROJECT", dirname(cfg$data_dir))) else cfg$conn
+}
+bl_pwd <- function(cfg) bl_password(bl_conn(cfg))
 bl_con <- function(cfg, db) {
-  b <- cfg$s$biologic
-  con <- dbConnect(RMySQL::MySQL(), user = b$db_user, password = bl_pwd(), host = b$db_host, port = as.integer(b$db_port), dbname = db)
+  con <- bl_db_connect(bl_conn(cfg), dbname = db)
   dbExecute(con, "SET NAMES utf8"); con
 }
 bl_log <- function(cfg, what, ...) {
@@ -104,10 +112,10 @@ bl_upload_table <- function(cfg, df, table, db = cfg$s$biologic$primDataDB, inde
 
 ## project categories -> lab categories table (house function; returns the cat_id of each set)
 bl_add_project_categories <- function(cfg, sets) {
-  b <- cfg$s$biologic; db.pwd <<- bl_pwd()     # the house function reads a global db.pwd in one of its connections
+  b <- cfg$s$biologic; cn <- bl_conn(cfg); db.pwd <<- bl_password(cn)     # the house function reads a global db.pwd in one of its connections
   ids <- vapply(names(sets), function(n) {
     id <- biologicSeqTools2::add.category.to.lab.reference.table.hs(
-      host = b$db_host, port = as.integer(b$db_port), pwd = db.pwd, user = b$db_user,
+      host = cn$db_host, port = cn$db_port, pwd = db.pwd, user = cn$db_user,
       cat.ref.db = cfg$w$reference_category_db, cat.ref.db.table = b$lab_categories_table,
       gene.vector = sets[[n]], gene.id = cfg$ids[1], mm.hs.conversion.file = cfg$homologene,
       cat_name = n, cat_type = paste0("temp_", cfg$project_id), data_source = cfg$w$lab,
@@ -175,9 +183,9 @@ bl_run_upload <- function(cfg, stage = "all") {
 
 ## R-download check as the read-only account (what a reader of the report does)
 bl_verify_r_access <- function(cfg, access_file) {
-  acc <- read.delim(access_file, stringsAsFactors = FALSE); b <- cfg$s$biologic; T <- cfg$w$tables
-  con <- dbConnect(RMySQL::MySQL(), user = acc$username[1], password = acc$pass[1], host = b$db_host,
-                   port = as.integer(b$db_port), dbname = b$primDataDB); on.exit(dbDisconnect(con))
+  acc <- read.delim(access_file, stringsAsFactors = FALSE); b <- cfg$s$biologic; T <- cfg$w$tables; cn <- bl_conn(cfg)
+  con <- dbConnect(RMySQL::MySQL(), user = acc$username[1], password = acc$pass[1], host = cn$db_host,
+                   port = cn$db_port, dbname = b$primDataDB); on.exit(dbDisconnect(con))
   res <- sapply(c(design = T$design, main = T$main, counts = T$counts, pca = T$pca), function(t)
     dbGetQuery(con, sprintf("SELECT COUNT(*) n FROM `%s`", t))$n)
   d <- dbGetQuery(con, sprintf("SELECT sample_id FROM `%s`", T$design))

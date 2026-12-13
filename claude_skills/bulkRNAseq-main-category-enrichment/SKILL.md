@@ -47,9 +47,13 @@ tables carry those identifiers, and the report links straight into the category 
 | key columns | `cat_id`, `cat_name`, `cat_type`, `cat_item_size` |
 | per-project copy | `<lab>_data.<project_id>_cat_reference_db_table` once the project is uploaded |
 
-**The port is not the MySQL default.** Read host, port, user and database from the project's analysis settings
-record; read the password from the institute password file and never print, log or write it. If a connection
-is refused, check the port before concluding that the database is down.
+**The port is not the MySQL default.** Host, port, DB user and the password file are resolved by
+`bl_connection()` (`scripts/biologic_connection.R`, an identical copy of the website module's resolver) from the
+untracked local config named in the settings record (`biologic$local_config`); the database name comes from this
+module and the settings. Read the password from the file the local config names and never print, log or write it.
+If a connection is refused, check the port before concluding that the database is down.
+
+**Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code.** (setup: `bulkRNAseq-main-build-biologic-website/README.md`).
 
 ## Building the project GMT
 
@@ -142,10 +146,16 @@ nothing, silently shrinking a category.
 
 ## Safety
 
-- Read-only on the category database; the password is read from the institute file and never echoed.
+- Read-only on the category database; the password is read from the file named in the local config and never echoed.
+- Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code.
 - Writes only under `workdir/<book>/`.
 - Every GSEA result-table row carries the MA, volcano (gene set highlighted via `cat_id`) and heatmap links; the
   render stops when one is missing.
 - Runs as a Slurm job inside the project container, never on a login node.
+
+### Checklist
+
+- [ ] No internal connection details (DB host, port, DB user, password-file path) in any tracked file: settings carry `LOCAL_CONFIG` + `local_config`; every connecting script resolves them with `bl_connection()`; `git grep` for the host / port / password folder returns nothing.
+- [ ] Every GSEA row has its three links; the render assertion passed.
 
 Maintainer: Stefan Boeing, PhD (stefan.boeing@crick.ac.uk), The Francis Crick Institute.

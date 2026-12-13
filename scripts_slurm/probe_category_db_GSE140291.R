@@ -2,11 +2,13 @@
 ## reachability, location and layout of the lab categories table, presence of the module's reference collections.
 suppressPackageStartupMessages({ library(DBI); library(RMySQL); library(jsonlite) })
 PROJECT <- Sys.getenv("RN_PROJECT")
-s <- jsonlite::read_json(file.path(PROJECT, "scripts/bulkRNAseq-enteric-neuron/design/GSE140291.analysis.settings.json"), simplifyVector = TRUE)$biologic
-PWD <- readLines(Sys.getenv("RN_DB_PWD_FILE"), warn = FALSE)[1]
-con <- dbConnect(RMySQL::MySQL(), host = s$db_host, port = as.integer(s$db_port), user = s$db_user, password = PWD)
-rm(PWD)
-cat("connected to", s$db_host, "port", s$db_port, "as", s$db_user, "\n")
+settings <- jsonlite::read_json(file.path(PROJECT, "scripts/bulkRNAseq-enteric-neuron/design/GSE140291.analysis.settings.json"), simplifyVector = TRUE)
+s <- settings$biologic
+BL_HELPER <- file.path(PROJECT, "scripts/bulkRNAseq-enteric-neuron/claude_skills/bulkRNAseq-main-build-biologic-website/scripts/biologic_connection.R")
+source(BL_HELPER)
+CONN <- bl_connection(settings, PROJECT)   # untracked local config; stops with instructions when missing
+con <- bl_db_connect(CONN)   # password read from CONN$pwd_file, never printed
+cat("connected via bl_connection() (keys resolved:", paste(names(CONN), collapse = ", "), ")\n")
 dbs <- dbGetQuery(con, "SHOW DATABASES")[[1]]
 cat("databases visible:", length(dbs), "| vpl_data:", "vpl_data" %in% dbs, "| reference_categories_db_new:", "reference_categories_db_new" %in% dbs, "\n")
 for (db in intersect(c(s$primDataDB, "reference_categories_db_new"), dbs)) {

@@ -220,6 +220,7 @@ category database - exactly the tables the data-access chapter's code block read
 | file | content |
 |---|---|
 | `scripts/biologic_tables.R` | `bl_config`, `bl_gene_table` (annotation: GTF + Ensembl REST descriptions (cached) + homologene orthologs; heatmap order), `bl_design_table`, `bl_pca_table`, `bl_count_table`, `bl_cat_table`, `bl_project_sets`, `bl_settings_json`, `bl_build_all`, `bl_write_all` |
+| `scripts/biologic_connection.R`, `scripts/biologic_connection.py` | `bl_connection` (DB host / port / user / password file: explicit settings values, else the untracked local config `biologic$local_config`, else stop and ask), `bl_password`, `bl_db_connect`; sourced first by the driver and by every connecting script (copy in `bulkRNAseq-main-category-enrichment/scripts/`) |
 | `scripts/biologic_upload.R` | `bl_types` (range-safe column types), `bl_upload_table`, `bl_add_project_categories`, `bl_r_access_user`, `bl_run_upload`, `bl_replace_tables` (correct live tables: STEP=replace TABLES=main,...), `bl_verify_r_access` |
 | `scripts/biologic_operational.R` | `bl_report_html` (Report tab text, incl. `bl_report_heatmap_paragraph`), `bl_report_set_section` + `bl_report_modules` (module intro sections, STEP=report_modules), `bl_update_report` (adds the custom-heatmap paragraph to an existing Report text), `bl_set_operational`, `bl_users_permissions` |
 | `scripts/biologic_result_table.R` | `bl_result_table` (formatted Excel result table, all genes; STEP=build / result_table), `bl_report_result_table` + `bl_report_result_table_html` (Report section, STEP=report_result_table) |
@@ -314,7 +315,17 @@ existing rows instead of inserting (keep the experiment id so permissions and li
 ## Safety
 
 - Ask the questions of step 0 and get the plan confirmed before step 3.
-- Database password from the house file only; never printed, logged or written to a file.
+- **Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code.**
+  The settings record carries `LOCAL_CONFIG` + `local_config` (`envs/local_connections/biologic_db.local.json`,
+  project-relative, mode 600, outside the repository); `bl_connection()` resolves the values and stops with the
+  "ask the analyst" message when the file is missing. Setup and recovery: `README.md`; internal handover note
+  `envs/local_connections/INTERNAL_HANDOVER.md` (path only; never tracked or copied).
+- Database password read from the password file named in the local config only; never printed, logged or written to a file.
+
+### Checklist
+
+- [ ] No internal connection details (DB host, port, DB user, password-file path) in any tracked file: settings carry `LOCAL_CONFIG` + `local_config`; every connecting script resolves them with `bl_connection()`; `git grep` for the host / port / password folder returns nothing.
+- [ ] Step 0 answers recorded and plan confirmed before step 3; undo record written for every change.
 - Undo record `operational_db_changes.json`: every created table, inserted row, created user and grant with the
   statement that reverses it.
 - Nothing in `data/` or `html_local/` is modified; the web folder is backed up before it is replaced.

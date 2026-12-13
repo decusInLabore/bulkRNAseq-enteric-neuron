@@ -11,16 +11,17 @@ OUT        <- file.path(PROJECT, "workdir", "01_main_analysis", "categories")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 settings <- jsonlite::read_json(file.path(PROJECT, "scripts", REPO_NAME, "design",
                                           paste0(PROJECT_ID, ".analysis.settings.json")), simplifyVector = TRUE)
-HOST <- settings$biologic$db_host; PORT <- as.integer(settings$biologic$db_port); USER <- settings$biologic$db_user
+source(file.path(PROJECT, "scripts", REPO_NAME, "claude_skills", "bulkRNAseq-main-build-biologic-website",
+                 "scripts", "biologic_connection.R"))
+CONN <- bl_connection(settings, PROJECT)   # untracked local config; stops with instructions when missing
 LAB_TABLE <- settings$biologic$lab_categories_table
 CAT_DB <- "reference_categories_db_new"
-PWD  <- trimws(readLines(Sys.getenv("RN_DB_PWD_FILE"), warn = FALSE)[1])   # never echoed, logged or written
 collections <- c("mysigdb_h_hallmarks", "mysigdb_c2_KEGG", "mysigdb_c2_REACTOME", "mysigdb_c2_biocarta",
                  "mysigdb_c2_1329_canonical_pathways", "mysigdb_c5_BP", "mysigdb_c5_MF", "mysigdb_c5_CC",
                  "mysigdb_c3_TF_targets", "ag_lab_categories", LAB_TABLE)
-con <- dbConnect(RMySQL::MySQL(), host = HOST, port = PORT, user = USER, password = PWD, dbname = CAT_DB)
-rm(PWD)   # (no on.exit: the script is source()d, where a top-level on.exit fires immediately)
-cat("connected to", CAT_DB, "on", HOST, "port", PORT, "\n")
+con <- bl_db_connect(CONN, dbname = CAT_DB)   # password read from CONN$pwd_file, never echoed, logged or written
+## (no on.exit: the script is source()d, where a top-level on.exit fires immediately)
+cat("connected to", CAT_DB, "(connection details from the untracked local config)\n")
 tabs <- dbGetQuery(con, "SHOW TABLES")[[1]]
 missing_tabs <- setdiff(collections, tabs)
 if (length(missing_tabs)) stop("collections missing from ", CAT_DB, ": ", paste(missing_tabs, collapse = ", "))
@@ -56,7 +57,7 @@ writeLines(gmt_lines, gmt)
 idx <- do.call(rbind, index); rownames(idx) <- NULL
 write.table(idx, file.path(OUT, paste0(PROJECT_ID, ".category_index.tsv")), sep = "\t", row.names = FALSE, quote = FALSE)
 cat(sprintf("written %s: %d sets over %d collections\n", gmt, length(gmt_lines), length(index)))
-jsonlite::write_json(list(date = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"), host = HOST, port = PORT, user = USER,
+jsonlite::write_json(list(date = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"), connection = "untracked local config (biologic$local_config)",
                           database = CAT_DB, lab_categories_table = LAB_TABLE, collections = names(index),
                           sets_per_collection = as.list(vapply(index, nrow, 1L)),
                           n_sets = length(gmt_lines), min_set_size = 5, max_set_size = 2000, gene_id = "mgi_symbol",

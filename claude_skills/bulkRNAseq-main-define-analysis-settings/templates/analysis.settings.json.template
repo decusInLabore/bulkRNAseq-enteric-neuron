@@ -56,9 +56,10 @@
     "viewer_requested": "<true | false>",
     "primDataDB": "<lab database>",
     "lab_categories_table": "<lab categories table>",
-    "db_user": "<house default>",
-    "db_host": "<house default>",
-    "db_port": "<house default; not the MySQL default port>"
+    "db_user": "LOCAL_CONFIG",
+    "db_host": "LOCAL_CONFIG",
+    "db_port": "LOCAL_CONFIG",
+    "local_config": "envs/local_connections/biologic_db.local.json"
   },
   "reporting": {
     "tissue": "<tissue>",

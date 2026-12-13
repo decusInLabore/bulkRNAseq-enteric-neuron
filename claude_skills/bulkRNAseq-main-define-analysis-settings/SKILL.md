@@ -119,6 +119,9 @@ noted, because a mixed library is a question for the analyst, not an average.
 6. **Display labels** - the short project name used in the viewer, the headline and side label of the count
    table, and the heatmap headline. Defaults exist; they only need confirming.
 7. **bioLOGIC viewer** - whether a viewer is wanted, and if so the database and the lab categories table.
+   The DB host, port, user and password file are **not** asked into the record: it stores `LOCAL_CONFIG` and
+   `local_config` (`envs/local_connections/biologic_db.local.json`); if that local file is missing, ask the analyst
+   for the values and write them there (mode 600), never into the record.
 8. **Methods details** - the tissue and how it was collected, and the manuscript title and abstract for the
    report front page, if they exist yet.
 9. **External results** - whether DE tables or a PCA computed elsewhere should be imported rather than
@@ -205,6 +208,13 @@ significant genes) belongs in it.
   the answers file in `<repo>/design/`.
 - Nothing is inferred from a sample name or a folder name; unresolved values are written `ASK` and raised.
 - No heavy compute: the script reads small text files only.
+- Internal connection details never go into the repository; they live in the untracked local config. When they are missing, ASK THE USER (internal BABS analyst) for them - never guess, search other projects or hard-code. The record (tracked in git) holds `"LOCAL_CONFIG"` for `db_host`, `db_port`, `db_user` and the
+  project-relative `local_config` path; scripts resolve them with `bl_connection()` (website module).
+
+### Checklist
+
+- [ ] No internal connection details (DB host, port, DB user, password-file path) in any tracked file: settings carry `LOCAL_CONFIG` + `local_config`; every connecting script resolves them with `bl_connection()`; `git grep` for the host / port / password folder returns nothing.
+- [ ] Every value either read from the pipeline, answered by the analyst or left `ASK`.
 
 ## Integration with Bio Orchestrator
 

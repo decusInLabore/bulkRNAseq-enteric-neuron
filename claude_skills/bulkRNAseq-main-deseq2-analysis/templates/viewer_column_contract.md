@@ -1,7 +1,7 @@
 # bioLOGIC viewer column contract
 
 Read from the live tables of an already uploaded project in a lab database (`<lab>_data`) on
-clvd1-db-u-p-31.thecrick.org port 6008 on 2026-12-01. These names are what the viewer parses; a near-miss
+`<bioLOGIC DB host>` on 2026-12-01. These names are what the viewer parses; a near-miss
 name silently disables the interactive display that depends on it.
 
 ## <project_id>_bulk_rna_seq_table  (one row per gene)

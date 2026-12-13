@@ -34,7 +34,10 @@ DEFAULTS = {
     "display": {"count_table_headline": "TPM-values for all Samples",
                 "count_table_sidelabel": "TPM",
                 "heatmap_headline": "Heatmap: Row-averaged Expr"},
-    "biologic": {"db_user": "babs", "db_host": "clvd1-db-u-p-31.thecrick.org", "db_port": 6008},
+    # internal DB connection details never go into the record (it is tracked in git): placeholder + the
+    # project-relative path of the untracked local config resolved by bl_connection() (website module)
+    "biologic": {"db_user": "LOCAL_CONFIG", "db_host": "LOCAL_CONFIG", "db_port": "LOCAL_CONFIG",
+                 "local_config": "envs/local_connections/biologic_db.local.json"},
     "analysis_scope": {"calculate_DGE": True, "calculate_LRT": True,
                        "external_dge_results": "none", "external_lrt_results": "none",
                        "external_pca": "none"},
@@ -270,7 +273,7 @@ def main():
     ])
     rec["biologic"] = OrderedDict([
         ("viewer_requested", ASK), ("primDataDB", ASK), ("lab_categories_table", ASK),
-        ("db_user", ASK), ("db_host", ASK),
+        ("db_user", ASK), ("db_host", ASK), ("db_port", ASK), ("local_config", ASK),
     ])
     rec["reporting"] = OrderedDict([
         ("tissue", ASK), ("collection_details", ASK),

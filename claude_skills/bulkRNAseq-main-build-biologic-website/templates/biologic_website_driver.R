@@ -6,7 +6,7 @@ PROJECT <- Sys.getenv("RN_PROJECT")
 STEP    <- Sys.getenv("STEP", "build")
 REPO    <- file.path(PROJECT, "scripts", Sys.getenv("REPO_NAME", "bulkRNAseq-enteric-neuron"))
 SKILL   <- file.path(REPO, "claude_skills", "bulkRNAseq-main-build-biologic-website", "scripts")
-for (f in c("biologic_tables.R", "biologic_upload.R", "biologic_operational.R", "biologic_result_table.R"))
+for (f in c("biologic_connection.R", "biologic_tables.R", "biologic_upload.R", "biologic_operational.R", "biologic_result_table.R"))
   if (file.exists(file.path(SKILL, f))) source(file.path(SKILL, f))
 
 cfg <- bl_config(
