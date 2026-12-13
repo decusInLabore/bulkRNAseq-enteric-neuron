@@ -1,0 +1,110 @@
+---
+title: "Downloads"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-dl, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "05_activity_downloads.qmd", html_out = HTML_DIR)
+DL <- file.path(HTML_DIR, "report_tables", "activity_files")
+rdw <- function(f) read.delim(file.path(WORK_DIR, f), stringsAsFactors = FALSE, check.names = FALSE, quote = "")
+## Excel workbooks in the house layout: white bold header on black, frozen header row, one sheet per table
+xl <- function(sheets, file) {
+  wb <- openxlsx::createWorkbook()
+  hs <- openxlsx::createStyle(fontColour = "#FFFFFF", fgFill = "#000000", textDecoration = "bold")
+  for (nm in names(sheets)) {
+    openxlsx::addWorksheet(wb, nm)
+    openxlsx::writeData(wb, nm, sheets[[nm]], headerStyle = hs)
+    openxlsx::freezePane(wb, nm, firstRow = TRUE)
+  }
+  openxlsx::saveWorkbook(wb, file.path(HTML_DIR, "report_tables", file), overwrite = TRUE)
+  file.path("report_tables", file)
+}
+```
+
+All files of this page are part of the rendered book (folder `report_tables/`) and were written by the Slurm jobs of
+this book into `workdir/04_pathway_tf_activity/`; nothing here is computed by the page itself. Scores are inferred
+activities (signed: positive = higher inferred activity in the first-named group of a comparison, or higher than the
+average sample); `padj` is BH-adjusted within each comparison or sample and method; padj < `r PADJ` is the only
+threshold. The differential expression tables and the complete gene-level result table are downloads of the
+[main analysis](../01_main_analysis/Main_Analysis.html){target="_blank"}.
+
+## Excel workbooks
+
+```{r workbooks}
+prg_c <- rdw("progeny/progeny_contrast_activity_long.tsv"); prg_s <- rdw("progeny/progeny_sample_activity_long.tsv")
+ctr_c <- rdw("tf_activity/collectri_contrast_ulm_long.tsv"); ctr_s <- rdw("tf_activity/collectri_sample_ulm_long.tsv")
+dor_c <- rdw("tf_activity/dorothea_contrast_ulm_long.tsv"); dor_s <- rdw("tf_activity/dorothea_sample_ulm_long.tsv")
+stopifnot(setequal(unique(prg_c$comparisonID), comps), setequal(unique(ctr_c$condition), comps),
+          setequal(unique(prg_s$sample.id), sample_ids), setequal(unique(ctr_s$condition), sample_ids))
+f_con <- xl(list(PROGENy_mlm_ulm = prg_c, CollecTRI_ulm = ctr_c, DoRothEA_ulm = dor_c,
+                 PROGENy_significance = rdw("progeny/progeny_contrast_significance_summary.tsv"),
+                 TF_significant_counts = rdw("tf_activity/significant_tf_counts.tsv"),
+                 CollecTRI_vs_DoRothEA = rdw("tf_activity/collectri_vs_dorothea_contrast.tsv")),
+            "GSE140291.activity.per_comparison.xlsx")
+f_smp <- xl(list(PROGENy_mlm_ulm = prg_s, CollecTRI_ulm = ctr_s, DoRothEA_ulm = dor_s,
+                 CollecTRI_vs_DoRothEA = rdw("tf_activity/collectri_vs_dorothea_sample.tsv")),
+            "GSE140291.activity.per_sample.xlsx")
+wbt <- data.frame(
+  file = c(sprintf('<a href="%s" target="_blank">%s</a>', f_con, basename(f_con)),
+           sprintf('<a href="%s" target="_blank">%s</a>', f_smp, basename(f_smp))),
+  level = c(sprintf("%d comparisons (DESeq2 Wald statistic)", length(comps)), sprintf("%d samples (gene-centred VST)", length(sample_ids))),
+  content = c(sprintf("PROGENy %d pathways (mlm, ulm; %s rows), CollecTRI (%s rows) and DoRothEA A-C (%s rows) TF scores, significance summaries, CollecTRI vs DoRothEA agreement",
+                      length(unique(prg_c$pathway)), format(nrow(prg_c), big.mark = ","), format(nrow(ctr_c), big.mark = ","), format(nrow(dor_c), big.mark = ",")),
+              sprintf("PROGENy (%s rows), CollecTRI (%s rows) and DoRothEA A-C (%s rows) scores per sample, CollecTRI vs DoRothEA agreement per sample",
+                      format(nrow(prg_s), big.mark = ","), format(nrow(ctr_s), big.mark = ","), format(nrow(dor_s), big.mark = ","))),
+  stringsAsFactors = FALSE)
+rn_table(wbt, "activity_download_workbooks", "The two Excel workbooks of this book: all activity scores (score, p_value, padj, significant, direction, n_targets_used) per comparison and per sample, one sheet per resource and method, plus the summary tables.", escape = FALSE,
+         xlsx_df = transform(wbt, file = c(f_con, f_smp)))
+```
+
+## All analysis tables (tab-separated)
+
+```{r tsv-files}
+grp <- c(progeny = "PROGENy pathway activity", tf_activity = "CollecTRI / DoRothEA TF activity",
+         resources = "prior-knowledge resources (as cached), provenance and coverage")
+desc <- function(f) {
+  d <- c(
+    "long.tsv" = "all scores, long format", "wide.tsv" = "source x comparison / sample matrix",
+    "_wide.tsv" = "source x comparison / sample matrix", "parameters.json" = "parameters and software of the run",
+    "sessionInfo.txt" = "R session of the run", "provenance.json" = "fetch record: versions, date, md5, counts",
+    "coverage.tsv" = "targets per source in annotation / expressed universe", "network_used.tsv" = "regulon as scored (after translation and cleaning)",
+    "translations.tsv" = "UniProt accession -> gene symbol translation", "log.tsv" = "processing log",
+    "summary.tsv" = "significance summary", "counts.tsv" = "significant counts", "status.tsv" = "status of TFs of interest",
+    "target_tables.tsv" = "target genes with DE statistics", "expression_contrast.tsv" = "TF own-mRNA vs activity per comparison",
+    "expression_sample.tsv" = "TF own-mRNA vs activity per sample", "selection.tsv" = "selection behind a figure",
+    "comparisons.tsv" = "top pathways of key comparisons", "pathways.tsv" = "footprint genes of the top pathways",
+    "agreement.tsv" = "mlm vs ulm agreement", "heatmap.tsv" = "TFs shown in the sample heatmap",
+    "any_comparison.tsv" = "TFs significant in at least one comparison", "_contrast.tsv" = "resource agreement per comparison",
+    "_sample.tsv" = "resource agreement per sample", "_pairs.tsv" = "TF pairs scored by both resources",
+    "minsize.tsv" = "sources below minsize", "_comparison.tsv" = "coverage per comparison", "top500.tsv" = "resource as fetched",
+    "mouse.tsv" = "resource as fetched", "ABC.tsv" = "resource as fetched")
+  k <- names(d)[vapply(names(d), function(s) endsWith(f, s), TRUE)]
+  if (length(k)) d[[k[which.max(nchar(k))]]] else ""
+}
+rows <- list()
+for (g in names(grp)) {
+  src <- file.path(WORK_DIR, g)
+  fs <- sort(list.files(src, pattern = "\\.(tsv|json|txt)$"))
+  dir.create(file.path(DL, g), recursive = TRUE, showWarnings = FALSE)
+  file.copy(file.path(src, fs), file.path(DL, g), overwrite = TRUE, copy.date = TRUE)
+  rel <- file.path("report_tables", "activity_files", g, fs)
+  rows[[g]] <- data.frame(group = grp[[g]],
+    file = sprintf('<a href="%s" target="_blank">%s/%s</a>', rel, g, fs),
+    kB = round(file.size(file.path(src, fs)) / 1024, 1), content = vapply(fs, desc, ""), stringsAsFactors = FALSE)
+}
+ft <- do.call(rbind, rows); rownames(ft) <- NULL
+rn_table(ft, "activity_download_files", sprintf(
+  "Every table, parameter record and session record written by the Slurm jobs of this book (%d files), copied unchanged from workdir/04_pathway_tf_activity/. The Ensembl UniProt cross-reference file used for the regulon translation is public: %s.",
+  nrow(ft), read_work("resources/ensembl_uniprot_provenance.json")$url), escape = FALSE, max_rows = 500,
+  xlsx_df = transform(ft, file = sub('^<a href="([^"]+)".*$', "\\1", ft$file)))
+```
+
+## Figures and the notebook
+
+Every figure of the PROGENy and TF chapters can be downloaded as a PDF from its legend. The executed notebook that
+recomputes the contrast-level activities is the page
+[Pathway_TF_Activity notebook](Pathway_TF_Activity_notebook.htm){target="_blank"}.

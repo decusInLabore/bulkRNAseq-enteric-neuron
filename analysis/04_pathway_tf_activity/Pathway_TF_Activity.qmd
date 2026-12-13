@@ -24,56 +24,178 @@ The house helpers of this book are shown here once (folded); every chapter loads
 
 ```{r init-overview, results="hide", message=FALSE, warning=FALSE}
 rn_init(chapter = "Pathway_TF_Activity.qmd", html_out = HTML_DIR)
+authors  <- yaml::read_yaml("../report_authors.yml")$author
+metadata <- jsonlite::read_json(file.path(DESIGN_DIR, paste0(PROJECT_ID, ".metadata.json")), simplifyVector = TRUE)
 prov  <- read_work("resources/resource_provenance.json")
 cov   <- read_work("resources/resource_coverage.tsv")
 covc  <- read_work("resources/resource_coverage_by_comparison.tsv")
 inlog <- read_work("resources/input_gene_log.tsv")
 cs    <- prov$coverage$by_resource
+## TF regulons after the UniProt-accession translation (bulkRNAseq-programs-CollecTRI-DoRothEA)
+rprep <- read_work("tf_activity/regulon_preparation_log.tsv")
+rcov  <- read_work("tf_activity/regulon_coverage.tsv")
+utr   <- read_work("tf_activity/uniprot_translations.tsv")
+uprov <- read_work("resources/ensembl_uniprot_provenance.json")
+par_tf  <- read_work("tf_activity/tf_activity_parameters.json")
+par_prg <- read_work("progeny/progeny_parameters.json")
+sig_prg <- read_work("progeny/progeny_contrast_significance_summary.tsv")
+sig_tf  <- read_work("tf_activity/significant_tf_counts.tsv")
+lock    <- jsonlite::read_json("renv.lock")
+omni    <- lock$Packages$OmnipathR
+stopifnot(identical(omni$Source, "GitHub"), identical(prov$software$OmnipathR, omni$Version))
+pr <- function(r, k) rprep[rprep$resource == r, k]
+rc_sum <- do.call(rbind, lapply(split(rcov, rcov$resource), function(d) data.frame(
+  resource = d$resource[1], sources = nrow(d), sources_passing_minsize = sum(d$passes_minsize),
+  sources_below_minsize = sum(!d$passes_minsize),
+  median_targets_expressed = stats::median(d$n_in_universe[d$passes_minsize]),
+  stringsAsFactors = FALSE)))
+ahr <- utr[utr$accession == "Q3U5D9", ]
+MAIN_BOOK <- "../01_main_analysis/Main_Analysis.html"
 ```
 
-## What this module adds
+## Project
 
-The main analysis tests every gene on its own. This book asks a different question: do the changes of many
-genes together point to a **signalling pathway** or a **transcription factor (TF)** whose known target genes
-move in a coordinated way? The answer is an **activity score**, inferred from the expression of a factor's
-target genes (its *footprint*). It is not measured: a pathway or TF can score high without any change in its
-own transcript, protein level or phosphorylation, and a score can arise from a different regulator that shares
-the targets.
+```{r project-table, results="asis"}
+ppl <- data.frame(
+  item = c("Experiment", "Laboratory", "Scientist", "Computational Biology", "Public data", "This book",
+           "Main analysis"),
+  value = c(settings$reporting$experiment_title, paste(metadata$project$labname, "lab"), metadata$project$scientist,
+            paste(sprintf("%s (%s)", vapply(authors, `[[`, "", "name"), vapply(authors, `[[`, "", "email")), collapse = ", "),
+            sprintf("GEO %s", PROJECT_ID),
+            "Inferred signalling-pathway (PROGENy) and transcription-factor (CollecTRI, DoRothEA) activity",
+            sprintf('<a href="%s" target="_blank">GSE140291 main analysis</a> (design, QC, differential expression, enrichment)', MAIN_BOOK)),
+  stringsAsFactors = FALSE)
+cat(knitr::kable(ppl, col.names = c("", ""), escape = FALSE), sep = "\n")
+```
+
+## Aim of this book
+
+The [main analysis](../01_main_analysis/Main_Analysis.html){target="_blank"} tests every gene on its own. This book
+asks a different question: do the changes of many genes together point to a **signalling pathway** or a
+**transcription factor (TF)** whose known target genes move in a coordinated way? The answer is an **activity score**,
+inferred from the expression of a factor's target genes (its *footprint*). It is not measured: a pathway or TF can
+score high without any change in its own transcript, protein level or phosphorylation, and a score can arise from a
+different regulator that shares the targets.
 
 Two kinds of prior knowledge are used, both through decoupleR, for **`r DCP$organism`** genes:
 
 1. **PROGENy** - `r cs$progeny$n_sources` signalling pathways, each with its top `r DCP$progeny_top` responsive
-   genes and signed weights learned from perturbation experiments;
+   genes and signed weights learned from perturbation experiments (chapter
+   [PROGENy pathway activity](02_progeny.htm));
 2. **CollecTRI** (primary) and **DoRothEA** confidence levels `r paste(DCP$dorothea_levels, collapse = ", ")`
-   (robustness check) - signed TF-target regulons.
+   (robustness check) - signed TF-target regulons (chapter [CollecTRI / DoRothEA TF activity](03_tf_activity.htm)).
+
+The book closes with [Methods and reproducibility](04_activity_methods.htm) (software, container, renv, Slurm jobs,
+the executed notebook) and [Downloads](05_activity_downloads.htm) (all activity tables, per comparison and per sample).
+
+## At a glance
+
+```{r glance, results="asis"}
+g_prg <- sig_prg[, c("comparisonID", "comparison", "n_pathways_scored", "n_sig_mlm", "n_sig_mlm_higher", "n_sig_mlm_lower")]
+g_tf  <- sig_tf[sig_tf$resource == "CollecTRI" & sig_tf$level == "contrast", c("condition", "n_tfs_scored", "n_significant", "n_higher", "n_lower")]
+g <- merge(g_prg, g_tf, by.x = "comparisonID", by.y = "condition", sort = FALSE)
+g <- g[match(comps, g$comparisonID), ]
+names(g) <- c("comparisonID", "comparison", "PROGENy_pathways_scored", "PROGENy_sig_mlm", "PROGENy_sig_higher",
+              "PROGENy_sig_lower", "CollecTRI_TFs_scored", "CollecTRI_sig", "CollecTRI_sig_higher", "CollecTRI_sig_lower")
+rn_table(g, "activity_overview_counts", sprintf(
+  "Number of PROGENy pathways (mlm) and CollecTRI TFs (ulm) with padj < %s (BH within each comparison and method) per comparison, split by the sign of the inferred activity (higher / lower in the first-named group). Input: DESeq2 Wald statistic of the comparison; group sizes are given per comparison in the PROGENy and TF chapters.",
+  PADJ))
+```
 
 ## Inputs
 
 - **Comparisons:** the DESeq2 Wald statistic (`stat`) of the `r length(comps)` comparisons of the main analysis
   (`r paste(names(comps), collapse = ", ")`). The statistic weights each gene by how well its change is measured;
-  every gene tested in a comparison enters, with **no significance or fold-change pre-filter**.
+  every gene tested in a comparison enters, with **no significance or fold-change pre-filter**. The likelihood-ratio
+  tests of the main analysis are not used (they have no direction).
 - **Samples:** the variance-stabilised expression (VST) of the `r length(sample_ids)` samples, centred per gene
   (gene mean subtracted), so a sample score says whether the footprint is higher or lower in that sample than on
   average across all samples.
-- **Gene universe:** the `r prov$coverage$n_universe_symbols` expressed genes (gene symbols) of the DE fit.
+- **Gene universe:** the `r format(prov$coverage$n_universe_symbols, big.mark = ",")` expressed genes (gene symbols)
+  of the DE fit. Resource genes were matched case-sensitively to the `gene_name` of the Ensembl GRCm39 release-105
+  annotation of the counts (nf-core/rnaseq 3.28.0); duplicated symbols keep the most expressed gene_id.
 
-## Methods
+All inputs come from this project's own nf-core run and DESeq2 analysis (`workdir/01_main_analysis/`); no result of an
+earlier project or GEO supplementary table is used.
+
+## Methods summary
 
 Scores come from a univariate linear model (**ulm**: target expression regressed on the signed target weights,
 one factor at a time) and, for PROGENy, from a multivariate linear model (**mlm**: all pathways fitted together,
 so a gene shared by two pathways is not counted twice). A source is scored only if at least
 `r DCP$minsize` of its targets are in the input. P-values are adjusted (Benjamini-Hochberg) **within each
-comparison or sample** and method; **padj < `r PADJ`** is the only threshold.
+comparison or sample** and method; **padj < `r PADJ`** is the only threshold - no score cut-off and no fold-change
+cut-off anywhere in this book.
 
 **Sign:** a positive score means the targets move in the direction the resource predicts for an *active*
-factor - for a comparison `A_vs_B`, higher activity in A than in B; for a sample, higher than the average
+factor - for a comparison `A_vs_B`, higher inferred activity in A than in B; for a sample, higher than the average
 sample. A negative score means the opposite (lower inferred activity), not "repression by" the factor.
+
+**Software:** decoupleR `r prov$software$decoupleR`, OmnipathR `r prov$software$OmnipathR`,
+`r prov$software$R`, Bioconductor `r prov$software$Bioconductor` (from the resource provenance record, Slurm job
+`r prov$written_by_slurm_job`). PROGENy activities: Slurm job `r par_prg$slurm_job`; TF activities: Slurm job
+`r par_tf$slurm_job`.
+
+**Why OmnipathR is pinned to GitHub v`r omni$Version`.** OmnipathR 3.18.4, the Bioconductor 3.22 release, cannot
+fetch any non-human resource: the OMA species file it parses changed format (comment lines and an extra column), so
+the organism table loses its NCBI taxon column and `get_progeny()`, `get_collectri()` and `get_dorothea()` fail for
+`organism = 'mouse'`. The fix is in the OmnipathR development line (upstream commit "oma_organisms: robust to header
+changes"). The module renv therefore installs OmnipathR from GitHub (`r omni$RemoteUsername`/`r omni$RemoteRepo`, commit
+`r substr(omni$RemoteSha, 1, 10)`, version `r omni$Version`), which still provides every function decoupleR
+`r prov$software$decoupleR` calls. The pin is recorded in this book's `renv.lock` and is to be removed once the
+Bioconductor release carries the fix.
+
+## TF regulons: UniProt accessions translated
+
+OmnipathR's human-to-mouse translation of CollecTRI and DoRothEA leaves some regulators and targets as **UniProt
+accessions** instead of gene symbols - for example *Ahr* appears only as `Q3U5D9`
+(`r if (nrow(ahr)) sprintf("translated to %s", paste(unique(ahr$gene_name), collapse = "/")) else "not found"`).
+Untranslated, these TFs could not be matched to the counts and would silently drop out. They were translated with the
+UniProt cross-references of the **same Ensembl release as the counts** (release `r uprov$ensembl_release`, file
+`r uprov$file`, md5 `r uprov$md5`; analyst decision 2026-12-13). Only accessions with a unique mapping to a gene symbol
+of the annotation were translated; ambiguous and unmapped accessions were dropped with their edges. The cached raw
+resource files were not changed.
+
+- **CollecTRI:** `r pr("collectri", "source_accessions")` accession-named TFs (`r pr("collectri", "source_mapped")`
+  translated, `r pr("collectri", "source_ambiguous")` ambiguous, `r pr("collectri", "source_unmapped")` unmapped) and
+  `r pr("collectri", "target_accessions")` accession-named targets (`r pr("collectri", "target_mapped")` translated);
+  `r format(pr("collectri", "edges_translated"), big.mark = ",")` edges translated,
+  `r format(pr("collectri", "edges_dropped_unmapped"), big.mark = ",")` dropped; regulon used:
+  `r format(pr("collectri", "clean_edges_out"), big.mark = ",")` edges, `r pr("collectri", "clean_sources_out")` TFs.
+- **DoRothEA A-C:** `r pr("dorothea", "source_accessions")` accession-named TFs (`r pr("dorothea", "source_mapped")`
+  translated, `r pr("dorothea", "source_ambiguous")` ambiguous, `r pr("dorothea", "source_unmapped")` unmapped) and
+  `r pr("dorothea", "target_accessions")` accession-named targets (`r pr("dorothea", "target_mapped")` translated);
+  `r format(pr("dorothea", "edges_translated"), big.mark = ",")` edges translated,
+  `r format(pr("dorothea", "edges_dropped_unmapped"), big.mark = ",")` dropped; regulon used:
+  `r format(pr("dorothea", "clean_edges_out"), big.mark = ",")` edges, `r pr("dorothea", "clean_sources_out")` TFs.
+
+The TF numbers of this book refer to the translated regulons (Table `r rn_env$tab0 + rn_env$ntab + 1`); the raw
+resource tables further down describe the networks as fetched.
+
+```{r tab-regulon-summary}
+rn_table(rc_sum, "activity_regulon_coverage_summary", sprintf(
+  "TF regulons after the UniProt-accession translation (Ensembl release %s): TFs per resource, TFs with at least %d expressed targets in the %s-gene universe (scored), TFs below that minsize (not scored) and the median number of expressed targets of the scored TFs. Per-TF numbers: tf_activity/regulon_coverage.tsv (Downloads).",
+  uprov$ensembl_release, DCP$minsize, format(prov$coverage$n_universe_symbols, big.mark = ",")))
+```
+
+## Mouse-specific caveats
+
+- **Translated from human.** PROGENy footprints and CollecTRI / DoRothEA regulons were built mostly from human data;
+  the mouse resources are orthology translations by OmnipathR. Human-only genes vanish, one-to-many orthologues create
+  duplicated edges (collapsed; sign conflicts dropped) and mouse-specific regulation is absent. A TF missing from the
+  mouse regulon is not evidence that it is inactive.
+- **Tissue context.** The resources are dominated by cancer, immune and liver cell studies; neuron- and glia-specific
+  TFs have small or no regulons, and enteric neuron programmes are not represented as such in PROGENy.
+- **Nuclear RNA.** The libraries are nuclear transcriptomes, closer to ongoing transcription than whole-cell RNA-seq;
+  gene statistics differ from cytoplasmic mRNA levels.
+- **Activity is inferred, not measured.** Every score is reported with resource, method and the number of targets
+  used; sentences read "inferred activity of X is higher in A", never "X is activated".
 
 ## Prior-knowledge resources
 
 The resources were fetched once from OmniPath and cached; every analysis run reads only the cached files
-(Table `r rn_env$tab0 + 1`). Software: decoupleR `r prov$software$decoupleR`, OmnipathR
-`r prov$software$OmnipathR`, `r prov$software$R`.
+(Table `r rn_env$tab0 + rn_env$ntab + 1`). The fetch and caching ran as a Slurm job; the raw OmnipathR download cache is
+removed after publication, the resource tables and their provenance record are kept.
 
 ```{r tab-resources}
 rtab <- do.call(rbind, lapply(names(prov$resources), function(nm) {
@@ -89,12 +211,12 @@ rtab <- do.call(rbind, lapply(names(prov$resources), function(nm) {
              sources_dropped_minsize = c2$n_sources_dropped_minsize_universe, md5 = e$md5)
 }))
 rn_table(rtab, "resources_overview", sprintf(
-  "Prior-knowledge resources (%s), as cached. Edges and signs are counted on the raw table; duplicated source-target pairs (from the human-to-%s orthology mapping) are collapsed, and pairs with conflicting signs dropped, before use. Targets in annotation: symbol exists in the gene annotation of the counts; expressed: in the %d-gene universe of the DE fit. Sources passing minsize: at least %d expressed targets.",
+  "Prior-knowledge resources (%s), as cached (before the UniProt-accession translation of the TF regulons). Edges and signs are counted on the raw table; duplicated source-target pairs (from the human-to-%s orthology mapping) are collapsed, and pairs with conflicting signs dropped, before use. Targets in annotation: symbol exists in the gene annotation of the counts; expressed: in the %d-gene universe of the DE fit. Sources passing minsize: at least %d expressed targets.",
   DCP$organism, DCP$organism, prov$coverage$n_universe_symbols, DCP$minsize))
 ```
 
 ```{r tab-coverage}
 rn_table(cov, "resource_target_coverage", sprintf(
-  "Target coverage per source (pathway or TF) in the expressed gene universe (%d genes). passes_minsize: at least %d expressed targets; other sources are not scored.",
+  "Target coverage per source (pathway or TF) in the expressed gene universe (%d genes), raw resources as fetched (TF regulons before the UniProt-accession translation; the translated TF coverage is in the TF chapter). passes_minsize: at least %d expressed targets; other sources are not scored.",
   prov$coverage$n_universe_symbols, DCP$minsize))
 ```

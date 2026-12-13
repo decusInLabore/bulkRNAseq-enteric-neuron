@@ -1,0 +1,160 @@
+---
+title: "Methods and reproducibility"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-meth, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "04_activity_methods.qmd", html_out = HTML_DIR)
+prov    <- read_work("resources/resource_provenance.json")
+uprov   <- read_work("resources/ensembl_uniprot_provenance.json")
+par_prg <- read_work("progeny/progeny_parameters.json")
+par_tf  <- read_work("tf_activity/tf_activity_parameters.json")
+lock    <- jsonlite::read_json("renv.lock")
+rp      <- settings$reproducibility
+omni    <- lock$Packages$OmnipathR
+REPO_URL <- rp$git_repo_url
+BOOK_URL <- sprintf("%s/tree/main/analysis/%s", REPO_URL, MODULE)
+RENDER_JOB <- Sys.getenv("RN_SLURM_JOB", "not recorded")
+lv <- function(p) { e <- lock$Packages[[p]]; if (is.null(e)) NA_character_ else e$Version }
+ls_src <- function(p) { e <- lock$Packages[[p]]; if (is.null(e)) NA_character_ else if (identical(e$Source, "GitHub"))
+  sprintf("GitHub %s/%s@%s", e$RemoteUsername, e$RemoteRepo, substr(e$RemoteSha, 1, 8)) else e$Source }
+```
+
+## Software
+
+All activity computations, the resource download and the rendering of this book ran inside the project container on
+the Crick HPC as Slurm jobs. R packages are fixed per book with renv; this book's lock file is
+[`analysis/`r MODULE`/renv.lock`](`r BOOK_URL`){target="_blank"} (`r length(lock$Packages)` packages,
+R `r lock$R$Version`, Bioconductor `r lock$Bioconductor$Version`).
+
+```{r tab-software}
+pk <- c("decoupleR", "OmnipathR", "ComplexHeatmap", "circlize", "ggplot2", "patchwork", "ggrepel", "data.table", "dplyr",
+        "tidyr", "jsonlite", "openxlsx", "DT", "knitr", "rmarkdown")
+sw <- data.frame(package = pk, version = vapply(pk, lv, ""), source = vapply(pk, ls_src, ""), stringsAsFactors = FALSE)
+sw <- sw[!is.na(sw$version), ]
+rn_table(sw, "activity_software_versions", sprintf(
+  "Key R packages of this book as recorded in its renv.lock (R %s, Bioconductor %s). OmnipathR is installed from GitHub (commit %s, v%s) because the Bioconductor release 3.18.4 cannot fetch mouse resources (see the overview).",
+  lock$R$Version, lock$Bioconductor$Version, substr(omni$RemoteSha, 1, 10), omni$Version))
+```
+
+## Container
+
+```{r container-box, results="asis"}
+cat(sprintf('<div class="report-note">
+<p><b>Container:</b> %s (Apptainer / Singularity), R 4.5.0, Python 3.10, Quarto.</p>
+<p><b>Crick path:</b> <code>%s</code> (sha256 <code>%s</code>)</p>
+<p><b>Docker Hub:</b> <a href="%s" target="_blank">%s:%s</a>, digest <code>%s</code>; pull with
+<code>apptainer pull %s@%s</code></p>
+<p><b>Definition file:</b> <a href="%s" target="_blank">%s</a></p>
+<p><b>Render note:</b> this page was rendered inside that image by Slurm job %s.</p>
+</div>',
+  rp$container_name, rp$container_crick_path, rp$container_sif_sha256, rp$docker_hub_url,
+  sub("^docker://", "", rp$docker_hub_uri), rp$docker_hub_tag, rp$docker_hub_digest, rp$docker_hub_uri,
+  rp$docker_hub_digest, rp$definition_file_url, basename(rp$definition_file_url), RENDER_JOB))
+```
+
+## Code
+
+The analysis code is in the project repository [`r sub("^https://github.com/", "", REPO_URL)`](`r REPO_URL`){target="_blank"}:
+
+- book sources, `_common.R`, house helpers and `renv.lock`: [`analysis/`r MODULE`/`](`r BOOK_URL`){target="_blank"};
+- activity drivers: `analysis/`r MODULE`/R/` (`decoupler_helpers.R`, `fetch_resources.R`, `progeny_activity.R`,
+  `progeny_plots.R`, `tf_activity.R`, `tf_activity_helpers.R`);
+- Slurm runners: `scripts_slurm/` (table below);
+- skill modules (rules and reusable scripts): `claude_skills/bulkRNAseq-programs-decoupler`,
+  `claude_skills/bulkRNAseq-programs-PROGENy-signaling`, `claude_skills/bulkRNAseq-programs-CollecTRI-DoRothEA`.
+
+## Slurm jobs
+
+Every step ran as a Slurm job (account `u_babs`, partition `ncpu`) in the container above, in this order. Job logs are
+in `workdir/logs/` of the project folder.
+
+```{r tab-jobs}
+jobs <- data.frame(
+  step = 1:10,
+  script = c("setup_renv_programs_GSE140291.sh", "fetch_programs_resources_GSE140291.sh", "fetch_uniprot_map_GSE140291.sh",
+             "progeny_activity_GSE140291.sh", "tf_activity_GSE140291.sh", "setup_jupyter_venv_GSE140291.sh",
+             "render_activity_book_GSE140291.sh", "run_notebook_activity_GSE140291.sh", "check_activity_book_GSE140291.sh",
+             "cleanup_omnipath_cache_GSE140291.sh"),
+  purpose = c("module renv (decoupleR, OmnipathR pinned to GitHub, house helpers) and renv.lock",
+              "fetch the mouse PROGENy / CollecTRI / DoRothEA resources once from OmniPath, cache, provenance, coverage",
+              sprintf("Ensembl release %s UniProt cross-references for the accession translation of the TF regulons", uprov$ensembl_release),
+              "PROGENy pathway activity (mlm + ulm), contrast and sample level, tables and figures",
+              "CollecTRI / DoRothEA TF activity (ulm), regulon translation, own-expression check, tables and figures",
+              "project Jupyter venv (python 3.10, jupyter, rpy2, nbstripout) and environment record in envs/",
+              "fresh render of this book in chapter order (freeze cache and numbering registry removed first)",
+              "execute the mirrored rpy2 notebook and export it as a page of this book",
+              "post-render check (check_report.py) of the rendered book",
+              "after publication: remove the raw OmnipathR download cache (resource tables kept)"),
+  slurm_job = c("see workdir/logs", as.character(prov$resources$progeny$fetched_with$slurm_job), as.character(uprov$slurm_job),
+                as.character(par_prg$slurm_job), as.character(par_tf$slurm_job), "see workdir/logs", RENDER_JOB,
+                "see notebook page", "see workdir/logs", "after publication"),
+  stringsAsFactors = FALSE)
+rn_table(jobs, "activity_slurm_jobs", "Slurm runners of this book in run order (repository folder scripts_slurm/), what each does and the job that produced the results shown here, where recorded in the output records (resource provenance, parameter JSON files, render environment).")
+```
+
+To reproduce the book from the project folder (the DE analysis of the main book must exist):
+
+```bash
+cd scripts/bulkRNAseq-enteric-neuron/scripts_slurm
+sbatch setup_renv_programs_GSE140291.sh                    # once
+sbatch fetch_programs_resources_GSE140291.sh               # MODE=fetch (cache only afterwards)
+sbatch fetch_uniprot_map_GSE140291.sh
+sbatch progeny_activity_GSE140291.sh
+sbatch tf_activity_GSE140291.sh
+sbatch setup_jupyter_venv_GSE140291.sh                     # once
+sbatch render_activity_book_GSE140291.sh                   # fresh render, chapter order
+sbatch run_notebook_activity_GSE140291.sh
+sbatch check_activity_book_GSE140291.sh
+```
+
+A re-run of the fetch job with `MODE=refresh` downloads the resources again (OmniPath changes between releases);
+the old cache is archived and every activity job must then be re-run.
+
+## Notebook
+
+The Jupyter notebook [`Pathway_TF_Activity.ipynb`](`r BOOK_URL`/Pathway_TF_Activity.ipynb){target="_blank"} mirrors
+this book with the house rpy2 set-up (python kernel `jupyter_venv_py310` of the project venv, R 4.5.0 of the container
+through `%%R` cells, this book's renv library). It reads the same cached resources and DE inputs, **recomputes** the
+contrast-level PROGENy (mlm) and CollecTRI (ulm) activities with the same helpers and checks that scores and
+significance counts agree with the tables of this book. The executed notebook is available as a page:
+[Pathway_TF_Activity notebook](Pathway_TF_Activity_notebook.htm){target="_blank"}. In the repository the notebook is
+kept without outputs (nbstripout).
+
+## Methods text
+
+```{r methods-text, results="asis"}
+mt <- sprintf(paste(
+  "Signalling-pathway and transcription-factor (TF) activities were inferred with decoupleR (v%s; Badia-i-Mompel et al. 2022)",
+  "in R %s. Mouse prior-knowledge resources were retrieved once through OmnipathR (v%s, GitHub commit %s; Türei et al. 2021):",
+  "PROGENy footprints (top %d genes per pathway; Schubert et al. 2018), CollecTRI regulons (Müller-Dott et al. 2023) and",
+  "DoRothEA regulons of confidence levels %s (Garcia-Alonso et al. 2019). UniProt accessions left in the mouse regulons",
+  "were translated to gene symbols with the UniProt cross-references of Ensembl release %s (unique mappings only).",
+  "Duplicated source-target pairs were collapsed (pairs with conflicting signs removed) and sources with fewer than %d",
+  "expressed targets were not scored. Inputs were the DESeq2 Wald statistic of each of %d pairwise comparisons and the",
+  "variance-stabilised expression of %d samples centred per gene. PROGENy activities were estimated with a multivariate",
+  "linear model (mlm; univariate linear model, ulm, as a check) and TF activities with ulm (CollecTRI primary, DoRothEA as",
+  "a robustness check). P-values were adjusted with the Benjamini-Hochberg method within each comparison or sample and",
+  "method; adjusted p < %s was considered significant; no fold-change or score threshold was applied."),
+  prov$software$decoupleR, lock$R$Version, omni$Version, substr(omni$RemoteSha, 1, 8), DCP$progeny_top,
+  paste(DCP$dorothea_levels, collapse = ", "), uprov$ensembl_release, DCP$minsize, length(comps), length(sample_ids), PADJ)
+cat(mt, "\n")
+```
+
+## Citations
+
+- Badia-i-Mompel P et al. (2022) decoupleR: ensemble of computational methods to infer biological activities from omics
+  data. *Bioinformatics Advances* 2:vbac016. [doi:10.1093/bioadv/vbac016](https://doi.org/10.1093/bioadv/vbac016){target="_blank"}
+- Schubert M et al. (2018) Perturbation-response genes reveal signaling footprints in cancer gene expression.
+  *Nat Commun* 9:20. [doi:10.1038/s41467-017-02391-6](https://doi.org/10.1038/s41467-017-02391-6){target="_blank"}
+- Müller-Dott S et al. (2023) Expanding the coverage of regulons from high-confidence prior knowledge for accurate
+  estimation of transcription factor activities. *Nucleic Acids Res* 51:10934.
+  [doi:10.1093/nar/gkad841](https://doi.org/10.1093/nar/gkad841){target="_blank"}
+- Garcia-Alonso L et al. (2019) Benchmark and integration of resources for the estimation of human transcription factor
+  activities. *Genome Res* 29:1363. [doi:10.1101/gr.240663.118](https://doi.org/10.1101/gr.240663.118){target="_blank"}
+- Türei D et al. (2021) Integrated intra- and intercellular signaling knowledge for multicellular omics analysis.
+  *Mol Syst Biol* 17:e9923. [doi:10.15252/msb.20209923](https://doi.org/10.15252/msb.20209923){target="_blank"}

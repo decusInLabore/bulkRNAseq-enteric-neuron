@@ -131,6 +131,7 @@
         "Main_Analysis.html",
         "Coverage_Plots.html",
         "MultiQC.html",
+        "Pathway_TF_Activity.html",
         "GitHub_Repo.html"
       ],
       "not_tabs": {
@@ -141,6 +142,11 @@
           "tab": "Coverage_Plots.html",
           "title": "Read coverage of selected genes",
           "intro_html": "The Coverage_Plots tab shows, base by base, where the reads of every library fall along eleven selected genes: four enteric neuron markers (<em>Elavl4</em>, <em>Phox2b</em>, <em>Ret</em>, <em>Snap25</em>), the AHR pathway (<em>Ahr</em>, <em>Cyp1a1</em>, <em>Cyp1b1</em>, <em>Ahrr</em>) and glia / immune markers (<em>Plp1</em>, <em>Sox10</em>, <em>Ptprc</em>). It adds exon, isoform and intronic-read detail to the gene-level counts of the main analysis (nuclear RNA, so intronic reads of nascent transcripts are expected); it is for visual inspection, without a statistical test. Start with the neuronal markers chapter."
+        },
+        {
+          "tab": "Pathway_TF_Activity.html",
+          "title": "Pathway and transcription-factor activity",
+          "intro_html": "The Pathway_TF_Activity tab infers signalling-pathway activity (PROGENy, 14 pathways) and transcription-factor activity (CollecTRI, with DoRothEA A-C as a robustness check) from the coordinated changes of each factor's known target genes, using the DESeq2 Wald statistics of the eleven comparisons and the expression of every sample (decoupleR, mouse resources, padj &lt; 0.05 only). Inferred TF activity differs most between neuronal and non-neuronal nuclei (for example 341 CollecTRI TFs with padj &lt; 0.05 in ColPos_vs_ColNeg, most with lower inferred activity in neurons), whereas the Bern vs Crick comparisons show 1 to 9 TFs each. Scores are inferred from target-gene expression, not measured. Start with the overview page, then the PROGENy and TF chapters."
         }
       ],
       "tables": {

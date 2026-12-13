@@ -1,4 +1,8 @@
 {
+  "Pathway_TF_Activity.qmd": {
+    "figures": 0,
+    "tables": 4
+  },
   "02_progeny.qmd": {
     "figures": 24,
     "tables": 16
@@ -6,5 +10,13 @@
   "03_tf_activity.qmd": {
     "figures": 38,
     "tables": 19
+  },
+  "04_activity_methods.qmd": {
+    "figures": 0,
+    "tables": 2
+  },
+  "05_activity_downloads.qmd": {
+    "figures": 0,
+    "tables": 2
   }
 }
