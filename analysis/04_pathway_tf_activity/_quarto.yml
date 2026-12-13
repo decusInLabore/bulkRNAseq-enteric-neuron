@@ -1,0 +1,52 @@
+# _quarto.yml - GSE140291 pathway and TF activity book (skills bulkRNAseq-programs-decoupler,
+# general-html-report-style). Chapters are added by bulkRNAseq-programs-PROGENy-signaling and
+# bulkRNAseq-programs-CollecTRI-DoRothEA; keep the render list and the sidebar in the same order.
+project:
+  type: website
+  output-dir: ../../../../html_local/04_pathway_tf_activity
+  render:
+    - Pathway_TF_Activity.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, gse140291.theme.scss]
+    css: gse140291.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "GSE140291 pathway and transcription-factor activity"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/bulkRNAseq-enteric-neuron](https://github.com/decusInLabore/bulkRNAseq-enteric-neuron){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project GSE140291 bulk RNA-seq · pathway and TF activity"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Pathway_TF_Activity.qmd
+            text: "Module overview and resources"

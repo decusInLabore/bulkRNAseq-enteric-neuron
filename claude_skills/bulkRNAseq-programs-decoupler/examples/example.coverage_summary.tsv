@@ -1,0 +1,4 @@
+resource	n_sources	sources_passing_minsize	sources_dropped_minsize	n_edges	edges_target_expressed	unique_targets	targets_in_annotation	targets_expressed	median_frac_targets_expressed	sources_passing_per_comparison_min	sources_passing_per_comparison_max
+progeny	14	14	0	7000	6738	4450	4315	4266	0.962	14	14
+collectri	1114	664	450	39961	31254	6110	4968	4846	0.80545	590	654
+dorothea	399	271	128	29057	22100	8592	6702	6603	0.7778	263	270

@@ -1,0 +1,100 @@
+---
+title: "@@PROJECT_ID@@ - pathway and transcription-factor activity"
+subtitle: "@@SUBTITLE@@"
+date: today
+---
+
+```{r setup-overview, results="hide", message=FALSE, warning=FALSE}
+#| file: _common.R
+```
+
+The house helpers of this book are shown here once (folded); every chapter loads the same files.
+
+```{r helpers-report, results="hide", message=FALSE, warning=FALSE}
+#| file: report_helpers.R
+```
+
+```{r helpers-figure-style, results="hide", message=FALSE, warning=FALSE}
+#| file: figure_style.R
+```
+
+```{r helpers-decoupler, results="hide", message=FALSE, warning=FALSE}
+#| file: R/decoupler_helpers.R
+```
+
+```{r init-overview, results="hide", message=FALSE, warning=FALSE}
+rn_init(chapter = "@@MAIN_QMD@@.qmd", html_out = HTML_DIR)
+prov  <- read_work("resources/resource_provenance.json")
+cov   <- read_work("resources/resource_coverage.tsv")
+covc  <- read_work("resources/resource_coverage_by_comparison.tsv")
+inlog <- read_work("resources/input_gene_log.tsv")
+cs    <- prov$coverage$by_resource
+```
+
+## What this module adds
+
+The main analysis tests every gene on its own. This book asks a different question: do the changes of many
+genes together point to a **signalling pathway** or a **transcription factor (TF)** whose known target genes
+move in a coordinated way? The answer is an **activity score**, inferred from the expression of a factor's
+target genes (its *footprint*). It is not measured: a pathway or TF can score high without any change in its
+own transcript, protein level or phosphorylation, and a score can arise from a different regulator that shares
+the targets.
+
+Two kinds of prior knowledge are used, both through decoupleR, for **`r DCP$organism`** genes:
+
+1. **PROGENy** - `r cs$progeny$n_sources` signalling pathways, each with its top `r DCP$progeny_top` responsive
+   genes and signed weights learned from perturbation experiments;
+2. **CollecTRI** (primary) and **DoRothEA** confidence levels `r paste(DCP$dorothea_levels, collapse = ", ")`
+   (robustness check) - signed TF-target regulons.
+
+## Inputs
+
+- **Comparisons:** the DESeq2 Wald statistic (`stat`) of the `r length(comps)` comparisons of the main analysis
+  (`r paste(names(comps), collapse = ", ")`). The statistic weights each gene by how well its change is measured;
+  every gene tested in a comparison enters, with **no significance or fold-change pre-filter**.
+- **Samples:** the variance-stabilised expression (VST) of the `r length(sample_ids)` samples, centred per gene
+  (gene mean subtracted), so a sample score says whether the footprint is higher or lower in that sample than on
+  average across all samples.
+- **Gene universe:** the `r prov$coverage$n_universe_symbols` expressed genes (gene symbols) of the DE fit.
+
+## Methods
+
+Scores come from a univariate linear model (**ulm**: target expression regressed on the signed target weights,
+one factor at a time) and, for PROGENy, from a multivariate linear model (**mlm**: all pathways fitted together,
+so a gene shared by two pathways is not counted twice). A source is scored only if at least
+`r DCP$minsize` of its targets are in the input. P-values are adjusted (Benjamini-Hochberg) **within each
+comparison or sample** and method; **padj < `r PADJ`** is the only threshold.
+
+**Sign:** a positive score means the targets move in the direction the resource predicts for an *active*
+factor - for a comparison `A_vs_B`, higher activity in A than in B; for a sample, higher than the average
+sample. A negative score means the opposite (lower inferred activity), not "repression by" the factor.
+
+## Prior-knowledge resources
+
+The resources were fetched once from OmniPath and cached; every analysis run reads only the cached files
+(Table `r rn_env$tab0 + 1`). Software: decoupleR `r prov$software$decoupleR`, OmnipathR
+`r prov$software$OmnipathR`, `r prov$software$R`.
+
+```{r tab-resources}
+rtab <- do.call(rbind, lapply(names(prov$resources), function(nm) {
+  e <- prov$resources[[nm]]; c2 <- cs[[nm]]
+  data.frame(resource = nm, call = e$call, fetched = e$fetched_at, edges_raw = e$n_edges,
+             sources = c2$n_sources, positive_edges = e$sign_distribution$positive,
+             negative_edges = e$sign_distribution$negative,
+             duplicate_pairs_collapsed = c2$clean_log$duplicated_pairs_collapsed,
+             sign_conflicts_dropped = c2$clean_log$duplicated_pairs_sign_conflict_dropped,
+             targets_unique = c2$n_unique_targets, targets_in_annotation = c2$n_unique_targets_in_annotation,
+             targets_expressed = c2$n_unique_targets_in_universe,
+             sources_passing_minsize = c2$n_sources_passing_minsize_universe,
+             sources_dropped_minsize = c2$n_sources_dropped_minsize_universe, md5 = e$md5)
+}))
+rn_table(rtab, "resources_overview", sprintf(
+  "Prior-knowledge resources (%s), as cached. Edges and signs are counted on the raw table; duplicated source-target pairs (from the human-to-%s orthology mapping) are collapsed, and pairs with conflicting signs dropped, before use. Targets in annotation: symbol exists in the gene annotation of the counts; expressed: in the %d-gene universe of the DE fit. Sources passing minsize: at least %d expressed targets.",
+  DCP$organism, DCP$organism, prov$coverage$n_universe_symbols, DCP$minsize))
+```
+
+```{r tab-coverage}
+rn_table(cov, "resource_target_coverage", sprintf(
+  "Target coverage per source (pathway or TF) in the expressed gene universe (%d genes). passes_minsize: at least %d expressed targets; other sources are not scored.",
+  prov$coverage$n_universe_symbols, DCP$minsize))
+```

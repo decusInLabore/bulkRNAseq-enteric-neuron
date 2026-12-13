@@ -1,0 +1,52 @@
+# _quarto.yml - @@PROJECT_ID@@ pathway and TF activity book (skills bulkRNAseq-programs-decoupler,
+# general-html-report-style). Chapters are added by bulkRNAseq-programs-PROGENy-signaling and
+# bulkRNAseq-programs-CollecTRI-DoRothEA; keep the render list and the sidebar in the same order.
+project:
+  type: website
+  output-dir: ../../../../html_local/@@BOOK@@
+  render:
+    - @@MAIN_QMD@@.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, @@STYLE_PREFIX@@.theme.scss]
+    css: @@STYLE_PREFIX@@.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "@@PROJECT_ID@@ pathway and transcription-factor activity"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: @@AUTHOR_FOOTER@@ · Code: [@@GITHUB_REPO@@](https://github.com/@@GITHUB_REPO@@){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project @@PROJECT_ID@@ bulk RNA-seq · pathway and TF activity"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: @@MAIN_QMD@@.qmd
+            text: "Module overview and resources"

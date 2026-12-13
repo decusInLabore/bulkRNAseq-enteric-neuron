@@ -1,0 +1,162 @@
+{
+  "written": "2026-12-13T01:35:55+0000",
+  "written_by_slurm_job": "66488691",
+  "software": {
+    "R": "R version 4.5.0 (2025-04-11)",
+    "Bioconductor": "3.22",
+    "decoupleR": "2.16.0",
+    "OmnipathR": "4.1.3"
+  },
+  "omnipath_server": "https://omnipathdb.org/",
+  "resources": {
+    "progeny": {
+      "columns": ["source", "target", "weight", "p_value"],
+      "n_edges": 7000,
+      "n_sources": 14,
+      "n_targets": 4450,
+      "n_duplicated_source_target": 0,
+      "sign_distribution": {
+        "positive": 3514,
+        "negative": 3486,
+        "zero": 0,
+        "missing": 0
+      },
+      "weight_range": [-83.9089310476945, 38.38796712436],
+      "n_sources_not_symbol_like": 10,
+      "file": "progeny_mouse_top500.tsv",
+      "md5": "0eba3864d2f14894bdaac2031106b6d2",
+      "call": "decoupleR::get_progeny(organism = 'mouse', top = 500)",
+      "weight_col": "weight",
+      "fetched_at": "2026-12-13T01:34:59+0000",
+      "fetched_with": {
+        "decoupleR": "2.16.0",
+        "OmnipathR": "4.1.3",
+        "slurm_job": "66488690"
+      }
+    },
+    "collectri": {
+      "columns": ["source", "target", "mor"],
+      "n_edges": 39961,
+      "n_sources": 1114,
+      "n_targets": 6110,
+      "n_duplicated_source_target": 0,
+      "sign_distribution": {
+        "positive": 35050,
+        "negative": 4911,
+        "zero": 0,
+        "missing": 0
+      },
+      "n_sources_not_symbol_like": 0,
+      "file": "collectri_mouse.tsv",
+      "md5": "932b65f869c98b0d69f677ea2b1c878a",
+      "call": "decoupleR::get_collectri(organism = 'mouse', split_complexes = FALSE)",
+      "weight_col": "mor",
+      "fetched_at": "2026-12-13T01:34:59+0000",
+      "fetched_with": {
+        "decoupleR": "2.16.0",
+        "OmnipathR": "4.1.3",
+        "slurm_job": "66488690"
+      }
+    },
+    "dorothea": {
+      "columns": ["source", "confidence", "target", "mor"],
+      "n_edges": 29057,
+      "n_sources": 399,
+      "n_targets": 8592,
+      "n_duplicated_source_target": 0,
+      "sign_distribution": {
+        "positive": 27896,
+        "negative": 1161,
+        "zero": 0,
+        "missing": 0
+      },
+      "edges_by_confidence": {
+        "A": 5940,
+        "B": 8084,
+        "C": 15033
+      },
+      "n_sources_not_symbol_like": 0,
+      "file": "dorothea_mouse_ABC.tsv",
+      "md5": "c6efcb16d456526617763e60cad34af7",
+      "call": "decoupleR::get_dorothea(organism = 'mouse', levels = c('A', 'B', 'C'))",
+      "weight_col": "mor",
+      "fetched_at": "2026-12-13T01:34:59+0000",
+      "fetched_with": {
+        "decoupleR": "2.16.0",
+        "OmnipathR": "4.1.3",
+        "slurm_job": "66488690"
+      }
+    }
+  },
+  "coverage": {
+    "minsize": 5,
+    "universe": "gene_name of <DE book>/vst.tsv (count-filtered genes of the DE fit), empty symbols removed, duplicated symbols collapsed to the most expressed gene_id",
+    "universe_file": "workdir/01_main_analysis/vst.tsv",
+    "n_universe_symbols": 39054,
+    "n_annotation_symbols": 54513,
+    "annotation_file": "data/rsem.count.txt",
+    "comparisons": ["comp_1", "comp_2", "comp_3", "comp_4", "comp_5", "comp_6", "comp_7", "comp_8", "comp_9", "comp_10", "comp_11"],
+    "by_resource": {
+      "progeny": {
+        "clean_log": {
+          "edges_in": 7000,
+          "dropped_missing": 0,
+          "duplicated_pairs_collapsed": 0,
+          "duplicated_pairs_sign_conflict_dropped": 0,
+          "edges_out": 7000,
+          "sources_out": 14
+        },
+        "n_sources": 14,
+        "n_sources_passing_minsize_universe": 14,
+        "n_sources_dropped_minsize_universe": 0,
+        "n_edges": 7000,
+        "n_edges_target_in_universe": 6738,
+        "n_unique_targets": 4450,
+        "n_unique_targets_in_annotation": 4315,
+        "n_unique_targets_in_universe": 4266,
+        "median_frac_targets_in_universe": 0.962,
+        "sources_passing_per_comparison_range": [14, 14]
+      },
+      "collectri": {
+        "clean_log": {
+          "edges_in": 39961,
+          "dropped_missing": 0,
+          "duplicated_pairs_collapsed": 0,
+          "duplicated_pairs_sign_conflict_dropped": 0,
+          "edges_out": 39961,
+          "sources_out": 1114
+        },
+        "n_sources": 1114,
+        "n_sources_passing_minsize_universe": 664,
+        "n_sources_dropped_minsize_universe": 450,
+        "n_edges": 39961,
+        "n_edges_target_in_universe": 31254,
+        "n_unique_targets": 6110,
+        "n_unique_targets_in_annotation": 4968,
+        "n_unique_targets_in_universe": 4846,
+        "median_frac_targets_in_universe": 0.80545,
+        "sources_passing_per_comparison_range": [590, 654]
+      },
+      "dorothea": {
+        "clean_log": {
+          "edges_in": 29057,
+          "dropped_missing": 0,
+          "duplicated_pairs_collapsed": 0,
+          "duplicated_pairs_sign_conflict_dropped": 0,
+          "edges_out": 29057,
+          "sources_out": 399
+        },
+        "n_sources": 399,
+        "n_sources_passing_minsize_universe": 271,
+        "n_sources_dropped_minsize_universe": 128,
+        "n_edges": 29057,
+        "n_edges_target_in_universe": 22100,
+        "n_unique_targets": 8592,
+        "n_unique_targets_in_annotation": 6702,
+        "n_unique_targets_in_universe": 6603,
+        "median_frac_targets_in_universe": 0.7778,
+        "sources_passing_per_comparison_range": [263, 270]
+      }
+    }
+  }
+}
